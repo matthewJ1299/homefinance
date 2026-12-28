@@ -1,16 +1,33 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { E2E } from "./env";
 
+/**
+ * These forms submit through React, so a click that lands before hydration does
+ * nothing useful. Best effort, as in `waitForStableUrl`.
+ */
+async function waitForHydration(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
+}
+
+/** Clicks something that runs a server action, and waits for its answer. */
+async function clickAndSettle(page: Page, button: Locator): Promise<void> {
+  await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST", { timeout: 20_000 }),
+    button.click(),
+  ]);
+}
+
 export async function openAdminHouses(page: Page): Promise<void> {
   await page.goto("/admin/houses");
-  await expect(page.getByRole("heading", { name: "Houses" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Houses", exact: true })).toBeVisible();
 }
 
 export async function openHouseholdByName(page: Page, name: string): Promise<void> {
   await openAdminHouses(page);
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await waitForHydration(page);
 }
 
 export async function openSeededHousehold(page: Page): Promise<void> {
@@ -28,11 +45,9 @@ export async function setHouseholdFeature(
   if (isChecked !== enabled) {
     await checkbox.click();
   }
-  await page.getByRole("button", { name: "Save entitlements" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await clickAndSettle(page, page.getByRole("button", { name: "Save entitlements" }));
 }
 
-/** Turn every catalogue feature back on for the seeded household. */
 /**
  * Ensure every entitlement is on, then return to the app.
  *
@@ -46,10 +61,10 @@ export async function ensureFeaturesEnabled(page: Page): Promise<void> {
   await page.goto("/dashboard");
 }
 
+/** Turn every catalogue feature back on for the seeded household. */
 export async function enableAllSeededFeatures(page: Page): Promise<void> {
   await openSeededHousehold(page);
-  const form = page.locator("form").filter({ hasText: "Feature entitlements" });
-  const boxes = form.locator('input[type="checkbox"]');
+  const boxes = page.locator('input[name^="feature_"]');
   const count = await boxes.count();
   for (let i = 0; i < count; i++) {
     const box = boxes.nth(i);
@@ -57,21 +72,23 @@ export async function enableAllSeededFeatures(page: Page): Promise<void> {
       await box.click();
     }
   }
-  await page.getByRole("button", { name: "Save entitlements" }).click();
+  await clickAndSettle(page, page.getByRole("button", { name: "Save entitlements" }));
 }
 
 export async function approvePendingHousehold(page: Page, householdName: string): Promise<void> {
   await openHouseholdByName(page, householdName);
-  await page.getByRole("button", { name: "Approve" }).click();
-  await expect(page.getByText("This household is waiting for approval.")).toHaveCount(0, {
-    timeout: 15_000,
-  });
+  await page.getByRole("button", { name: `Approve ${householdName}` }).click();
+  await expect(page.getByRole("button", { name: `Suspend ${householdName}` })).toBeVisible();
 }
 
 export async function rejectPendingHousehold(page: Page, householdName: string): Promise<void> {
   await openHouseholdByName(page, householdName);
-  await page.getByRole("button", { name: "Reject" }).click();
-  await expect(page.getByText("rejected").first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: `Reject ${householdName}` }).click();
+  await page
+    .locator("dialog[open]")
+    .getByRole("button", { name: "Reject", exact: true })
+    .click();
+  await expect(page.getByText("This house was turned down.")).toBeVisible();
 }
 
 /** Create house + owner with a known password (still must_change_password on first login). */
@@ -85,15 +102,24 @@ export async function adminCreateHouseAndOwner(
   }
 ): Promise<void> {
   await page.goto("/admin/users");
-  await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Users", exact: true })).toBeVisible();
+  await waitForHydration(page);
 
-  const section = page.locator("section").filter({ hasText: "Create house + owner user" });
-  await section.getByPlaceholder("Smith household").fill(input.householdName);
-  await section.getByPlaceholder("Alex Smith").fill(input.ownerName);
-  await section.getByPlaceholder("alex@example.com").fill(input.ownerEmail);
-  await section.locator('input[name="ownerPassword"]').fill(input.ownerPassword);
-  await section.getByRole("button", { name: "Create" }).click();
+  await page.getByRole("button", { name: "New house and owner" }).click();
+  const sheet = page.locator("dialog[open]");
+  await sheet.getByLabel("House name").fill(input.householdName);
+  await sheet.getByLabel("Owner's name").fill(input.ownerName);
+  await sheet.getByLabel("Owner's email").fill(input.ownerEmail);
+  await sheet.getByLabel("Password (optional)").fill(input.ownerPassword);
+  await sheet.getByRole("button", { name: "Create" }).click();
   await expect(page.getByText(input.ownerEmail)).toBeVisible({ timeout: 20_000 });
+}
+
+export async function openManageUser(page: Page, userName: string): Promise<Locator> {
+  await page.getByRole("button", { name: `Manage ${userName}` }).click();
+  const sheet = page.getByRole("dialog", { name: `Manage ${userName}` });
+  await expect(sheet).toBeVisible();
+  return sheet;
 }
 
 export async function adminResetPasswordAndCapture(
@@ -101,12 +127,13 @@ export async function adminResetPasswordAndCapture(
   userName: string
 ): Promise<string> {
   await page.goto("/admin/users");
-  const row = page.locator("tr").filter({ hasText: userName }).first();
-  await row.getByRole("button", { name: "Reset password" }).click();
+  await waitForHydration(page);
+  const sheet = await openManageUser(page, userName);
+  await sheet.getByRole("button", { name: "Reset password" }).click();
   const confirm = page.locator("dialog[open]").filter({ hasText: /Reset password for/i });
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: "Reset password" }).click();
-  const result = page.locator("dialog[open]").filter({ hasText: "Temporary password" });
+  const result = page.locator("dialog[open]").filter({ has: page.locator(".font-mono") });
   await expect(result).toBeVisible();
   const temp = (await result.locator(".font-mono").innerText()).trim();
   expect(temp.length).toBeGreaterThan(8);

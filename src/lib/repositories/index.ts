@@ -73,12 +73,15 @@ import type { IAdminAuditRepository } from "./interfaces/admin-audit.repository"
 import { AdminAuditRepository } from "./sql/admin-audit.repository";
 import type { IAdminHouseholdRepository } from "./interfaces/admin-household.repository";
 import { AdminHouseholdRepository } from "./sql/admin-household.repository";
+import type { IAdminReportingRepository } from "./interfaces/admin-reporting.repository";
+import { AdminReportingRepository } from "./sql/admin-reporting.repository";
 import type { IAdminUserRepository } from "./interfaces/admin-user.repository";
 import { AdminUserRepository } from "./sql/admin-user.repository";
 
 let householdInviteRepo: IHouseholdInviteRepository | null = null;
 let adminAuditRepo: IAdminAuditRepository | null = null;
 let adminHouseholdRepo: IAdminHouseholdRepository | null = null;
+let adminReportingRepo: IAdminReportingRepository | null = null;
 let adminUserRepo: IAdminUserRepository | null = null;
 let feedbackRepo: IFeedbackRepository | null = null;
 let categoryRepo: ICategoryRepository | null = null;
@@ -301,6 +304,11 @@ export function getAdminAuditRepository(): IAdminAuditRepository {
 export function getAdminHouseholdRepository(): IAdminHouseholdRepository {
   if (!adminHouseholdRepo) adminHouseholdRepo = new AdminHouseholdRepository();
   return adminHouseholdRepo;
+}
+
+export function getAdminReportingRepository(): IAdminReportingRepository {
+  if (!adminReportingRepo) adminReportingRepo = new AdminReportingRepository();
+  return adminReportingRepo;
 }
 
 export function getAdminUserRepository(): IAdminUserRepository {

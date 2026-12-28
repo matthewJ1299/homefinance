@@ -6,6 +6,7 @@ import type {
   AdminHouseholdDetail,
   AdminHouseholdSummary,
   IAdminHouseholdRepository,
+  LockedHousehold,
 } from "../interfaces/admin-household.repository";
 
 interface HouseholdRow {
@@ -59,6 +60,24 @@ export class AdminHouseholdRepository implements IAdminHouseholdRepository {
     if (!row) return null;
     const enabledKeys = await getHouseholdFeatureRepository().listEnabledKeys(householdId);
     return toSummary(row, enabledKeys);
+  }
+
+  async lockHousehold(householdId: number): Promise<LockedHousehold | null> {
+    const row = await get<{ id: number; name: string; approval_status: string }>(
+      "SELECT id, name, approval_status FROM households WHERE id = ? FOR NO KEY UPDATE",
+      [householdId]
+    );
+    return row
+      ? { id: row.id, name: row.name, approvalStatus: toAccessStatus(row.approval_status) }
+      : null;
+  }
+
+  async hasFeatureRows(householdId: number): Promise<boolean> {
+    const row = await get<{ found: boolean }>(
+      "SELECT EXISTS (SELECT 1 FROM household_features WHERE household_id = ?) AS found",
+      [householdId]
+    );
+    return row?.found === true;
   }
 
   async createHousehold(

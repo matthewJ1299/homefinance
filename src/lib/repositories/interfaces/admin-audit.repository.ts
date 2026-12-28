@@ -24,7 +24,7 @@ export interface AdminAuditEntry {
   createdAt: string;
 }
 
-/** Cross-tenant: callers must have passed `requireSuperAdminSession`. */
+/** Cross-tenant: callers must be behind `adminAction` or the admin layout. */
 export interface IAdminAuditRepository {
   /** Call inside the transaction that makes the change. Never put a password in `detail`. */
   record(input: {

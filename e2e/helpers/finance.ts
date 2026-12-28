@@ -162,7 +162,7 @@ export async function addIncome(
   }
   await dialog.getByRole("button", { name: "+ Note" }).click();
   await dialog.getByLabel("Note").fill(input.description);
-  await dialog.getByRole("button", { name: /^Save .* in$/ }).click();
+  await dialog.getByRole("button", { name: /^Add .* in$/ }).click();
   await expectToast(page, /Added /);
   await closeAddSheet(page);
 }

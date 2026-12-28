@@ -19,6 +19,9 @@ interface UserRow {
   created_at: string;
 }
 
+const COLUMNS =
+  "id, name, email, household_id, is_super_admin, account_status, household_role, must_change_password, created_at";
+
 function toSummary(r: UserRow): AdminUserSummary {
   return {
     id: r.id,
@@ -34,23 +37,46 @@ function toSummary(r: UserRow): AdminUserSummary {
 }
 
 export class AdminUserRepository implements IAdminUserRepository {
-  async listUsers(filter?: { householdId?: number; search?: string }): Promise<AdminUserSummary[]> {
+  async listUsers(filter?: {
+    householdId?: number;
+    search?: string;
+    status?: AccessStatus;
+  }): Promise<AdminUserSummary[]> {
     const clauses: string[] = [];
     const params: (string | number | boolean | null)[] = [];
     if (filter?.householdId != null) {
       clauses.push("household_id = ?");
       params.push(filter.householdId);
     }
+    if (filter?.status) {
+      clauses.push("account_status = ?");
+      params.push(filter.status);
+    }
     if (filter?.search?.trim()) {
-      clauses.push("(LOWER(name) LIKE ? OR LOWER(email) LIKE ?)");
-      const q = `%${filter.search.trim().toLowerCase()}%`;
+      // STRPOS, not LIKE: an underscore in an email address is not a wildcard.
+      clauses.push("(STRPOS(LOWER(name), ?) > 0 OR STRPOS(LOWER(email), ?) > 0)");
+      const q = filter.search.trim().toLowerCase();
       params.push(q, q);
     }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     const rows = await all<UserRow>(
-      `SELECT id, name, email, household_id, is_super_admin, account_status, household_role, must_change_password, created_at
-         FROM users ${where} ORDER BY id`,
+      `SELECT ${COLUMNS} FROM users ${where} ORDER BY id`,
       params
+    );
+    return rows.map(toSummary);
+  }
+
+  async getUser(userId: number): Promise<AdminUserSummary | null> {
+    const row = await get<UserRow>(`SELECT ${COLUMNS} FROM users WHERE id = ?`, [userId]);
+    return row ? toSummary(row) : null;
+  }
+
+  async lockPeople(householdIds: number[]): Promise<AdminUserSummary[]> {
+    const rows = await all<UserRow>(
+      `SELECT ${COLUMNS} FROM users
+        WHERE household_id IN (${householdIds.map(() => "?").join(", ")}) OR is_super_admin
+        ORDER BY id FOR NO KEY UPDATE`,
+      householdIds
     );
     return rows.map(toSummary);
   }
@@ -93,7 +119,30 @@ export class AdminUserRepository implements IAdminUserRepository {
     await run("UPDATE users SET is_super_admin = ? WHERE id = ?", [isSuperAdmin, userId]);
   }
 
+  async hasLooseRecords(userId: number): Promise<boolean> {
+    const row = await get<{ found: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM split_allocations WHERE user_id = ?)
+           OR EXISTS (SELECT 1 FROM ai_analysis_run_messages WHERE user_id = ?)
+           OR EXISTS (SELECT 1 FROM ai_analysis_run_applications WHERE user_id = ?)
+           OR EXISTS (SELECT 1 FROM recon_rules WHERE ? = ANY (participant_user_ids)) AS found`,
+      [userId, userId, userId, userId]
+    );
+    return row?.found === true;
+  }
+
   async moveUserToHousehold(userId: number, householdId: number): Promise<void> {
+    await run(
+      `UPDATE household_invites
+          SET revoked_at = CASE WHEN accepted_at IS NULL THEN COALESCE(revoked_at, NOW())
+                                ELSE revoked_at END,
+              created_by_user_id = NULL
+        WHERE created_by_user_id = ?`,
+      [userId]
+    );
+    await run(
+      "UPDATE household_invites SET accepted_by_user_id = NULL WHERE accepted_by_user_id = ?",
+      [userId]
+    );
     await run("UPDATE users SET household_id = ? WHERE id = ?", [householdId, userId]);
   }
 }

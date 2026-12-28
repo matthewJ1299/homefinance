@@ -56,7 +56,7 @@ The owner check is `isHouseholdOwner()` (`src/lib/access/household-owner.ts`), w
 - Migrations: `drizzle/0027_households_pg.sql`, `drizzle/0028_super_admin_and_household_feature_policy_pg.sql`, `drizzle/0029_users_setup_wizard_state_pg.sql`, `drizzle/0031_user_password_management_pg.sql`, `drizzle/0032_household_approval_pg.sql`, `drizzle/0055_account_lifecycle_pg.sql` (manifest: `src/lib/db/migration-manifest.ts`, detection: `src/lib/db/migration-seed.ts`)
 - Push wiring: `src/lib/db/push.ts` (ledger-backed)
 - Context: `src/lib/db/request-context.ts`, `src/lib/auth/set-session-request-context.ts`
-- Provisioning: `src/lib/services/registration.service.ts`, `src/lib/services/admin/admin-user-provisioning.service.ts`, `src/app/(auth)/register/page.tsx`, `src/app/admin/*`
+- Provisioning: `src/lib/services/registration.service.ts`, `src/lib/services/admin/admin-user.service.ts`, `src/app/(auth)/register/page.tsx`, `src/app/admin/*`
 - Household defaults: `src/lib/db/bootstrap-household-defaults.ts`
 - Invites: `src/lib/services/household-invite.service.ts`, `src/lib/actions/household-invite.actions.ts`, `src/lib/access/invite-token.ts`
 - Feature gate: `src/lib/features/access.ts`, `src/lib/services/feature-access.service.ts`
