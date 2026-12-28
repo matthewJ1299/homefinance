@@ -6,8 +6,8 @@ import { downloadExport } from "./download-export";
 
 /**
  * The one-file export built to be pasted or uploaded to an AI assistant and
- * asked about: the whole household's last three budget months, with names
- * next to ids and rands next to cents. See docs/export.md.
+ * asked about: your own last three budget months and what the house shares,
+ * with names next to ids and rands next to cents. See docs/export.md.
  */
 export function ExportHouseholdSettings() {
   const [pending, setPending] = useState(false);
@@ -33,10 +33,9 @@ export function ExportHouseholdSettings() {
       <div>
         <h2 className="text-sm font-medium">Export for AI analysis</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          One JSON file with the whole household&apos;s last three budget months: expenses with category, account,
-          who paid and each person&apos;s share; income; transfers between accounts; split settlements; account
-          ledger rows; and a per-month summary. Every amount is given in cents and in rands, and every id comes
-          with its name, so you can hand the file to Claude and ask about your spending.
+          One JSON file with your last three budget months: your spending and income, the costs you share,
+          repayments, and any accounts that are yours or shared with the house. It leaves out what other people
+          earn and spend on their own. You can hand the file to Claude and ask about your spending.
         </p>
       </div>
       <Button type="button" onClick={handleExport} disabled={pending}>

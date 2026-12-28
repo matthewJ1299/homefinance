@@ -3,6 +3,7 @@ import { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { getUserRepository } from "@/lib/repositories";
 import { signInCallerFrom } from "@/lib/access/sign-in-caller";
+import { passwordStamp } from "@/lib/access/password-stamp";
 import { SignInService } from "@/lib/services/sign-in.service";
 
 function normalizeHouseholdId(value: unknown): string | undefined {
@@ -72,7 +73,13 @@ export const authConfig: NextAuthConfig = {
 
       return true;
     },
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session }) {
+      // After your own password change, so the browser you did it in stays signed
+      // in. A browser can send this too, but only the server can make a stamp
+      // that matches, and nothing else in the payload is read.
+      if (trigger === "update" && typeof session?.user?.passwordStamp === "string") {
+        token.passwordStamp = session.user.passwordStamp;
+      }
       if (user) {
         token.id = user.id;
         token.email = user.email;
@@ -86,6 +93,7 @@ export const authConfig: NextAuthConfig = {
           token.isSuperAdmin = user.isSuperAdmin === true;
         }
         token.usedTwoFactor = user.usedTwoFactor === true;
+        token.passwordStamp = user.passwordStamp;
       }
       if (normalizeHouseholdId(token.householdId) == null && token.id != null) {
         const userId = Number(token.id);
@@ -104,6 +112,8 @@ export const authConfig: NextAuthConfig = {
       if (session.user) {
         session.user.id = String(token.id);
         session.user.usedTwoFactor = token.usedTwoFactor === true;
+        session.user.passwordStamp =
+          typeof token.passwordStamp === "string" ? token.passwordStamp : undefined;
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         const normalizedHouseholdId = normalizeHouseholdId(token.householdId);
@@ -146,6 +156,7 @@ export const authConfig: NextAuthConfig = {
           householdId: normalizeHouseholdId(user.householdId),
           isSuperAdmin: user.isSuperAdmin,
           usedTwoFactor,
+          passwordStamp: passwordStamp(user.passwordHash),
         };
       },
     }),

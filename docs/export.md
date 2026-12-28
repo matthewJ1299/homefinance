@@ -6,7 +6,7 @@ Two downloads live under **Settings › Data and export**. Both are plain `GET` 
 | --- | --- | --- |
 | Route | `GET /api/export/transactions` | `GET /api/export/household` |
 | Service | `TransactionExportService` | `HouseholdExportService` |
-| Scope | The signed-in user's own expenses and income, all time | The **whole household**, last **3 budget months** |
+| Scope | The signed-in user's own expenses and income, all time | Your own records and what the house shares, last **3 budget months** |
 | Built for | Excel | An LLM (paste or upload to Claude and ask about spending) |
 
 ## Household export
@@ -46,7 +46,14 @@ Shaping is pure (`src/lib/services/household-export/shape.ts`) and unit-tested i
 
 ### Scope and privacy
 
-The export is **household-wide**: it includes every member's expenses and income, all household accounts (private ones included, labelled with `owner` and `isShared`), and every ledger row and transfer on them. That is deliberate, since the point is to analyse the household's spending as a whole, but it is wider than what the Transactions screen shows a non-owner. Any signed-in household member can download it.
+People are promised that what they earn and spend alone stays theirs, so the file is one person's view. `visibleToExporter` (`src/lib/services/household-export/visibility.ts`) keeps:
+
+- your own expenses and income, and expenses you paid for or share in
+- anything on an account the house shares, except someone else's income into it
+- your own accounts and the shared ones, with their ledgers and transfers
+- repayments you made or received
+
+An expense you share that came out of someone else's private account has `account: null`. `monthlySummary` counts only your share of a split expense. The file's `meta.notes` says it is one person's view, so a reader does not mistake the totals for the household's.
 
 ### Repository additions
 
@@ -57,4 +64,4 @@ All read-only, all `requireHouseholdId()`-scoped, added for this export:
 - `ITransferRepository.findInPeriodForHousehold(period)`
 - `ISplitSettlementRepository.findInPeriodForHousehold(period)`
 
-Expenses and income reuse `findByMonth(month, undefined, undefined, period)`, which is household-wide when no `userId` is passed.
+Expenses and income reuse `findByMonth(month, undefined, undefined, period)`, which is household-wide when no `userId` is passed. `visibleToExporter` must run before shaping.

@@ -21,6 +21,7 @@ import {
   spanOfWindows,
 } from "./household-export/periods";
 import { shapeHouseholdExport, type HouseholdExport } from "./household-export/shape";
+import { visibleToExporter } from "./household-export/visibility";
 
 export const HOUSEHOLD_EXPORT_MONTHS = 3;
 
@@ -71,7 +72,8 @@ export class HouseholdExportService {
         this.userRepo.findAll(),
         this.categoryRepo.findAllIncludingInactive(),
         this.accountRepo.findAllInHousehold(),
-        // No userId: the whole household's spends, not just the caller's.
+        // Whole household here; `visibleToExporter` cuts it down below, because
+        // what is shared depends on the participants and accounts together.
         this.expenseRepo.findByMonth(currentMonth, undefined, undefined, span),
         this.incomeRepo.findByMonth(currentMonth, undefined, undefined, span),
         this.transferRepo.findInPeriodForHousehold(span),
@@ -80,7 +82,7 @@ export class HouseholdExportService {
       ]);
     const participants = await this.participantRepo.findByExpenseIds(expenses.map((e) => e.id));
 
-    const data = shapeHouseholdExport({
+    const visible = visibleToExporter({
       generatedAt: now,
       household: { id: household.id, name: household.name },
       exportedBy: { id: me.id, name: me.name },
@@ -97,6 +99,6 @@ export class HouseholdExportService {
       settlements,
     });
 
-    return { filename: exportFilename(span), data };
+    return { filename: exportFilename(span), data: shapeHouseholdExport(visible) };
   }
 }

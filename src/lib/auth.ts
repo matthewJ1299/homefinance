@@ -12,7 +12,7 @@ const nextAuth = NextAuth({
   trustHost: true,
 });
 
-export const { handlers, signIn, signOut } = nextAuth;
+export const { handlers, signIn, signOut, unstable_update: updateSession } = nextAuth;
 
 const baseAuth = nextAuth.auth;
 
@@ -38,6 +38,8 @@ async function bindContextFromSession(session: Session | null): Promise<boolean>
       // Signed in before two-step was switched on, so this browser never proved
       // it. Turning it on signs every other device out.
       if (authState?.twoFactorEnabled && !session.user.usedTwoFactor) return false;
+      // Signed in with a password that has since been changed or reset.
+      if (authState && authState.passwordStamp !== session.user.passwordStamp) return false;
       if (authState?.householdId != null) {
         session.user.householdId = String(authState.householdId);
       } else {

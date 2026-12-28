@@ -3,6 +3,7 @@ import { requireHouseholdId } from "@/lib/db/request-context";
 import { normalizeBudgetMonthStartDay } from "@/lib/utils/date";
 import { toFeatureKeys } from "@/lib/features/registry";
 import { toHomeMode, type HomeMode } from "@/lib/features/home-mode";
+import { passwordStamp } from "@/lib/access/password-stamp";
 import { toAccessStatus, toHouseholdRole } from "@/lib/access/account-access";
 import type { UserSummary, UserForAuth, UserAuthState } from "../interfaces/user.repository";
 import type { IUserRepository } from "../interfaces/user.repository";
@@ -193,8 +194,10 @@ export class UserRepository implements IUserRepository {
         feature_keys: string[] | null;
         home_mode: string | null;
         two_factor_enabled: boolean;
+        password_hash: string;
       }>(
         `SELECT u.household_id,
+                u.password_hash,
                 u.is_super_admin,
                 u.must_change_password,
                 u.home_mode,
@@ -228,14 +231,19 @@ export class UserRepository implements IUserRepository {
         householdRole: toHouseholdRole(row.household_role),
         mustChangePassword: row.must_change_password === true,
         twoFactorEnabled: row.two_factor_enabled === true,
+        passwordStamp: passwordStamp(row.password_hash),
         homeMode: toHomeMode(row.home_mode),
       };
     } catch (err) {
       if (err && typeof err === "object" && "code" in err) {
         const code = String(err.code);
         if (code === "42P01" || code === "42703") {
-          const row = await get<{ household_id: number | null; is_super_admin: boolean | null }>(
-            "SELECT household_id, is_super_admin FROM users WHERE id = ?",
+          const row = await get<{
+            household_id: number | null;
+            is_super_admin: boolean | null;
+            password_hash: string;
+          }>(
+            "SELECT household_id, is_super_admin, password_hash FROM users WHERE id = ?",
             [userId]
           );
           if (!row) return null;
@@ -249,6 +257,7 @@ export class UserRepository implements IUserRepository {
             householdRole: "member",
             mustChangePassword: false,
             twoFactorEnabled: false,
+            passwordStamp: passwordStamp(row.password_hash),
             homeMode: "budget",
           };
         }

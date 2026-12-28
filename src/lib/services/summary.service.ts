@@ -1,4 +1,4 @@
-import { getIncomeRepository, getBudgetRepository } from "@/lib/repositories";
+import { getBudgetRepository } from "@/lib/repositories";
 import { ExpenseService } from "@/lib/services/expense.service";
 import { IncomeService } from "@/lib/services/income.service";
 import { calculateMonthlySnapshotArithmetic } from "@/lib/services/finance/accounts";
@@ -30,7 +30,6 @@ export class SummaryService {
   constructor(
     private expenseService = new ExpenseService(),
     private incomeService = new IncomeService(),
-    private incomeRepo = getIncomeRepository(),
     private budgetRepo = getBudgetRepository()
   ) {}
 
@@ -56,13 +55,13 @@ export class SummaryService {
     });
   }
 
-  async getTrends(from: string, to: string): Promise<{ months: TrendMonthResult[] }> {
+  async getTrends(from: string, to: string, userId: number): Promise<{ months: TrendMonthResult[] }> {
     const months = this.getMonthRange(from, to);
     const results: TrendMonthResult[] = [];
 
     for (const month of months) {
-      const incomeEntries = await this.incomeRepo.findByMonth(month);
-      const expenseResult = await this.expenseService.getByMonth(month);
+      const incomeEntries = await (await this.incomeService.getByMonth(month, userId)).entries;
+      const expenseResult = await this.expenseService.getByMonth(month, userId);
       const totalIncome = incomeEntries.reduce((s, e) => s + e.amount, 0);
       const totalExpenses = expenseResult.totals.overall;
       const byCategory: Record<string, number> = {};

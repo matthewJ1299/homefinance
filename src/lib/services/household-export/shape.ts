@@ -20,7 +20,7 @@ import type { ExportBudgetMonth } from "./periods";
  */
 
 export const HOUSEHOLD_EXPORT_FORMAT = "homefinance-household-export";
-export const HOUSEHOLD_EXPORT_VERSION = 1;
+export const HOUSEHOLD_EXPORT_VERSION = 2;
 
 export interface ExportMoney {
   /** Integer minor units (cents). The value the app stores. */
@@ -333,7 +333,7 @@ export function shapeHouseholdExport(input: ShapeHouseholdExportInput): Househol
     splitExpenseGroupId: s.splitExpenseGroupId ?? null,
   }));
 
-  const monthlySummary = summariseMonths(input.budgetMonths, expenses, income);
+  const monthlySummary = summariseMonths(input.budgetMonths, expenses, income, input.exportedBy.id);
 
   const starts = input.budgetMonths.map((m) => m.start).sort();
   const ends = input.budgetMonths.map((m) => m.end).sort();
@@ -354,9 +354,10 @@ export function shapeHouseholdExport(input: ShapeHouseholdExportInput): Househol
       notes: [
         "Every amount is given three ways: minorUnits (integer cents, the stored value), rands (decimal) and display (formatted).",
         "Dates are ISO yyyy-MM-dd; timestamps are ISO 8601 in UTC. Budget months start on budgetMonthStartDay, so a budgetMonth key like 2025-09 covers the window listed under meta.budgetMonths, not the calendar month.",
-        "expenses are money spent by the household; income is money received. isSplit expenses carry a share per participant, and settlements record one member paying another back.",
+        "This file is one person's view, named in meta.exportedBy: their own records plus what the household shares. Other members' own income and private spending are left out, so do not treat the totals as the whole household's.",
+        "expenses are money spent; income is money received by the person exporting. isSplit expenses carry a share per participant, and settlements record one member paying another back.",
         "transfers move money between the household's own accounts and are not spending. ledger is the account-level view of the same activity: one signed row per account movement, with source pointing at the expense, income or transfer that raised it.",
-        "monthlySummary is derived from the expenses and income arrays in this file and is provided as a convenience.",
+        "monthlySummary is derived from the expenses and income arrays in this file. It counts only the exporting person's own share of a split expense.",
       ],
       counts: {
         members: input.members.length,
@@ -384,12 +385,22 @@ export function shapeHouseholdExport(input: ShapeHouseholdExportInput): Househol
 function summariseMonths(
   months: ExportBudgetMonth[],
   expenses: ExportExpense[],
-  income: ExportIncome[]
+  income: ExportIncome[],
+  exporterId: number
 ): ExportMonthSummary[] {
+  const ownShare = (e: ExportExpense) =>
+    e.participants.length > 0
+      ? (e.participants.find((p) => p.user.id === exporterId)?.share.minorUnits ?? 0)
+      : e.enteredBy.id === exporterId
+        ? e.amount.minorUnits
+        : 0;
   return months.map((m) => {
-    const monthExpenses = expenses.filter((e) => e.budgetMonth === m.key);
+    const monthExpenses = expenses
+      .filter((e) => e.budgetMonth === m.key)
+      .map((e) => ({ category: e.category, minorUnits: ownShare(e) }))
+      .filter((e) => e.minorUnits !== 0);
     const monthIncome = income.filter((i) => i.budgetMonth === m.key);
-    const totalExpenses = monthExpenses.reduce((sum, e) => sum + e.amount.minorUnits, 0);
+    const totalExpenses = monthExpenses.reduce((sum, e) => sum + e.minorUnits, 0);
     const totalIncome = monthIncome.reduce((sum, i) => sum + i.amount.minorUnits, 0);
 
     const byCategory = new Map<number, { category: ExportRef & { group: string | null }; total: number; count: number }>();
@@ -399,7 +410,7 @@ function summariseMonths(
         total: 0,
         count: 0,
       };
-      entry.total += e.amount.minorUnits;
+      entry.total += e.minorUnits;
       entry.count += 1;
       byCategory.set(e.category.id, entry);
     }

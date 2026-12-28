@@ -4,8 +4,8 @@ import { setRequestContextFromSession } from "@/lib/auth/set-session-request-con
 import { HouseholdExportService } from "@/lib/services/household-export.service";
 
 /**
- * One JSON file with the household's last three budget months, shaped for an
- * LLM to read. See docs/export.md.
+ * One JSON file with the caller's own and shared records for the last three
+ * budget months, shaped for an LLM to read. See docs/export.md.
  */
 export async function GET() {
   const session = await auth();

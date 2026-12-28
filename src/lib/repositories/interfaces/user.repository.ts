@@ -48,6 +48,8 @@ export interface UserAuthState {
   householdRole: HouseholdRole;
   mustChangePassword: boolean;
   twoFactorEnabled: boolean;
+  /** Compared with the one in the session. See `passwordStamp`. */
+  passwordStamp: string;
   /** Per-user view preference (`users.home_mode`); `budget` when unset. */
   homeMode: HomeMode;
 }

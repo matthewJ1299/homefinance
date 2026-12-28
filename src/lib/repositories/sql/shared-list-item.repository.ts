@@ -1,5 +1,4 @@
 import { all, get, run, lastInsertId } from "@/lib/db";
-import { requireHouseholdId } from "@/lib/db/request-context";
 import { NOTE_LINKED_TYPE_SHARED_LIST_ITEM } from "@/lib/types/note-linked-types";
 import type { SharedListItem } from "../interfaces/shared-list-item.repository";
 import type {
@@ -7,6 +6,7 @@ import type {
   CreateSharedListItemInput,
   UpdateSharedListItemInput,
 } from "../interfaces/shared-list-item.repository";
+import { visibleLists } from "./list-visibility";
 import { NoteRepository } from "./note.repository";
 
 const noteRepo = new NoteRepository();
@@ -41,16 +41,16 @@ function toSharedListItem(r: SharedListItemRow): SharedListItem {
 
 export class SharedListItemRepository implements ISharedListItemRepository {
   async findByListId(listId: number): Promise<SharedListItem[]> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const rows = await all<SharedListItemRow>(
-      `${SELECT_FIELDS} WHERE sl.household_id = ? AND i.list_id = ? ORDER BY i.completed ASC, i.sort_order ASC, i.id ASC`,
-      [hid, listId]
+      `${SELECT_FIELDS} WHERE ${lists.sql} AND i.list_id = ? ORDER BY i.completed ASC, i.sort_order ASC, i.id ASC`,
+      [...lists.params, listId]
     );
     return rows.map(toSharedListItem);
   }
 
   async countOpenItemsByListIds(listIds: number[]): Promise<Map<number, number>> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const map = new Map<number, number>();
     if (listIds.length === 0) return map;
     for (const id of listIds) map.set(id, 0);
@@ -59,9 +59,9 @@ export class SharedListItemRepository implements ISharedListItemRepository {
       `SELECT i.list_id AS "listId", COUNT(*)::int AS count
        FROM shared_list_items i
        INNER JOIN shared_lists sl ON i.list_id = sl.id
-       WHERE sl.household_id = ? AND i.completed = false AND i.list_id IN (${placeholders})
+       WHERE ${lists.sql} AND i.completed = false AND i.list_id IN (${placeholders})
        GROUP BY i.list_id`,
-      [hid, ...listIds]
+      [...lists.params, ...listIds]
     );
     for (const row of rows) {
       map.set(row.listId, row.count);
@@ -70,19 +70,19 @@ export class SharedListItemRepository implements ISharedListItemRepository {
   }
 
   async findById(id: number): Promise<SharedListItem | null> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const row = await get<SharedListItemRow>(
-      `${SELECT_FIELDS} WHERE sl.household_id = ? AND i.id = ?`,
-      [hid, id]
+      `${SELECT_FIELDS} WHERE ${lists.sql} AND i.id = ?`,
+      [...lists.params, id]
     );
     return row ? toSharedListItem(row) : null;
   }
 
   async create(data: CreateSharedListItemInput): Promise<{ id: number }> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const listOk = await get<{ id: number }>(
-      "SELECT id FROM shared_lists WHERE id = ? AND household_id = ? LIMIT 1",
-      [data.listId, hid]
+      `SELECT sl.id FROM shared_lists sl WHERE sl.id = ? AND ${lists.sql} LIMIT 1`,
+      [data.listId, ...lists.params]
     );
     if (!listOk) {
       throw new Error("List not found for this household");
@@ -98,33 +98,33 @@ export class SharedListItemRepository implements ISharedListItemRepository {
   }
 
   private async getNextSortOrderForList(listId: number): Promise<number> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const row = await get<{ max: number | null }>(
       `SELECT MAX(i.sort_order) AS max
        FROM shared_list_items i
        INNER JOIN shared_lists sl ON i.list_id = sl.id
-       WHERE sl.household_id = ? AND i.list_id = ?`,
-      [hid, listId]
+       WHERE ${lists.sql} AND i.list_id = ?`,
+      [...lists.params, listId]
     );
     return (row?.max ?? 0) + 1;
   }
 
   async update(id: number, data: UpdateSharedListItemInput): Promise<void> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     if (data.completed === true) {
       const item = await get<SharedListItemRow>(
         `SELECT i.list_id AS "listId"
          FROM shared_list_items i
          INNER JOIN shared_lists sl ON i.list_id = sl.id
-         WHERE sl.household_id = ? AND i.id = ?`,
-        [hid, id]
+         WHERE ${lists.sql} AND i.id = ?`,
+        [...lists.params, id]
       );
       if (item) {
         const nextOrder = await this.getNextSortOrderForList(item.listId);
         await run(
           `UPDATE shared_list_items SET completed = true, sort_order = ?
-           WHERE id = ? AND list_id IN (SELECT id FROM shared_lists WHERE household_id = ?)`,
-          [nextOrder, id, hid]
+           WHERE id = ? AND list_id IN (SELECT sl.id FROM shared_lists sl WHERE ${lists.sql})`,
+          [nextOrder, id, ...lists.params]
         );
         return;
       }
@@ -149,30 +149,31 @@ export class SharedListItemRepository implements ISharedListItemRepository {
       params.push(data.sortOrder);
     }
     if (updates.length === 0) return;
-    params.push(id, hid);
+    params.push(id, ...lists.params);
     await run(
       `UPDATE shared_list_items SET ${updates.join(", ")}
-       WHERE id = ? AND list_id IN (SELECT id FROM shared_lists WHERE household_id = ?)`,
+       WHERE id = ? AND list_id IN (SELECT sl.id FROM shared_lists sl WHERE ${lists.sql})`,
       params
     );
   }
 
   async delete(id: number): Promise<void> {
+    if (!(await this.findById(id))) return;
+    const lists = visibleLists("sl");
     await noteRepo.deleteAllForLinkedTarget(NOTE_LINKED_TYPE_SHARED_LIST_ITEM, id);
-    const hid = requireHouseholdId();
     await run(
-      `DELETE FROM shared_list_items WHERE id = ? AND list_id IN (SELECT id FROM shared_lists WHERE household_id = ?)`,
-      [id, hid]
+      `DELETE FROM shared_list_items WHERE id = ? AND list_id IN (SELECT sl.id FROM shared_lists sl WHERE ${lists.sql})`,
+      [id, ...lists.params]
     );
   }
 
   async deleteCompletedByListId(listId: number): Promise<void> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const completedRows = await all<{ id: number }>(
       `SELECT i.id FROM shared_list_items i
        INNER JOIN shared_lists sl ON i.list_id = sl.id
-       WHERE sl.household_id = ? AND i.list_id = ? AND i.completed = true`,
-      [hid, listId]
+       WHERE ${lists.sql} AND i.list_id = ? AND i.completed = true`,
+      [...lists.params, listId]
     );
     await noteRepo.deleteAllForLinkedTargets(
       NOTE_LINKED_TYPE_SHARED_LIST_ITEM,
@@ -180,8 +181,8 @@ export class SharedListItemRepository implements ISharedListItemRepository {
     );
     await run(
       `DELETE FROM shared_list_items WHERE list_id = ? AND completed = true
-       AND list_id IN (SELECT id FROM shared_lists WHERE household_id = ?)`,
-      [listId, hid]
+       AND list_id IN (SELECT sl.id FROM shared_lists sl WHERE ${lists.sql})`,
+      [listId, ...lists.params]
     );
   }
 }

@@ -1,3 +1,4 @@
+import { visibleToExporter } from "@/lib/services/household-export/visibility";
 import { describe, expect, it, vi } from "vitest";
 import {
   budgetMonthWindows,
@@ -158,7 +159,7 @@ describe("shapeHouseholdExport", () => {
     const out = shapeHouseholdExport(baseInput());
     expect(out.meta).toMatchObject({
       format: "homefinance-household-export",
-      version: 1,
+      version: 2,
       generatedAt: "2025-11-09T10:00:00.000Z",
       currency: "ZAR",
       household: { id: 7, name: "The Jordaans" },
@@ -538,6 +539,96 @@ describe("shapeHouseholdExport", () => {
   it("survives JSON round-tripping without losing a field", () => {
     const out = shapeHouseholdExport(baseInput());
     expect(JSON.parse(JSON.stringify(out))).toEqual(out);
+  });
+});
+
+describe("visibleToExporter", () => {
+  // Matt (1) exports. Cheque (100) is his; Joint savings (101) is Sam's and shared.
+  const spend = (id: number, userId: number, accountId: number | null) => ({
+    id,
+    userId,
+    userName: "",
+    categoryId: 10,
+    categoryName: "Groceries",
+    amount: 1000,
+    note: null,
+    date: "2025-11-01",
+    month: "2025-10",
+    createdAt: "2025-11-01T00:00:00.000Z",
+    accountId,
+  });
+  const pay = (id: number, userId: number, accountId: number) => ({
+    id,
+    userId,
+    userName: "",
+    amount: 500000,
+    type: "salary" as const,
+    incomeKind: "salary" as const,
+    description: null,
+    date: "2025-11-01",
+    month: "2025-10",
+    accountId,
+    createdAt: "2025-11-01T00:00:00.000Z",
+  });
+  const move = (id: number, accountId: number, referenceType: "income" | "expense", referenceId: number) => ({
+    id,
+    accountId,
+    amount: 1,
+    transactionType: referenceType,
+    referenceType,
+    referenceId,
+    note: null,
+    createdAt: "2025-11-01T00:00:00.000Z",
+    effectiveDate: "2025-11-01",
+  });
+
+  it("keeps your own and shared records, and drops what someone else earns or spends alone", () => {
+    const base = baseInput();
+    const out = visibleToExporter(
+      baseInput({
+        accounts: [...base.accounts, { ...base.accounts[0], id: 102, name: "Sam private", ownerUserId: 2 }],
+        expenses: [
+          spend(1, 1, 100), // mine
+          spend(2, 2, 102), // Sam's alone
+          spend(3, 2, 102), // Sam paid, I owe a share
+          spend(4, 2, 101), // Sam's, on the shared account
+        ],
+        participants: [
+          { id: 1, expenseId: 2, userId: 2, shareMinor: 1000, userName: "Sam" },
+          { id: 2, expenseId: 3, userId: 1, shareMinor: 400, userName: "Matt" },
+          { id: 3, expenseId: 3, userId: 2, shareMinor: 600, userName: "Sam" },
+        ],
+        income: [pay(10, 1, 100), pay(11, 2, 101)],
+        ledger: [
+          move(1, 100, "income", 10),
+          move(2, 101, "income", 11), // Sam's salary into the shared account
+          move(3, 101, "expense", 4),
+          move(4, 102, "expense", 2),
+        ],
+        transfers: [
+          { id: 1, fromAccountId: 102, toAccountId: 101, amount: 1, note: null, createdAt: "2025-11-01T00:00:00.000Z" },
+        ],
+      })
+    );
+    expect(out.accounts.map((a) => a.id)).toEqual([100, 101]);
+    expect(out.expenses.map((e) => [e.id, e.accountId])).toEqual([[1, 100], [3, null], [4, 101]]);
+    expect(out.participants.map((p) => p.expenseId)).toEqual([3, 3]);
+    expect(out.income.map((i) => i.id)).toEqual([10]);
+    expect(out.ledger.map((l) => l.id)).toEqual([1, 3]);
+    expect(out.transfers).toEqual([]);
+  });
+
+  it("counts only your share of a shared spend in the monthly summary", () => {
+    const out = shapeHouseholdExport(
+      baseInput({
+        expenses: [spend(3, 2, null), spend(4, 2, 101)],
+        participants: [
+          { id: 2, expenseId: 3, userId: 1, shareMinor: 400, userName: "Matt" },
+          { id: 3, expenseId: 3, userId: 2, shareMinor: 600, userName: "Sam" },
+        ],
+      })
+    );
+    expect(out.monthlySummary[1].totalExpenses.minorUnits).toBe(400);
   });
 });
 

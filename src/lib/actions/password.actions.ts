@@ -1,12 +1,23 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { updateSession } from "@/lib/auth";
 import { authedAction } from "@/lib/actions/_shared/authed-action";
 import {
   changePasswordSchema,
   forcedChangePasswordSchema,
 } from "@/lib/validators/password.schema";
 import { PasswordService } from "@/lib/services/password.service";
+
+/** Changing a password signs out every session. The one doing it carries on. */
+async function keepThisSession(passwordStamp: string): Promise<void> {
+  try {
+    await updateSession({ user: { passwordStamp } });
+  } catch (err) {
+    // The password is already saved, so do not report a failure: they sign in again.
+    console.error("[password] could not keep this session:", err);
+  }
+}
 
 export async function changePasswordAction(
   formData: FormData
@@ -24,7 +35,7 @@ export async function changePasswordAction(
       if (!parsed.success) {
         return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
       }
-      await service.setPassword(userId, parsed.data.newPassword);
+      await keepThisSession(await service.setPassword(userId, parsed.data.newPassword));
       revalidatePath("/change-password");
       revalidatePath("/dashboard");
       revalidatePath("/settings");
@@ -45,7 +56,9 @@ export async function changePasswordAction(
       parsed.data.currentPassword,
       parsed.data.newPassword
     );
-    if (result.success) revalidatePath("/settings");
-    return result;
+    if (!result.success) return result;
+    await keepThisSession(result.passwordStamp);
+    revalidatePath("/settings");
+    return { success: true };
   }, { onError: "That password didn't save. Try again." });
 }

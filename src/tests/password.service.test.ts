@@ -45,7 +45,7 @@ describe("PasswordService", () => {
 
     const result = await svc.changeOwnPassword(1, "OldPassword123!", "NewPassword456!");
 
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, passwordStamp: expect.any(String) });
     expect(repo.setPasswordHash).toHaveBeenCalledWith(1, expect.any(String), {
       mustChangePassword: false,
     });
