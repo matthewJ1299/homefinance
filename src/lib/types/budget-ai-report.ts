@@ -52,6 +52,7 @@ export interface BudgetAnalysisModelPayload {
   overspent_cents: number;
   /** Last month's uncovered overspend, already deducted from `unassigned_cents`. */
   carried_overspend_cents: number;
+  leftover_from_last_month_cents: number;
   categories: Array<{
     name: string;
     assigned_cents: number;

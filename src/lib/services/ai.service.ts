@@ -160,6 +160,7 @@ function buildBudgetAnalysisModelPayload(params: {
     envelope_left_cents: params.overview.envelopeLeft,
     overspent_cents: params.overview.overspentTotal,
     carried_overspend_cents: params.overview.carriedOverspend,
+    leftover_from_last_month_cents: params.overview.leftoverCarried,
     categories,
     transactions_included: params.includeTransactions,
     transactions,

@@ -22,6 +22,7 @@ export function UnassignedHeadline({
   totalAssigned,
   incomeBreakdown,
   rolledIntoEnvelopes,
+  leftoverCarried,
   onSpread,
   onCover,
   pending = false,
@@ -32,6 +33,8 @@ export function UnassignedHeadline({
   totalAssigned: number;
   incomeBreakdown: BudgetIncomeBreakdown;
   rolledIntoEnvelopes: number;
+  /** Last month's money without a job, brought in when the month opened. */
+  leftoverCarried: number;
   onSpread: () => void;
   onCover: () => void;
   pending?: boolean;
@@ -148,6 +151,13 @@ export function UnassignedHeadline({
                 </li>
               ))}
             </ul>
+          ) : null}
+
+          {leftoverCarried > 0 ? (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <span className="text-muted-foreground">Left from last month</span>
+              <span className="tabular-nums text-success">+{formatRand(leftoverCarried)}</span>
+            </div>
           ) : null}
 
           <div className="mt-2 flex items-center justify-between gap-2">

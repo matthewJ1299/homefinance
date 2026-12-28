@@ -89,7 +89,9 @@ export interface BudgetOverviewResult {
   overspentTotal: number;
   /** Uncovered overspend inherited from last month, deducted from unassigned. */
   carriedOverspend: number;
-  /** income - assigned - carriedOverspend. Money with no job. */
+  /** Last month's money without a job, brought in by choice. */
+  leftoverCarried: number;
+  /** income + leftoverCarried - assigned - carriedOverspend. Money with no job. */
   unassigned: number;
   /** The signed-in user's own income feeding `unassigned`, itemised. Sums to `totalIncome`. */
   incomeBreakdown: BudgetIncomeBreakdown;
@@ -107,6 +109,11 @@ export interface BudgetOverviewResult {
   isBalanced: boolean;
   categories: BudgetCategoryRow[];
   transfers: BudgetTransferDisplay[];
+}
+
+export interface OpenMonthOptions {
+  /** Bring in what never got a job last month. Off unless they say so. */
+  useLeftover?: boolean;
 }
 
 export class BudgetService {
@@ -162,7 +169,8 @@ export class BudgetService {
       balance, totalAssigned, envelopeTotal, envelopeLeft, overspentTotal, categoryRows,
     } = budgetArithmetic;
     const carriedOverspend = monthState?.overspendCarriedMinor ?? 0;
-    const unassigned = totalIncome - totalAssigned - carriedOverspend;
+    const leftoverCarried = monthState?.leftoverCarriedMinor ?? 0;
+    const unassigned = totalIncome + leftoverCarried - totalAssigned - carriedOverspend;
     const isBalanced = unassigned === 0;
 
     // Itemise the money feeding `unassigned` so the headline can be traced. The
@@ -207,6 +215,7 @@ export class BudgetService {
       envelopeLeft,
       overspentTotal,
       carriedOverspend,
+      leftoverCarried,
       unassigned,
       incomeBreakdown,
       rolledIntoEnvelopes,
@@ -310,7 +319,11 @@ export class BudgetService {
    * unassigned. A category that reads "over budget" before a rand is spent in
    * the new month would make the one-sentence rule unexplainable.
    */
-  async openMonth(month: string, userId: number): Promise<{ opened: boolean; carriedOverspend: number }> {
+  async openMonth(
+    month: string,
+    userId: number,
+    options: OpenMonthOptions = {}
+  ): Promise<{ opened: boolean; carriedOverspend: number }> {
     const existing = await this.budgetRepo.getMonthOpenState(month, userId);
     if (existing) {
       return { opened: false, carriedOverspend: existing.overspendCarriedMinor };
@@ -345,7 +358,8 @@ export class BudgetService {
       for (const { categoryId, amount } of carryIn) {
         await this.budgetRepo.setCarriedIn(categoryId, month, amount, userId);
       }
-      await this.budgetRepo.recordMonthOpen(month, userId, carriedOverspend);
+      const leftover = options.useLeftover ? Math.max(0, prior.unassigned) : 0;
+      await this.budgetRepo.recordMonthOpen(month, userId, carriedOverspend, leftover);
     });
 
     return { opened: true, carriedOverspend };
@@ -379,7 +393,9 @@ export class BudgetService {
   async openMonthBacklog(
     userId: number,
     /** The newest month to open. Defaults to the live budget month. */
-    upTo?: string
+    upTo?: string,
+    /** For the newest month only: it is the one the person is looking at. */
+    options: OpenMonthOptions = {}
   ): Promise<{ opened: string[]; carriedOverspend: number }> {
     const current = upTo ?? (await getDefaultBudgetMonthForUser(userId));
 
@@ -401,7 +417,7 @@ export class BudgetService {
     const opened: string[] = [];
     let carriedOverspend = 0;
     for (const month of pending.reverse()) {
-      const res = await this.openMonth(month, userId);
+      const res = await this.openMonth(month, userId, month === current ? options : {});
       if (res.opened) {
         opened.push(month);
         carriedOverspend = res.carriedOverspend; // the newest month's is the live one

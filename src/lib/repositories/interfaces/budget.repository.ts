@@ -7,6 +7,8 @@ export interface BudgetAllocation {
 export interface BudgetMonthOpenState {
   month: string;
   overspendCarriedMinor: number;
+  /** Last month's money without a job, if they chose to use it. */
+  leftoverCarriedMinor: number;
   openedAt: string;
 }
 
@@ -36,7 +38,12 @@ export interface IBudgetRepository {
   /** Adds `delta` (may be negative) to `carried_in_minor`. Never below zero. */
   adjustCarriedIn(categoryId: number, month: string, delta: number, userId: number): Promise<void>;
   getMonthOpenState(month: string, userId: number): Promise<BudgetMonthOpenState | null>;
-  recordMonthOpen(month: string, userId: number, overspendCarriedMinor: number): Promise<void>;
+  recordMonthOpen(
+    month: string,
+    userId: number,
+    overspendCarriedMinor: number,
+    leftoverCarriedMinor: number
+  ): Promise<void>;
   getTransfersForMonth(month: string, userId: number): Promise<BudgetTransferRecord[]>;
   createTransfer(data: {
     fromCategoryId: number;
