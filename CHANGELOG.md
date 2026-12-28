@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed — opening a list or an admin house sometimes did nothing
+
+In production builds about one click in eight was dropped: the server answered, but the page never changed. Both item pages sat inside a loading boundary that was already on screen, so the router had to hold the old page until the new one was ready and sometimes never switched. Each now has its own `loading.tsx`. Give any new `[id]` page under an index page the same.
+
 ### Fixed — unapproved accounts could use the API
 
 Approval was checked only in the app layout. A pending or rejected account was redirected away from pages, but could still read and write its own household through API routes and server actions. `auth()` now returns no session for anyone who is not active, so every entry point is closed, and a suspension applies on the next request. Sign-in also ignores the case an email address is typed in.
