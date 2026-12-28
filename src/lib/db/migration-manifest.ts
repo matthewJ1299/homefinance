@@ -65,4 +65,5 @@ export const MIGRATION_FILES: readonly string[] = [
   "0053_user_home_mode_pg.sql",
   "0054_recon_rule_action_pg.sql",
   "0055_account_lifecycle_pg.sql",
+  "0056_two_factor_pg.sql",
 ];

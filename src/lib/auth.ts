@@ -4,6 +4,7 @@ import { authConfig } from "./auth.config";
 import { setRequestContextFromSession } from "./auth/set-session-request-context";
 import { getUserRepository } from "./repositories";
 import { resolveAccess } from "./access/account-access";
+import { mustSetUpTwoFactor } from "./access/two-factor-policy";
 
 const nextAuth = NextAuth({
   ...authConfig,
@@ -27,12 +28,16 @@ const baseAuth = nextAuth.auth;
  * household) had no effect until the user signed out. The DB read is one
  * indexed lookup by primary key.
  */
-async function bindContextFromSession(session: Session | null): Promise<void> {
-  if (!session?.user?.id) return;
+/** False when the session must not be honoured at all. */
+async function bindContextFromSession(session: Session | null): Promise<boolean> {
+  if (!session?.user?.id) return true;
   const userId = Number(session.user.id);
   if (Number.isFinite(userId)) {
     try {
       const authState = await getUserRepository().getAuthState(userId);
+      // Signed in before two-step was switched on, so this browser never proved
+      // it. Turning it on signs every other device out.
+      if (authState?.twoFactorEnabled && !session.user.usedTwoFactor) return false;
       if (authState?.householdId != null) {
         session.user.householdId = String(authState.householdId);
       } else {
@@ -40,7 +45,9 @@ async function bindContextFromSession(session: Session | null): Promise<void> {
         // closed so tenant-scoped repositories throw instead of leaking rows.
         delete session.user.householdId;
       }
-      session.user.isSuperAdmin = authState?.isSuperAdmin === true;
+      session.user.needsTwoFactorSetup = authState != null && mustSetUpTwoFactor(authState);
+      session.user.isSuperAdmin =
+        authState?.isSuperAdmin === true && !session.user.needsTwoFactorSetup;
       session.user.featureKeys = authState?.featureKeys ?? [];
       session.user.aiTier = authState?.aiTier ?? "free";
       session.user.homeMode = authState?.homeMode ?? "budget";
@@ -57,6 +64,7 @@ async function bindContextFromSession(session: Session | null): Promise<void> {
       // whenever this one read failed and the next succeeded.
       delete session.user.householdId;
       session.user.isSuperAdmin = false;
+      session.user.needsTwoFactorSetup = false;
       session.user.featureKeys = [];
       session.user.aiTier = "free";
       session.user.homeMode = "budget";
@@ -67,6 +75,7 @@ async function bindContextFromSession(session: Session | null): Promise<void> {
     }
   }
   setRequestContextFromSession(session);
+  return true;
 }
 
 /**
@@ -76,8 +85,7 @@ async function bindContextFromSession(session: Session | null): Promise<void> {
  */
 export async function authAnyStatus(): Promise<Session | null> {
   const session = await (baseAuth as () => Promise<Session | null>)();
-  await bindContextFromSession(session);
-  return session;
+  return (await bindContextFromSession(session)) ? session : null;
 }
 
 /**

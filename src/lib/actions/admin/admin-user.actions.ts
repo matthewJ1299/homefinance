@@ -66,6 +66,14 @@ export async function adminMoveUser(
   );
 }
 
+export async function adminResetTwoFactor(
+  input: z.input<typeof userIdSchema>
+): Promise<AdminActionResult> {
+  return adminAction(userIdSchema, input, ({ userId }, actor) =>
+    new AdminUserService().resetTwoFactor(actor, userId)
+  );
+}
+
 export async function adminResetUserPassword(
   input: z.input<typeof userIdSchema>
 ): Promise<AdminActionResult<{ tempPassword: string }>> {

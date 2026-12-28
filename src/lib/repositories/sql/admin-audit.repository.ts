@@ -7,7 +7,7 @@ import type {
 
 export class AdminAuditRepository implements IAdminAuditRepository {
   async record(input: {
-    actorUserId: number;
+    actorUserId: number | null;
     action: AdminAuditAction;
     householdId?: number | null;
     targetUserId?: number | null;

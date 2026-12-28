@@ -40,6 +40,8 @@ export async function wipeSeedData(): Promise<void> {
   await run("DELETE FROM household_features");
   await run("DELETE FROM household_invites");
   await run("DELETE FROM admin_audit_log");
+  await run("DELETE FROM sign_in_alerts");
+  await run("DELETE FROM sign_in_attempts");
   await run("DELETE FROM users");
   await run("DELETE FROM households");
   console.log("Cleared.");

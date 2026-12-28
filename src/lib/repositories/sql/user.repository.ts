@@ -192,6 +192,7 @@ export class UserRepository implements IUserRepository {
         household_role: string | null;
         feature_keys: string[] | null;
         home_mode: string | null;
+        two_factor_enabled: boolean;
       }>(
         `SELECT u.household_id,
                 u.is_super_admin,
@@ -199,6 +200,8 @@ export class UserRepository implements IUserRepository {
                 u.home_mode,
                 u.account_status,
                 u.household_role,
+                EXISTS (SELECT 1 FROM user_two_factor t
+                         WHERE t.user_id = u.id AND t.enabled_at IS NOT NULL) AS two_factor_enabled,
                 COALESCE(h.ai_tier, 'free') AS ai_tier,
                 COALESCE(h.approval_status, 'active') AS approval_status,
                 COALESCE(
@@ -224,6 +227,7 @@ export class UserRepository implements IUserRepository {
         accountStatus: toAccessStatus(row.account_status),
         householdRole: toHouseholdRole(row.household_role),
         mustChangePassword: row.must_change_password === true,
+        twoFactorEnabled: row.two_factor_enabled === true,
         homeMode: toHomeMode(row.home_mode),
       };
     } catch (err) {
@@ -244,6 +248,7 @@ export class UserRepository implements IUserRepository {
             accountStatus: "active",
             householdRole: "member",
             mustChangePassword: false,
+            twoFactorEnabled: false,
             homeMode: "budget",
           };
         }

@@ -18,6 +18,7 @@ const user = (id: number, over: Partial<AdminUserSummary> = {}): AdminUserSummar
   accountStatus: "active",
   householdRole: "member",
   mustChangePassword: false,
+  twoFactorEnabled: false,
   createdAt: "2026-01-01",
   ...over,
 });

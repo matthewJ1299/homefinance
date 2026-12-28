@@ -9,6 +9,7 @@ export const ADMIN_AUDIT_ACTIONS = [
   "user.move",
   "user.super_admin",
   "user.password_reset",
+  "user.two_factor_reset",
 ] as const;
 export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];
 
@@ -28,7 +29,8 @@ export interface AdminAuditEntry {
 export interface IAdminAuditRepository {
   /** Call inside the transaction that makes the change. Never put a password in `detail`. */
   record(input: {
-    actorUserId: number;
+    /** Null for a command run on the server. */
+    actorUserId: number | null;
     action: AdminAuditAction;
     householdId?: number | null;
     targetUserId?: number | null;

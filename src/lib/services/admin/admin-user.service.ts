@@ -6,6 +6,8 @@ import {
   getAdminAuditRepository,
   getAdminHouseholdRepository,
   getAdminUserRepository,
+  getSignInAttemptRepository,
+  getTwoFactorRepository,
   getUserRepository,
 } from "@/lib/repositories";
 import type { LockedHousehold } from "@/lib/repositories/interfaces/admin-household.repository";
@@ -44,7 +46,9 @@ export class AdminUserService {
     private audit = getAdminAuditRepository(),
     private accounts = getUserRepository(),
     private passwords = new PasswordService(),
-    private houseService = new AdminHouseholdService()
+    private houseService = new AdminHouseholdService(),
+    private twoFactor = getTwoFactorRepository(),
+    private signIns = getSignInAttemptRepository()
   ) {}
 
   async createHouseWithOwner(
@@ -263,6 +267,26 @@ export class AdminUserService {
         detail: "Password reset",
       });
       return tempPassword;
+    });
+  }
+
+  /** For someone who has lost their phone and their recovery codes. */
+  async resetTwoFactor(actorUserId: number, userId: number): Promise<void> {
+    await this.change(actorUserId, userId, [], async ({ user }) => {
+      if (userId === actorUserId) {
+        throw new AdminRuleError("Change your own two-step sign-in in Settings, where it asks for a code.");
+      }
+      if (!(await this.twoFactor.remove(userId))) {
+        throw new AdminRuleError(`${user.name} doesn't have two-step sign-in on.`);
+      }
+      await this.signIns.clearFailures(user.email);
+      await this.audit.record({
+        actorUserId,
+        action: "user.two_factor_reset",
+        householdId: user.householdId,
+        targetUserId: userId,
+        detail: "Two-step sign-in reset",
+      });
     });
   }
 

@@ -1,14 +1,14 @@
 import bcrypt from "bcryptjs";
 import { BCRYPT_ROUNDS } from "@/lib/services/password.service";
 import { withTransaction } from "@/lib/db";
-import { runWithRequestContext } from "@/lib/db/request-context";
 import { bootstrapHouseholdDefaults } from "@/lib/db/bootstrap-household-defaults";
 import { hashInviteToken } from "@/lib/access/invite-token";
+import type { NotificationPayload } from "@/lib/services/notification.service";
 import {
-  NotificationService,
-  isNotificationConfigured,
-  type NotificationPayload,
-} from "@/lib/services/notification.service";
+  defaultPushSender,
+  notifySuperAdmins,
+  type PushSender,
+} from "@/lib/services/super-admin-notifier";
 import {
   getAdminHouseholdRepository,
   getAdminUserRepository,
@@ -69,8 +69,7 @@ export class RegistrationService {
     private adminUsers = getAdminUserRepository(),
     private households = getAdminHouseholdRepository(),
     private invites = getHouseholdInviteRepository(),
-    private pushSender: () => Pick<NotificationService, "sendToUser"> | null = () =>
-      isNotificationConfigured() ? new NotificationService() : null
+    private pushSender: () => PushSender | null = defaultPushSender
   ) {}
 
   findOpenInvite(token: string): Promise<OpenInvite | null> {
@@ -142,19 +141,7 @@ export class RegistrationService {
    * now, and an admin who misses the push still sees it in /admin.
    */
   async notifySuperAdmins(registration: Registration): Promise<void> {
-    try {
-      const sender = this.pushSender();
-      if (!sender) return;
-      const payload = approvalNotification(registration);
-      const admins = await this.users.findActiveSuperAdmins();
-      await Promise.allSettled(
-        admins.map(({ id, householdId }) =>
-          runWithRequestContext({ householdId }, () => sender.sendToUser(id, payload))
-        )
-      );
-    } catch (err) {
-      console.error("[register] could not notify super-admins:", err);
-    }
+    await notifySuperAdmins(approvalNotification(registration), this.users, this.pushSender);
   }
 
   private async commit(

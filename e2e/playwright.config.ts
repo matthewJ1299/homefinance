@@ -74,6 +74,8 @@ export default defineConfig({
         "postgresql://homefinance:homefinance@localhost:5433/homefinance",
       NEXTAUTH_URL: baseURL,
       AUTH_URL: baseURL,
+      // The seeded super-admin signs in by password alone in most specs.
+      ADMIN_TWO_FACTOR_OPTIONAL: process.env.ADMIN_TWO_FACTOR_OPTIONAL ?? "1",
     },
   },
 });

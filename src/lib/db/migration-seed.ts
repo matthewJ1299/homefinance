@@ -152,6 +152,9 @@ export async function isMigrationAlreadyApplied(
     case "0055_account_lifecycle_pg.sql":
       // Late-stage marker: the audit log is the last table created.
       return tableExists(query, "admin_audit_log");
+    case "0056_two_factor_pg.sql":
+      // Late-stage marker: this column is the final statement.
+      return columnExists(query, "users", "sign_in_alerts_last_seen_at");
     default:
       return false;
   }
