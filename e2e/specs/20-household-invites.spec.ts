@@ -5,7 +5,7 @@ test.describe("Household invites", () => {
   test("an owner makes a link, sees it listed, and revokes it", async ({ page, asMatt }) => {
     void asMatt;
     const email = uniqueEmail("invitee");
-    await page.goto("/settings");
+    await page.goto("/settings?section=house");
     await page.getByRole("button", { name: "Invite someone" }).click();
 
     await page.getByLabel("Their email (optional)").fill("not-an-email");
@@ -40,7 +40,7 @@ test.describe("Household invites", () => {
     asSydney,
   }) => {
     void asSydney;
-    await page.goto("/settings");
+    await page.goto("/settings?section=house");
     await expect(page.getByRole("heading", { name: /Who.s in it/ })).toBeVisible();
     await expect(page.getByText(/can invite them/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Invite someone" })).toHaveCount(0);

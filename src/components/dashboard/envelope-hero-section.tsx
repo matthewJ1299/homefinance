@@ -16,6 +16,8 @@ export function EnvelopeHeroSection({
   periodLabel,
   elapsedPct,
   figures,
+  isShortFirstMonth,
+  hasHousemates,
 }: {
   envelopeLeft: number;
   envelopeTotal: number;
@@ -24,6 +26,8 @@ export function EnvelopeHeroSection({
   periodLabel: string;
   elapsedPct: number;
   figures: BreakdownFigures;
+  isShortFirstMonth: boolean;
+  hasHousemates: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -36,6 +40,8 @@ export function EnvelopeHeroSection({
         periodLabel={periodLabel}
         elapsedPct={elapsedPct}
         owedToYou={figures.owedToYou}
+        isShortFirstMonth={isShortFirstMonth}
+        hasHousemates={hasHousemates}
         onBreakdown={() => setOpen(true)}
       />
       <BreakdownSheet open={open} onOpenChange={setOpen} figures={figures} />

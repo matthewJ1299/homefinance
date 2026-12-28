@@ -61,7 +61,7 @@ Grouped by area. Deeper behaviour for goals, AI, Recon, and access control is in
 
 - **Account types** — Bank, savings, and credit under **Settings** > **Accounts**. Balances are derived from an **account ledger** of transactions.
 - **Primary account** — Dashboard **Recent transactions** (combined income + expenses for the month) and **Quick add expense** respect the primary account when filtering (**Set as primary** when you have more than one; a single account is always primary). Dates fall inside the budget month you are viewing; **View more** opens the **Transactions** page for that month.
-- **Moving money between accounts** — **Transfer Money** (dashboard or Settings) for savings moves or paying down credit. Credit rows show limit and available credit.
+- **Moving money between accounts** — **Move money** (dashboard or Settings) for savings moves or paying down credit. Credit rows show limit and available credit.
 
 ### Shared costs (Splits)
 

@@ -5,7 +5,7 @@ import { SessionProvider } from "@/components/providers/session-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
-import { Toaster } from "sonner";
+import { AppToaster } from "@/components/layout/app-toaster";
 
 const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
 const heading = Bricolage_Grotesque({ variable: "--font-heading", subsets: ["latin", "latin-ext"] });
@@ -68,7 +68,7 @@ export default function RootLayout({
             <QueryProvider>
               {children}
               <PwaInstallPrompt />
-              <Toaster richColors position="top-center" />
+              <AppToaster />
             </QueryProvider>
           </SessionProvider>
         </ThemeProvider>

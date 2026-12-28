@@ -11,7 +11,7 @@ import {
   getDefaultBudgetMonthForUser,
 } from "@/lib/utils/budget-month-for-user";
 import { formatBudgetMonthLabel, formatDisplayDate } from "@/lib/utils/date";
-import { MonthNavigator } from "@/components/layout/month-navigator";
+import { MonthPageHeader } from "@/components/layout/month-page-header";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { PrintButton } from "@/components/what-i-owe/print-button";
@@ -95,24 +95,23 @@ export default async function WhatIOwePage({ searchParams }: WhatIOwePageProps) 
   const title =
     view === "owed" ? `What ${them.name} owes you` : `What you owe ${them.name}`;
   const splitPeriodLabel = statement.lastSettlementDate
-    ? `Splits since ${formatDisplayDate(statement.lastSettlementDate)} (day after last settlement)`
-    : "All split costs (no settlement yet)";
+    ? `Shared costs from ${formatDisplayDate(statement.lastSettlementDate)}, the day after the last repayment`
+    : "Everything you've shared so far";
   const mortgageLabel = `Total mortgage amount (${monthLabel})`;
 
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
-      <MonthNavigator className="print:hidden" />
+      <MonthPageHeader title={title} actions={<PrintButton />} />
       <Suspense fallback={null}>
         <StatementPersonTabs people={others} selectedId={them.id} />
       </Suspense>
       <Suspense fallback={null}>
         <StatementViewToggle current={view} />
       </Suspense>
-      <PageHeader
-        title={title}
-        description={`${splitPeriodLabel}. Split total is the net still owed, not the sum of listed costs. Mortgage is this budget month.`}
-        actions={<PrintButton />}
-      />
+      <p className="text-sm text-muted-foreground">
+        {splitPeriodLabel}. The shared costs figure is what&rsquo;s still owed after both sides are
+        taken into account.
+      </p>
       <StatementTotals
         lineItems={lineItems}
         lineItemsTotal={lineItemsTotal}

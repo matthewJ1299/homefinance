@@ -21,7 +21,7 @@ export function RecentExpensesCard({
         <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
         <Link
           href={seeAllHref}
-          className="text-xs font-medium text-primary hover:underline cursor-pointer"
+          className="-my-2 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-primary hover:underline cursor-pointer"
         >
           See all
         </Link>

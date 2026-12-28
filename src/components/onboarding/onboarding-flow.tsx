@@ -16,6 +16,7 @@ import type { HouseholdPanelData } from "@/components/household/load-household-p
 import {
   ONBOARDING_STEP_DESCRIPTIONS,
   ONBOARDING_STEP_HEADINGS,
+  isHiddenOnboardingCategory,
   onboardingStepsFor,
   resolveOnboardingStep,
   type OnboardingStep,
@@ -247,7 +248,11 @@ export function OnboardingFlow(props: {
           />
         ) : null}
         {step === "budget" ? (
-          <OnboardingBudgetStep month={budgetMonth} initialOverview={budgetOverview} />
+          <OnboardingBudgetStep
+            month={budgetMonth}
+            initialOverview={budgetOverview}
+            hiddenCategoryIds={categories.filter(isHiddenOnboardingCategory).map((c) => c.id)}
+          />
         ) : null}
       </div>
 

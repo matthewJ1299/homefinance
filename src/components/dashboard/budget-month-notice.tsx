@@ -41,7 +41,7 @@ export function BudgetMonthNotice({ startDay }: { startDay: number }) {
           Got it
         </Button>
         <Link
-          href="/settings"
+          href="/settings?section=house"
           className="flex h-10 items-center rounded-full border border-border px-4 text-sm font-medium"
         >
           Change it

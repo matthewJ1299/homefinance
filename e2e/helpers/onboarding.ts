@@ -51,6 +51,7 @@ export async function completeOnboarding(page: Page): Promise<void> {
 
   // Step 7 — budget
   await expect(page.getByRole("heading", { name: "Give every rand a job" })).toBeVisible();
+  await expect(page.getByText("Not given a job yet").first()).toBeVisible();
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 }

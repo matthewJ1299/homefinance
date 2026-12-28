@@ -34,7 +34,7 @@ export function CategorySpend({
         title="Where it went this month"
         className="mb-1"
         action={
-          <Link href="/expenses" className="text-sm font-semibold text-primary">
+          <Link href="/expenses" className="-my-2 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-primary">
             All {withSpend.length}
           </Link>
         }

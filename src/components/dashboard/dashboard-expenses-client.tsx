@@ -88,7 +88,7 @@ export function DashboardExpensesClient({
             action={
               <Link
                 href={`/expenses?month=${encodeURIComponent(month)}`}
-                className="text-sm font-semibold text-primary"
+                className="-my-2 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-primary"
               >
                 View more
               </Link>

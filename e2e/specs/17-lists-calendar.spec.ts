@@ -22,6 +22,7 @@ test.describe("Lists + Calendar", () => {
   test("create list from Settings", async ({ page }) => {
     const name = uniqueName("E2E List");
     await goNav(page, "Settings");
+    await page.getByRole("button", { name: "House", exact: true }).click();
     await page.locator("summary").filter({ hasText: /^Lists$/ }).click();
     const nameField = page.getByPlaceholder("e.g. Shopping");
     await expect(nameField).toBeVisible({ timeout: 15_000 });

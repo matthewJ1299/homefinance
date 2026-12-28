@@ -13,32 +13,21 @@ import { toast } from "sonner";
 export function OnboardingBudgetStep(props: {
   month: string;
   initialOverview: BudgetOverviewResult;
+  hiddenCategoryIds: number[];
 }) {
-  const { month, initialOverview } = props;
+  const { month, initialOverview, hiddenCategoryIds } = props;
   const router = useRouter();
   const [overview, setOverview] = useState(initialOverview);
-  const [autoRan, setAutoRan] = useState(false);
   const [sheetCategoryId, setSheetCategoryId] = useState<number | null>(null);
   const [isPending, startTransition] = useTransition();
-
-  useEffect(() => {
-    if (autoRan) return;
-    if (initialOverview.totalIncome <= 0) return;
-    setAutoRan(true);
-    startTransition(async () => {
-      const result = await autoAllocateBudget(month);
-      if (result.success && result.updated > 0) {
-        toast.success("Income spread across your categories.");
-        router.refresh();
-      }
-    });
-  }, [autoRan, initialOverview.totalIncome, month, router]);
 
   useEffect(() => {
     setOverview(initialOverview);
   }, [initialOverview]);
 
   const unassigned = overview.unassigned;
+  // Repayments, the bond and corrections look after themselves until they have money.
+  const rows = overview.categories.filter((c) => c.assigned > 0 || !hiddenCategoryIds.includes(c.categoryId));
   const sheetCategory =
     overview.categories.find((c) => c.categoryId === sheetCategoryId) ?? null;
 
@@ -75,7 +64,7 @@ export function OnboardingBudgetStep(props: {
           else in the app. */}
       {overview.categories.length > 0 ? (
         <Card className="rounded-2xl px-3.5 py-0">
-          {overview.categories.map((cat) => (
+          {rows.map((cat) => (
             <BudgetCategoryRow key={cat.categoryId} c={cat} onOpen={setSheetCategoryId} />
           ))}
         </Card>

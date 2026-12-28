@@ -169,8 +169,8 @@ test("the whole flow, one sign-in", async ({ page }) => {
   await test.step("Accounts — balances, and where a transfer goes", async () => {
     await goNav(page, "Accounts");
     await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Transfer Money" })).toBeVisible();
-    await beat(page, "accounts and their balances, with Transfer Money between them");
+    await expect(page.getByRole("button", { name: "Move money" })).toBeVisible();
+    await beat(page, "accounts and their balances, with Move money between them");
   });
 
   await test.step("Budget — read-only rows, edits in the sheet", async () => {

@@ -113,11 +113,11 @@ export function SetupWizardAccountsStep(props: {
       if (!res.ok) {
         setPrimaryAccountId(snapshot);
         const err = await res.json().catch(() => ({}));
-        toast.error(err.error ?? "Failed to set primary account.");
+        toast.error(err.error ?? "That didn't save. Try again.");
         return;
       }
       await fetchAccounts();
-      toast.success("Primary account updated.");
+      toast.success("Main account changed.");
     });
   };
 
@@ -130,8 +130,7 @@ export function SetupWizardAccountsStep(props: {
       <div className="space-y-1">
         <p className="font-medium">Accounts</p>
         <p className="text-muted-foreground">
-          If you have more than one, pick a primary account (used as the default for
-          adding income and expenses).
+          With more than one, choose a main one. New spends and income start there.
         </p>
       </div>
 
@@ -150,7 +149,7 @@ export function SetupWizardAccountsStep(props: {
                   <span className="ml-2 text-muted-foreground capitalize">({acc.type})</span>
                   {isPrimary && (
                     <span className="ml-2 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
-                      Primary
+                      Main
                     </span>
                   )}
                 </div>
@@ -163,7 +162,7 @@ export function SetupWizardAccountsStep(props: {
                       onClick={() => handleSetPrimary(acc.id)}
                       disabled={isPending}
                     >
-                      Set as primary
+                      Make main
                     </Button>
                   )}
                 </div>
