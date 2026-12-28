@@ -312,8 +312,10 @@ export async function settleFirstOwedBalance(page: Page): Promise<boolean> {
 
 export async function addListItemOnFirstList(page: Page, label: string): Promise<void> {
   await goNav(page, "Lists");
-  await page.getByRole("link", { name: "Open" }).first().click();
-  await page.getByLabel("Label").fill(label);
+  await page.getByRole("link", { name: "Open list" }).first().click();
+  // The overview has the same field, so wait for the list itself.
+  await expect(page).toHaveURL(/\/lists\/\d+/);
+  await page.getByLabel(/^Add an item to /).fill(label);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expectToast(page, "Item added.");
   await expect(page.getByText(label).first()).toBeVisible();

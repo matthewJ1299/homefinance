@@ -15,16 +15,13 @@ export function ListSwitcher({ lists, currentList }: ListSwitcherProps) {
   if (lists.length <= 1) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground">List:</span>
       {lists.map((list) => (
         <Link
           key={list.id}
           href={`/lists/${list.id}`}
           className={cn(
-            "text-sm font-medium rounded-md px-2 py-1 hover:bg-accent",
-            pathname === `/lists/${list.id}`
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "text-muted-foreground hover:text-foreground"
+            "flex min-h-11 items-center rounded-2xl px-4 text-[0.95rem] font-semibold",
+            pathname === `/lists/${list.id}` ? "bg-emphasis text-emphasis-foreground" : "bg-card"
           )}
         >
           {list.name}

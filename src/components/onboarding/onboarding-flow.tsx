@@ -180,7 +180,7 @@ export function OnboardingFlow(props: {
         </div>
         <Progress value={progressValue} max={ONBOARDING_STEPS.length} />
         <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">{ONBOARDING_STEP_HEADINGS[step]}</h1>
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{ONBOARDING_STEP_HEADINGS[step]}</h1>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
       </header>

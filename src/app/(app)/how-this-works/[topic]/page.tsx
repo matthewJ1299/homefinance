@@ -71,7 +71,7 @@ export default async function HowThisWorksPage({
   return (
     <div className="p-4 pb-24 md:pb-8">
       <div className="mx-auto max-w-lg space-y-4">
-        <h1 className="text-xl font-semibold tracking-tight">{content.title}</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{content.title}</h1>
         <p className="text-[15px] leading-relaxed">{content.intro}</p>
         {content.sections.map((s) => (
           <Card key={s.q} className="rounded-2xl p-4">

@@ -1,52 +1,38 @@
-import * as React from "react";
+"use client";
 
-function hashToHue(input: string): number {
-  let hash = 0;
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash * 31 + input.charCodeAt(i)) >>> 0;
-  }
-  return hash % 360;
-}
+import { usePersonTone } from "@/components/people/people-context";
+import { cn } from "@/lib/utils";
 
 function computeInitials(name: string | undefined): string {
-  const trimmed = (name ?? "").trim();
-  if (!trimmed) return "?";
-  const parts = trimmed.split(/\s+/g).filter(Boolean);
+  const parts = (name ?? "").trim().split(/\s+/g).filter(Boolean);
   const first = parts[0]?.[0] ?? "?";
-  const second = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
-  return (first + second).slice(0, 2).toUpperCase();
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase();
 }
 
 export interface AvatarCircleProps {
   name?: string;
-  initials?: string;
+  /** Pass it where known: two people can share a name. */
+  userId?: number;
   size?: number; // px
   className?: string;
 }
 
-export function AvatarCircle({ name, initials, size = 32, className }: AvatarCircleProps) {
-  const shown = (initials ?? computeInitials(name)).trim().slice(0, 2).toUpperCase() || "?";
-  const hue = hashToHue(shown);
-  const bg = `hsl(${hue} 70% 45% / 0.18)`;
-  const fg = `hsl(${hue} 75% 70% / 0.95)`;
-
+/** A person, by initials, in the colour they have everywhere else. */
+export function AvatarCircle({ name, userId, size = 32, className }: AvatarCircleProps) {
+  const toneOf = usePersonTone();
   return (
     <div
-      aria-label={name ?? "Avatar"}
-      className={[
-        "flex items-center justify-center rounded-full border font-medium shrink-0 tabular-nums select-none",
-        className ?? "",
-      ].join(" ")}
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: bg,
-        color: fg,
-        borderColor: "hsl(0 0% 100% / 0.06)",
-      }}
+      role="img"
+      aria-label={name ?? "Someone"}
+      className={cn(
+        "flex shrink-0 select-none items-center justify-center bg-person-surface font-semibold text-person-text",
+        toneOf({ id: userId, name }),
+        className
+      )}
+      style={{ width: size, height: size, borderRadius: size * 0.35, fontSize: size * 0.4 }}
     >
-      <span className="text-sm leading-none">{shown}</span>
+      <span className="leading-none">{computeInitials(name)}</span>
     </div>
   );
 }
-

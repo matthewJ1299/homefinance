@@ -101,7 +101,7 @@ export function SharedListSortableItemList({
             items={incomplete.map((i) => i.id)}
             strategy={verticalListSortingStrategy}
           >
-            <ul className="space-y-2">
+            <ul className="divide-y">
               {incomplete.map((item) => (
                 <SortableSharedListItemRow
                   key={item.id}
@@ -118,7 +118,7 @@ export function SharedListSortableItemList({
       ) : null}
 
       {completed.length > 0 && incomplete.length > 0 ? (
-        <p className="text-xs font-medium text-muted-foreground pt-1">Completed</p>
+        <p className="pt-2 text-sm font-semibold text-muted-foreground">Done</p>
       ) : null}
 
       {completed.length > 0 ? (
@@ -131,7 +131,7 @@ export function SharedListSortableItemList({
             items={completed.map((i) => i.id)}
             strategy={verticalListSortingStrategy}
           >
-            <ul className="space-y-2">
+            <ul className="divide-y">
               {completed.map((item) => (
                 <SortableSharedListItemRow
                   key={item.id}

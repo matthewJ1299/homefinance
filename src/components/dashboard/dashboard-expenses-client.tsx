@@ -10,6 +10,8 @@ import { WhenDashboardTileEnabled } from "@/components/dashboard/when-dashboard-
 import { HomeQuickAddLauncher } from "@/components/dashboard/home-quick-add-launcher";
 import { DashboardRecentTransactionsList } from "@/components/dashboard/dashboard-recent-transactions-list";
 import { buildRecentMergedByDate } from "@/lib/utils/dashboard-recent-transactions";
+import { Card } from "@/components/ui/card";
+import { SectionHeader } from "@/components/ui/section-header";
 import { formatRand } from "@/lib/utils/currency";
 
 export function DashboardExpensesClient({
@@ -74,47 +76,39 @@ export function DashboardExpensesClient({
 
   return (
     <>
+      {/* Phones have the same thing as the centre button in the bottom bar. */}
       <WhenDashboardTileEnabled tile="quickAdd">
-        <div className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-semibold tracking-tight">Quick add expense</h2>
-            <span className="text-xs text-muted-foreground">{monthLabelPretty}</span>
-          </div>
+        <div className="hidden md:block">
           <HomeQuickAddLauncher />
         </div>
       </WhenDashboardTileEnabled>
 
       <WhenDashboardTileEnabled tile="transactions">
-        <section className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold tracking-tight">Recent transactions</h2>
-            <div className="flex flex-col items-end gap-0.5 shrink-0">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                <span>In {formatRand(merged.incomeSumMinor)}</span>
-                <span className="text-border">|</span>
-                <span>Out {formatRand(merged.expenseSumMinor)}</span>
-              </div>
+        <Card className="rounded-3xl px-[1.125rem] pb-3 pt-4">
+          <SectionHeader
+            title="Recent transactions"
+            action={
               <Link
                 href={`/expenses?month=${encodeURIComponent(month)}`}
-                className="text-xs font-medium text-primary hover:underline cursor-pointer"
+                className="text-sm font-semibold text-primary"
               >
                 View more
               </Link>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-border/60 bg-card/90 p-3 shadow-sm">
-            <DashboardRecentTransactionsList
-              byDate={merged.byDate}
-              dates={merged.dates}
-              categories={categories}
-              otherUserName={otherUserName}
-              onOptimisticRemoveExpense={optimisticRemoveExpense}
-              onOptimisticUpsertExpense={optimisticUpsertExpense}
-            />
-          </div>
-        </section>
+            }
+          />
+          <p className="mb-3 text-sm tabular-nums text-muted-foreground">
+            {monthLabelPretty}: {formatRand(merged.incomeSumMinor)} in, {formatRand(merged.expenseSumMinor)} out
+          </p>
+          <DashboardRecentTransactionsList
+            byDate={merged.byDate}
+            dates={merged.dates}
+            categories={categories}
+            otherUserName={otherUserName}
+            onOptimisticRemoveExpense={optimisticRemoveExpense}
+            onOptimisticUpsertExpense={optimisticUpsertExpense}
+          />
+        </Card>
       </WhenDashboardTileEnabled>
     </>
   );
 }
-

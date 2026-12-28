@@ -23,7 +23,7 @@ export default async function AdminFeedbackPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="text-xl font-semibold tracking-tight">Feedback</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Feedback</h1>
         <p className="text-sm text-muted-foreground">
           {items.length === 0
             ? "Nothing yet"

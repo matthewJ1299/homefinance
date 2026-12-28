@@ -10,6 +10,7 @@ import { BudgetMonthStartDayProvider } from "@/components/settings/budget-month-
 
 
 import { loadAddSheetData } from "@/components/add/load-add-sheet-data";
+import { getUserRepository } from "@/lib/repositories";
 import { budgetMonthStartDayForUser } from "@/lib/utils/budget-month-for-user";
 
 
@@ -91,6 +92,8 @@ export default async function AppLayout({
 
   // renders on paths where a budget does not exist yet.
 
+  const household = await getUserRepository().findAll();
+
   const addSheetData = onBypassPath
 
     ? null
@@ -107,6 +110,8 @@ export default async function AppLayout({
         featureKeys={featureKeys}
         isSuperAdmin={isSuperAdmin}
         homeMode={homeMode}
+        userId={userId}
+        household={household}
         addSheetData={addSheetData}
       >
 

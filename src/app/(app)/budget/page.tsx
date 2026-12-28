@@ -46,7 +46,7 @@ export default async function BudgetPage({ searchParams }: BudgetPageProps) {
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Budget</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Budget</h1>
         <MonthNavigator />
       </div>
       <BudgetOverview

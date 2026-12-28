@@ -113,7 +113,7 @@ export default async function ReconPage() {
   return (
     <div className="p-4 max-w-5xl mx-auto min-w-0 space-y-5">
       {/* "Recon" is what the developer called it. */}
-      <h1 className="text-xl font-semibold tracking-tight">From your bank</h1>
+      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">From your bank</h1>
       <ReconConnectionBar
         connected={connection != null}
         msAccountEmail={connection?.msAccountEmail ?? null}

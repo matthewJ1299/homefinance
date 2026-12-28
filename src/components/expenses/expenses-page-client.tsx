@@ -152,7 +152,7 @@ export function ExpensesPageClient({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <h1 className="text-xl font-semibold">Transactions</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Transactions</h1>
         <div className="flex flex-col gap-1.5 sm:max-w-md">
           <label htmlFor={searchFieldId} className="text-xs font-medium text-muted-foreground">
             Search

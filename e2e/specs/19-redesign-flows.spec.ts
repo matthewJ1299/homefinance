@@ -78,20 +78,21 @@ test.describe("Redesign flows", () => {
   test("a shop is logged once, not once per item", async ({ page }) => {
     await clearNewMonthIfPresent(page);
     await goNav(page, "Lists");
-    await page.getByRole("link", { name: "Open" }).first().click();
+    await page.getByRole("link", { name: "Open list" }).first().click();
+    // The overview has the same field, so wait for the list itself.
+    await expect(page).toHaveURL(/\/lists\/\d+/);
 
     const label = `e2e-shop-${Date.now()}`;
-    await page.getByLabel("Label").fill(label);
+    await page.getByLabel(/^Add an item to /).fill(label);
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByText(label).first()).toBeVisible();
 
     // Ticking anything is what offers the card -- once, for the whole shop.
-    const tick = page.getByRole("checkbox").first();
-    if ((await tick.count()) > 0) {
-      await tick.check();
-      await expect(page.getByText("Done shopping?")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByRole("button", { name: "Log the shop" })).toBeVisible();
-    }
+    // Not check(): a ticked row moves to "Done", so the box it holds is gone.
+    await page.getByRole("checkbox", { name: `${label}, done` }).click();
+    await expect(page.getByRole("checkbox", { name: `${label}, done` })).toBeChecked();
+    await expect(page.getByText("Done shopping?")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Log the shop" })).toBeVisible();
   });
 
   test("the calendar answers whose, and offers to log an event's cost", async ({ page }) => {
@@ -99,8 +100,8 @@ test.describe("Redesign flows", () => {
     await goNav(page, "Calendar");
     await expect(page).toHaveURL(/\/calendar/);
 
-    // A day view under the grid rather than a separate screen.
-    await expect(page.getByText(/^Schedule for /)).toBeVisible();
+    // The day's events sit beside the grid rather than on a separate screen.
+    await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
     // The person filter is the primary one when more than one person has events.
     const everyone = page.getByRole("button", { name: "Everyone" });
@@ -150,6 +151,9 @@ test.describe("Redesign flows", () => {
 
     await goNav(page, "Home");
     await clearNewMonthIfPresent(page);
+    // Several budget rows fold into one; open it so ours is on screen.
+    const group = page.getByRole("button", { name: /need you/ });
+    if (await group.isVisible()) await group.click();
     await expect(page.getByText(/Dining Out is .* over/)).toBeVisible({ timeout: 20_000 });
     const cover = page.getByRole("link", { name: "Cover it" }).first();
     await expect(cover).toBeVisible();

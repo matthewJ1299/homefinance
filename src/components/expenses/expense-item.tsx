@@ -1,5 +1,6 @@
 "use client";
 
+import { AvatarCircle } from "@/components/ui/avatar-circle";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { ExpenseWithDetails } from "@/lib/types";
@@ -42,7 +43,6 @@ export function ExpenseItem({
     Array<{ userId: number; userName: string; amount: number }> | undefined
   >(undefined);
   const name = expense.userName ?? "";
-  const initial = name.slice(0, 1).toUpperCase() || "?";
   const isSplit = Boolean(expense.splitGroupId);
   const isTemp = expense.id < 0;
 
@@ -92,12 +92,7 @@ export function ExpenseItem({
         )}
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <span
-            className="shrink-0 w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium"
-            title={name}
-          >
-            {initial}
-          </span>
+          <AvatarCircle userId={expense.userId} name={name} />
           <div className="min-w-0 flex-1">
             {showOwner && (
               <span className="text-xs text-muted-foreground block truncate">{name}</span>

@@ -36,7 +36,7 @@ export default async function SplitsPage({ searchParams }: SplitsPageProps) {
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
       {/* "Splits" is app jargon. */}
-      <h1 className="text-lg font-semibold">Shared costs</h1>
+      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Shared costs</h1>
       <SplitsPageClient
         groups={groups}
         selectedGroupId={selectedGroupId}

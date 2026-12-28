@@ -4,7 +4,6 @@ import { useState } from "react";
 import { NeedsYouRow } from "./needs-you-row";
 import { NeedsYouGroupRow } from "./needs-you-group-row";
 import { NEEDS_YOU_GROUP_META, NEEDS_YOU_ICONS } from "./needs-you-icons";
-import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeader } from "@/components/ui/section-header";
 import { useDashboardTilesSettings } from "@/components/settings/dashboard-tiles-settings";
 import type { NeedsYouGroup, NeedsYouItem } from "./needs-you-list";
@@ -33,17 +32,7 @@ export function NeedsYouStream({ items }: { items: NeedsYouItem[] }) {
 
   const visible = items.filter((i) => i.tile == null || state[i.tile]);
 
-  if (visible.length === 0) {
-    return (
-      <section className="space-y-2">
-        <SectionHeader title="Needs you" />
-        <EmptyState
-          title="Nothing needs you today"
-          message="Everything's assigned, nothing's over, and the house is quiet."
-        />
-      </section>
-    );
-  }
+  if (visible.length === 0) return null;
 
   // Which sources have flooded. Calendar is never collapsed.
   const counts = new Map<NeedsYouGroup, number>();
