@@ -134,7 +134,7 @@ export async function addExpense(
     await dialog.getByLabel("Note").fill(input.note);
   }
 
-  await dialog.getByRole("button", { name: /^Save/ }).click();
+  await dialog.getByRole("button", { name: /^Spend/ }).click();
   await expectToast(page, /Saved /);
   await closeAddSheet(page);
 }

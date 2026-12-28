@@ -86,7 +86,7 @@ test.describe("Shared costs", () => {
 
     await sheet.getByRole("button", { name: "+ Note" }).click();
     await sheet.getByLabel("Note").fill(ratioNote);
-    await sheet.getByRole("button", { name: /^Save/ }).click();
+    await sheet.getByRole("button", { name: /^Spend/ }).click();
     await expect(page.getByText(/Saved R\s?560,00/).first()).toBeVisible({ timeout: 20_000 });
     await closeAddSheet(page);
   });
@@ -106,7 +106,7 @@ test.describe("Shared costs", () => {
 
     await sheet.getByRole("button", { name: "+ Note" }).click();
     await sheet.getByLabel("Note").fill(exactNote);
-    await sheet.getByRole("button", { name: /^Save/ }).click();
+    await sheet.getByRole("button", { name: /^Spend/ }).click();
     await expect(page.getByText(/Saved R\s?560,00/).first()).toBeVisible({ timeout: 20_000 });
     await closeAddSheet(page);
   });

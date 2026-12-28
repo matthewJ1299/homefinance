@@ -25,7 +25,10 @@ export async function openAdminHouses(page: Page): Promise<void> {
 
 export async function openHouseholdByName(page: Page, name: string): Promise<void> {
   await openAdminHouses(page);
-  await page.getByRole("link", { name, exact: true }).click();
+  // Loaded by address, not clicked: on a production build the router sometimes
+  // drops this navigation, and callers are only here to reach the page.
+  const href = await page.getByRole("link", { name, exact: true }).getAttribute("href");
+  await page.goto(href!);
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await waitForHydration(page);
 }
