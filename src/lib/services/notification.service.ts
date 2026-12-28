@@ -9,8 +9,9 @@ const pushAgent = new https.Agent({ family: 4 });
  * What a push is allowed to be about, for beta.
  *
  * Confirmed scope: a split added or changed that involves you, calendar events,
- * reminders, and (super-admins only) someone waiting for approval. Overspend, settle requests and "money landed" stay in-app --
- * they are rows on Home's needs-you stream, not lock-screen interruptions.
+ * reminders, and (super-admins only) someone waiting for approval. Overspend,
+ * settle requests and "money landed" stay in-app -- they are rows on Home's
+ * needs-you stream, not lock-screen interruptions.
  *
  * A gate in the service rather than a convention at each call site: the second
  * kind is the one someone forgets.
