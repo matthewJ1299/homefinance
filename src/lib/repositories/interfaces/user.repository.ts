@@ -93,6 +93,11 @@ export interface IUserRepository {
     email: string;
     passwordHash: string;
   }): Promise<number>;
+  /**
+   * Active super-admins across every household. System use only: it needs no
+   * tenant context and must not back anything a member can see.
+   */
+  findActiveSuperAdmins(): Promise<{ id: number; householdId: number }[]>;
   /** True if any row uses this email (case-insensitive trim). */
   emailExists(email: string): Promise<boolean>;
   /** Day of month (1-28) when the budget period starts; period ends the day before the next period. Default 1 = calendar month. */

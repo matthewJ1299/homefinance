@@ -17,10 +17,3 @@ export const createUserInHouseholdSchema = z.object({
   email: z.string().trim().email("Valid email required"),
   password: z.string().min(10, "Password must be at least 10 characters"),
 });
-
-export const registerHouseholdSchema = z.object({
-  householdName: z.string().trim().min(1, "Household name is required").max(120),
-  name: z.string().trim().min(1, "Your name is required").max(120),
-  email: z.string().trim().email("Valid email required"),
-  password: z.string().min(10, "Password must be at least 10 characters"),
-});

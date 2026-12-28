@@ -9,13 +9,13 @@ const pushAgent = new https.Agent({ family: 4 });
  * What a push is allowed to be about, for beta.
  *
  * Confirmed scope: a split added or changed that involves you, calendar events,
- * and reminders. Overspend, settle requests and "money landed" stay in-app --
+ * reminders, and (super-admins only) someone waiting for approval. Overspend, settle requests and "money landed" stay in-app --
  * they are rows on Home's needs-you stream, not lock-screen interruptions.
  *
  * A gate in the service rather than a convention at each call site: the second
  * kind is the one someone forgets.
  */
-export const PUSHABLE_KINDS = ["split", "calendar", "reminder"] as const;
+export const PUSHABLE_KINDS = ["split", "calendar", "reminder", "admin"] as const;
 export type NotificationKind = (typeof PUSHABLE_KINDS)[number] | "in_app_only";
 
 export interface NotificationPayload {
