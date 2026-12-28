@@ -16,7 +16,7 @@ The add field reads a quantity from the text: "Milk x 2" and "2 x milk" both add
 
 ## Data and actions
 
-- Repositories: `ISharedListRepository`, `ISharedListItemRepository`.
+- Repositories: `ISharedListRepository`, `ISharedListItemRepository`. Every query goes through `visibleLists` (`sql/list-visibility.ts`), so someone else's personal list and its items are out of reach even by id.
 - **Optional notes per item**: Shown on **My lists**, **`/lists/[id]`**, and **Settings > Lists > List items** as a **single-line** subtitle under the label (ellipsized). Tap the label row (chevron) to expand a **read-only** note preview (scroll-capped height); **tap the preview** to open the textarea, **Save note** / **Cancel** (`setListItemNote` replaces your notes when saved). Paste `http(s)` or `www.` URLs; they are clickable in the preview (new tab), not in the subtitle, where a tap opens the row. Backed by `notes` rows (`NOTE_LINKED_TYPE_SHARED_LIST_ITEM`, `linked_id` = item id). Deleting a list, item, or completed items removes linked notes via repositories.
 - Server actions: `shared-list.actions` (create/update/delete list, create/update/delete items, **reorder items** (`reorderListItems`), delete completed).
 

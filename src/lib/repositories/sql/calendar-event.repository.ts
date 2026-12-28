@@ -1,5 +1,5 @@
 import { all, get, run, lastInsertId, withTransaction } from "@/lib/db";
-import { requireHouseholdId } from "@/lib/db/request-context";
+import { currentUserId, requireHouseholdId } from "@/lib/db/request-context";
 import type { CalendarEvent, EventReminder } from "../interfaces/calendar-event.repository";
 import type {
   ICalendarEventRepository,
@@ -118,10 +118,11 @@ export class CalendarEventRepository implements ICalendarEventRepository {
 
   async findById(id: number): Promise<CalendarEvent | null> {
     const hid = requireHouseholdId();
-    const row = await get<CalendarEventRow>(`${SELECT_FIELDS} WHERE c.id = ? AND c.household_id = ?`, [
-      id,
-      hid,
-    ]);
+    // A personal event is its creator's alone, by id as much as in a list.
+    const row = await get<CalendarEventRow>(
+      `${SELECT_FIELDS} WHERE c.id = ? AND c.household_id = ? AND (c.is_shared OR c.created_by_user_id = ?)`,
+      [id, hid, currentUserId() ?? -1]
+    );
     if (!row) return null;
     const [event] = await this.attachReminders([toCalendarEvent(row)]);
     return event;
@@ -228,6 +229,7 @@ export class CalendarEventRepository implements ICalendarEventRepository {
   }
 
   async update(id: number, data: UpdateCalendarEventInput): Promise<void> {
+    if (!(await this.findById(id))) return;
     const updates: string[] = [];
     const params: (string | number | boolean | null)[] = [];
     if (data.name != null) {
@@ -293,6 +295,7 @@ export class CalendarEventRepository implements ICalendarEventRepository {
   }
 
   async delete(id: number): Promise<void> {
+    if (!(await this.findById(id))) return;
     const hid = requireHouseholdId();
     await run("DELETE FROM calendar_events WHERE id = ? AND household_id = ?", [id, hid]);
   }

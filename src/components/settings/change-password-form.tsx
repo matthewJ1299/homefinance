@@ -27,21 +27,22 @@ export function ChangePasswordForm({
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget; // null once the event is over
     setError("");
     setLoading(true);
-    const result = await changePasswordAction(new FormData(e.currentTarget));
+    const result = await changePasswordAction(new FormData(form));
     setLoading(false);
     if (!result.success) {
       setError(result.error);
       toast.error(result.error);
       return;
     }
-    toast.success("Password updated.");
+    toast.success("Password updated. Any other devices have been signed out.");
     if (redirectTo) {
       router.push(redirectTo);
     }
     router.refresh();
-    e.currentTarget.reset();
+    form.reset();
   }
 
   return (

@@ -57,7 +57,7 @@ All routes require an authenticated session (401 if not).
 
 ## Permissions
 
-Any authenticated user can create, update, or delete **any** calendar event row (household trust model). Visibility is enforced on **read** paths (list API, dashboard, notifications): personal events are omitted for other users. To restrict **writes** to the creator only, add checks in PUT/DELETE handlers and hide edit UI for non-owners.
+Anyone in the house can change or delete a **shared** event. A **personal** event belongs to its creator alone: `CalendarEventRepository` does not find, update or delete it for anyone else, even by id.
 
 ## Notifications
 

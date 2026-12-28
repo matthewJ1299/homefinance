@@ -42,7 +42,10 @@ test.describe("Password management", () => {
     await skipWelcomeIfPresent(page);
   });
 
-  test("Settings voluntary change password", async ({ page }) => {
+  test("Settings voluntary change password", async ({ page, browser }) => {
+    const otherDevice = await (await browser.newContext()).newPage();
+    await enterAppAs(otherDevice, ownerEmail, afterForcePassword);
+
     await enterAppAs(page, ownerEmail, afterForcePassword);
     await page.goto("/settings");
     // A user who has never finished setup is sent to /welcome from any app
@@ -59,7 +62,14 @@ test.describe("Password management", () => {
     await expect(page.getByText(/Password updated|incorrect/i).first()).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText("Password updated.")).toBeVisible();
+    await expect(page.getByText(/^Password updated\./)).toBeVisible();
+
+    // This browser carries on; the other one has to sign in again.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await otherDevice.goto("/settings");
+    await expect(otherDevice).toHaveURL(/\/login/);
+    await otherDevice.context().close();
 
     // Wrong current password fails
     await page.getByLabel("Current password").fill("wrong-password-xx");

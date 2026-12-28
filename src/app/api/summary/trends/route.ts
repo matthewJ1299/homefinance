@@ -15,6 +15,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "from and to (YYYY-MM) required" }, { status: 400 });
   }
   const service = new SummaryService();
-  const result = await service.getTrends(from, to);
+  const result = await service.getTrends(from, to, Number(session.user.id));
   return NextResponse.json(result);
 }

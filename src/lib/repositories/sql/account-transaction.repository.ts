@@ -1,5 +1,5 @@
 import { all, get, run, lastInsertId } from "@/lib/db";
-import { requireHouseholdId } from "@/lib/db/request-context";
+import { currentUserId, requireHouseholdId } from "@/lib/db/request-context";
 import { coerceBigInt, coerceBigIntOrNull } from "@/lib/db/coerce-bigint";
 import type {
   IAccountTransactionRepository,
@@ -42,12 +42,15 @@ export class AccountTransactionRepository
     input: CreateAccountTransactionInput
   ): Promise<{ id: number }> {
     const hid = requireHouseholdId();
+    // Your own accounts and the house's shared ones. Background jobs have no user.
+    const userId = currentUserId();
     const accountOk = await get<{ id: number }>(
-      "SELECT id FROM accounts WHERE id = ? AND household_id = ? LIMIT 1",
-      [input.accountId, hid]
+      `SELECT id FROM accounts WHERE id = ? AND household_id = ?
+         AND (?::int IS NULL OR owner_user_id = ?::int OR is_shared) LIMIT 1`,
+      [input.accountId, hid, userId, userId]
     );
     if (!accountOk) {
-      throw new Error("Account not found for this household");
+      throw new Error("Account not found.");
     }
     // The typed columns (0049) are what carry the ON DELETE CASCADE, so a ledger
     // row cannot outlive the thing that raised it. reference_type/reference_id

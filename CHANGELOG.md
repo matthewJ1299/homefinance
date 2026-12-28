@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed — privacy between people in the same house
+
+Knowing the id of someone's record was enough to change it. A housemate could edit or delete another person's spends and income through `/api/expenses/[id]` and `/api/income/[id]`, tick items on a personal list, open or change a personal calendar event, and file a spend against a private account. The two routes had no callers and are gone; the rest is now checked in the repositories.
+
+The household export gave any member everyone's income and private spending, which the welcome screen promises will not happen, and `/api/summary/trends` added up the whole house's income. The trends are now your own, and the export holds the exporter's own records plus what the house shares. See `docs/export.md`.
+
+Changing or resetting a password now signs out every other device. **Everyone has to sign in once after this deploys.**
+
 ### Security — Next.js, next-auth and the image endpoint
 
 Next.js moves from 15.5.12 to 15.5.31 and next-auth from 5.0.0-beta.30 to beta.32, which clears the critical advisories against both. `package.json` now sets those as the lowest versions allowed. The app does not use `next/image`, so its public `/_next/image` endpoint is switched off. Remove `images.unoptimized` from `next.config.ts` if you ever need it, and update `sharp` first.

@@ -205,3 +205,9 @@ export function requireSuperAdmin(): void {
     throw new Error("Forbidden");
   }
 }
+
+/** The signed-in user's id, or null in a background job. */
+export function currentUserId(): number | null {
+  const id = Number(getRequestContext()?.userId);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}

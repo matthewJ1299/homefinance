@@ -1,6 +1,7 @@
 import { all, get, run, lastInsertId } from "@/lib/db";
 import { getRequestContext, requireHouseholdId } from "@/lib/db/request-context";
 import { NOTE_LINKED_TYPE_SHARED_LIST_ITEM } from "@/lib/types/note-linked-types";
+import { visibleLists } from "./list-visibility";
 import { NoteRepository } from "./note.repository";
 import type { SharedList } from "../interfaces/shared-list.repository";
 import type {
@@ -121,7 +122,7 @@ export class SharedListRepository implements ISharedListRepository {
   }
 
   async update(id: number, data: UpdateSharedListInput): Promise<void> {
-    const hid = requireHouseholdId();
+    const lists = visibleLists("sl");
     const updates: string[] = [];
     const params: (string | number | null)[] = [];
     if (data.name != null) {
@@ -137,15 +138,15 @@ export class SharedListRepository implements ISharedListRepository {
       params.push(data.categoryId);
     }
     if (updates.length === 0) return;
-    params.push(id, hid);
+    params.push(id, ...lists.params);
     await run(
-      `UPDATE shared_lists SET ${updates.join(", ")} WHERE id = ? AND household_id = ?`,
+      `UPDATE shared_lists sl SET ${updates.join(", ")} WHERE sl.id = ? AND ${lists.sql}`,
       params
     );
   }
 
   async delete(id: number): Promise<void> {
-    const hid = requireHouseholdId();
+    if (!(await this.findById(id))) return;
     const itemRows = await all<{ id: number }>(
       "SELECT id FROM shared_list_items WHERE list_id = ?",
       [id]
@@ -154,6 +155,9 @@ export class SharedListRepository implements ISharedListRepository {
       NOTE_LINKED_TYPE_SHARED_LIST_ITEM,
       itemRows.map((r) => r.id)
     );
-    await run("DELETE FROM shared_lists WHERE id = ? AND household_id = ?", [id, hid]);
+    await run("DELETE FROM shared_lists WHERE id = ? AND household_id = ?", [
+      id,
+      requireHouseholdId(),
+    ]);
   }
 }

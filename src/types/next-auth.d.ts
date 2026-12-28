@@ -12,6 +12,7 @@ declare module "next-auth" {
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
     usedTwoFactor?: boolean;
+    passwordStamp?: string;
   }
 
   interface Session {
@@ -37,6 +38,8 @@ declare module "next-auth" {
       mustChangePassword?: boolean;
       /** Whether this sign-in included a two-step code. From the JWT. */
       usedTwoFactor?: boolean;
+      /** From the JWT. See `passwordStamp`. */
+      passwordStamp?: string;
       /** A super-admin without two-step sign-in. Their powers are off until it is on. */
       needsTwoFactorSetup?: boolean;
     };
@@ -51,5 +54,6 @@ declare module "next-auth/jwt" {
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
     usedTwoFactor?: boolean;
+    passwordStamp?: string;
   }
 }

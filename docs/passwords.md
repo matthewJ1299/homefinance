@@ -30,3 +30,9 @@ Passwords are hashed with bcrypt (12 rounds, `BCRYPT_ROUNDS`). Minimum length 10
 ## Public registration
 
 `/register` creates a pending household with a user-chosen password (not temp). Approval is separate from password policy; see [admin-portal](./admin-portal.md).
+
+## Other devices
+
+Changing a password, or having it reset, signs out every other session. The session carries a keyed stamp of the password hash (`src/lib/access/password-stamp.ts`), and `auth()` refuses a session whose stamp no longer matches. The browser that made the change gets the new stamp through `updateSession`, so it stays signed in.
+
+Sessions from before this was added have no stamp, so everyone signs in once after that deploy.
