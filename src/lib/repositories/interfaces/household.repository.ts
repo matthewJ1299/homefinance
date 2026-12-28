@@ -18,8 +18,8 @@ export interface IHouseholdRepository {
   setBudgetMonthStartDay(day: number): Promise<void>;
   clearBudgetMonthNotice(): Promise<void>;
   /**
-   * All household ids, ascending. System/cron use only (no tenant context required)
+   * Ids of active households, ascending. System/cron use only (no tenant context required)
    * so background jobs can iterate households and bind request context per household.
    */
-  listAllHouseholdIds(): Promise<number[]>;
+  listActiveHouseholdIds(): Promise<number[]>;
 }

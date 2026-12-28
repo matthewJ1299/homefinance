@@ -1,6 +1,6 @@
 import type { FeatureKey } from "@/lib/features/registry";
 import type { HomeMode } from "@/lib/features/home-mode";
-import type { HouseholdApprovalStatus } from "@/lib/db/request-context";
+import type { AccessStatus, HouseholdRole } from "@/lib/access/account-access";
 
 export interface UserSummary {
   id: number;
@@ -43,13 +43,20 @@ export interface UserAuthState {
   isSuperAdmin: boolean;
   featureKeys: FeatureKey[];
   aiTier: "free" | "paid";
-  householdApprovalStatus: HouseholdApprovalStatus;
+  householdStatus: AccessStatus;
+  accountStatus: AccessStatus;
+  householdRole: HouseholdRole;
   mustChangePassword: boolean;
   /** Per-user view preference (`users.home_mode`); `budget` when unset. */
   homeMode: HomeMode;
 }
 
 export interface IUserRepository {
+  /**
+   * People in the household, oldest first. Leaves out anyone not yet approved
+   * (or turned down): they are not in the house. Suspended members stay, because
+   * their past splits and expenses still need a name.
+   */
   findAll(): Promise<UserSummary[]>;
   /** Display names for the given ids, scoped to the household. Missing ids are absent. */
   namesByIds(userIds: number[]): Promise<Map<number, string>>;

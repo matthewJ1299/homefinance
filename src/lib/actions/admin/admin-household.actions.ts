@@ -112,8 +112,7 @@ export async function adminSetHouseholdApproval(formData: FormData): Promise<Adm
   }
 
   const households = new AdminHouseholdRepository();
-  const policy = new AdminFeaturePolicyService(households);
-  await policy.setApprovalStatus(householdId, status);
+  await households.setApprovalStatus(householdId, status);
   if (status === "active") {
     await households.grantCoreFeatures(householdId, Number(authResult.session.user.id));
   }

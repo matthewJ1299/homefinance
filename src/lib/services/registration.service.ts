@@ -32,6 +32,7 @@ export class RegistrationService {
           email: input.email,
           passwordHash,
           mustChangePassword: false,
+          householdRole: "owner",
         });
       });
       return { success: true };

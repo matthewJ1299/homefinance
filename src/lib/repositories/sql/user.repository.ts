@@ -3,7 +3,7 @@ import { requireHouseholdId } from "@/lib/db/request-context";
 import { normalizeBudgetMonthStartDay } from "@/lib/utils/date";
 import { toFeatureKeys } from "@/lib/features/registry";
 import { toHomeMode, type HomeMode } from "@/lib/features/home-mode";
-import type { HouseholdApprovalStatus } from "@/lib/db/request-context";
+import { toAccessStatus, toHouseholdRole } from "@/lib/access/account-access";
 import type { UserSummary, UserForAuth, UserAuthState } from "../interfaces/user.repository";
 import type { IUserRepository } from "../interfaces/user.repository";
 import type { SetupWizardState, SetupWizardStatus } from "../interfaces/user.repository";
@@ -40,6 +40,11 @@ function toUserForAuth(
     isSuperAdmin: r.is_super_admin === true,
   };
 }
+
+const IN_THE_HOUSE = "account_status IN ('active', 'suspended')";
+
+/** Any casing or stray space signs in; an exact match wins if old rows collide. */
+const BY_EMAIL = "WHERE LOWER(TRIM(email)) = LOWER(TRIM(?)) ORDER BY (email = ?) DESC, id LIMIT 1";
 
 export class UserRepository implements IUserRepository {
   /**
@@ -106,7 +111,7 @@ export class UserRepository implements IUserRepository {
   async findAll(): Promise<UserSummary[]> {
     const hid = requireHouseholdId();
     const rows = await all<UserRow>(
-      "SELECT id, name FROM users WHERE household_id = ? ORDER BY id",
+      `SELECT id, name FROM users WHERE household_id = ? AND ${IN_THE_HOUSE} ORDER BY id`,
       [hid]
     );
     return rows.map(toSummary);
@@ -115,7 +120,7 @@ export class UserRepository implements IUserRepository {
   async findAllExcept(userId: number): Promise<UserSummary[]> {
     const hid = requireHouseholdId();
     const rows = await all<UserRow>(
-      "SELECT id, name FROM users WHERE id != ? AND household_id = ? ORDER BY id",
+      `SELECT id, name FROM users WHERE id != ? AND household_id = ? AND ${IN_THE_HOUSE} ORDER BY id`,
       [userId, hid]
     );
     return rows.map(toSummary);
@@ -140,8 +145,8 @@ export class UserRepository implements IUserRepository {
           is_super_admin?: boolean;
         }
       >(
-        "SELECT id, name, email, password_hash, household_id, is_super_admin FROM users WHERE email = ?",
-        [email]
+        `SELECT id, name, email, password_hash, household_id, is_super_admin FROM users ${BY_EMAIL}`,
+        [email, email]
       );
       return row ? toUserForAuth(row) : null;
     } catch (err) {
@@ -150,8 +155,8 @@ export class UserRepository implements IUserRepository {
         const row = await get<
           UserRow & { email: string; password_hash: string; household_id: number }
         >(
-          "SELECT id, name, email, password_hash, household_id FROM users WHERE email = ?",
-          [email]
+          `SELECT id, name, email, password_hash, household_id FROM users ${BY_EMAIL}`,
+          [email, email]
         );
         return row ? toUserForAuth({ ...row, is_super_admin: false }) : null;
       }
@@ -183,6 +188,8 @@ export class UserRepository implements IUserRepository {
         must_change_password: boolean | null;
         ai_tier: string | null;
         approval_status: string | null;
+        account_status: string | null;
+        household_role: string | null;
         feature_keys: string[] | null;
         home_mode: string | null;
       }>(
@@ -190,6 +197,8 @@ export class UserRepository implements IUserRepository {
                 u.is_super_admin,
                 u.must_change_password,
                 u.home_mode,
+                u.account_status,
+                u.household_role,
                 COALESCE(h.ai_tier, 'free') AS ai_tier,
                 COALESCE(h.approval_status, 'active') AS approval_status,
                 COALESCE(
@@ -206,15 +215,14 @@ export class UserRepository implements IUserRepository {
         [userId]
       );
       if (!row) return null;
-      const approvalRaw = row.approval_status;
-      const householdApprovalStatus: HouseholdApprovalStatus =
-        approvalRaw === "pending" || approvalRaw === "rejected" ? approvalRaw : "active";
       return {
         householdId: row.household_id == null ? null : Number(row.household_id),
         isSuperAdmin: row.is_super_admin === true,
         featureKeys: toFeatureKeys(row.feature_keys ?? []),
         aiTier: row.ai_tier === "paid" ? "paid" : "free",
-        householdApprovalStatus,
+        householdStatus: toAccessStatus(row.approval_status),
+        accountStatus: toAccessStatus(row.account_status),
+        householdRole: toHouseholdRole(row.household_role),
         mustChangePassword: row.must_change_password === true,
         homeMode: toHomeMode(row.home_mode),
       };
@@ -232,7 +240,9 @@ export class UserRepository implements IUserRepository {
             isSuperAdmin: row.is_super_admin === true,
             featureKeys: [],
             aiTier: "free",
-            householdApprovalStatus: "active",
+            householdStatus: "active",
+            accountStatus: "active",
+            householdRole: "member",
             mustChangePassword: false,
             homeMode: "budget",
           };
@@ -250,7 +260,7 @@ export class UserRepository implements IUserRepository {
   }): Promise<number> {
     await run(
       "INSERT INTO users (name, email, password_hash, household_id) VALUES (?, ?, ?, ?)",
-      [input.name, input.email, input.passwordHash, input.householdId]
+      [input.name, input.email.trim().toLowerCase(), input.passwordHash, input.householdId]
     );
     const id = await lastInsertId();
     if (id == null) {

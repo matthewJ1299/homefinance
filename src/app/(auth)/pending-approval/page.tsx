@@ -1,16 +1,16 @@
-import { auth } from "@/lib/auth";
+import { authAnyStatus } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { signOut } from "@/lib/auth";
 
 export default async function PendingApprovalPage() {
-  const session = await auth();
+  const session = await authAnyStatus();
   if (!session?.user) {
     redirect("/login");
   }
 
-  const status = session.user.householdApprovalStatus ?? "active";
+  const status = session.user.accessStatus ?? "suspended";
   if (status === "active") {
     redirect("/dashboard");
   }

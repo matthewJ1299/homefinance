@@ -67,6 +67,19 @@ import { HouseholdFeatureRepository } from "./sql/household-feature.repository";
 import type { IFeedbackRepository } from "./interfaces/feedback.repository";
 import { FeedbackRepository } from "./sql/feedback.repository";
 
+import type { IHouseholdInviteRepository } from "./interfaces/household-invite.repository";
+import { HouseholdInviteRepository } from "./sql/household-invite.repository";
+import type { IAdminAuditRepository } from "./interfaces/admin-audit.repository";
+import { AdminAuditRepository } from "./sql/admin-audit.repository";
+import type { IAdminHouseholdRepository } from "./interfaces/admin-household.repository";
+import { AdminHouseholdRepository } from "./sql/admin-household.repository";
+import type { IAdminUserRepository } from "./interfaces/admin-user.repository";
+import { AdminUserRepository } from "./sql/admin-user.repository";
+
+let householdInviteRepo: IHouseholdInviteRepository | null = null;
+let adminAuditRepo: IAdminAuditRepository | null = null;
+let adminHouseholdRepo: IAdminHouseholdRepository | null = null;
+let adminUserRepo: IAdminUserRepository | null = null;
 let feedbackRepo: IFeedbackRepository | null = null;
 let categoryRepo: ICategoryRepository | null = null;
 let expenseRepo: IExpenseRepository | null = null;
@@ -274,3 +287,23 @@ export function getHouseholdFeatureRepository(): IHouseholdFeatureRepository {
   return householdFeatureRepo;
 }
 
+
+export function getHouseholdInviteRepository(): IHouseholdInviteRepository {
+  if (!householdInviteRepo) householdInviteRepo = new HouseholdInviteRepository();
+  return householdInviteRepo;
+}
+
+export function getAdminAuditRepository(): IAdminAuditRepository {
+  if (!adminAuditRepo) adminAuditRepo = new AdminAuditRepository();
+  return adminAuditRepo;
+}
+
+export function getAdminHouseholdRepository(): IAdminHouseholdRepository {
+  if (!adminHouseholdRepo) adminHouseholdRepo = new AdminHouseholdRepository();
+  return adminHouseholdRepo;
+}
+
+export function getAdminUserRepository(): IAdminUserRepository {
+  if (!adminUserRepo) adminUserRepo = new AdminUserRepository();
+  return adminUserRepo;
+}

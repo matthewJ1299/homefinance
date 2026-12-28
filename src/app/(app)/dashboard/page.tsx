@@ -92,7 +92,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // Read once: the progress banner further down wants the same row, and used to
   // fetch it a second time.
   const setup = await getUserRepository().getSetupWizardState(userId);
-  if (session.user.householdApprovalStatus !== "pending" && setup.status === "not_started") {
+  if (setup.status === "not_started") {
     redirect("/welcome");
   }
 

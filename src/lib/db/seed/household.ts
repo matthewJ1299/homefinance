@@ -65,8 +65,8 @@ export async function seedHousehold(): Promise<SeedContext> {
   const householdId = await lastInsertId();
 
   await run(
-    `INSERT INTO users (name, email, password_hash, household_id, is_super_admin, budget_month_start_day, setup_wizard_status, setup_wizard_completed_at)
-     VALUES (?, ?, ?, ?, true, 25, 'completed', NOW())`,
+    `INSERT INTO users (name, email, password_hash, household_id, is_super_admin, household_role, budget_month_start_day, setup_wizard_status, setup_wizard_completed_at)
+     VALUES (?, ?, ?, ?, true, 'owner', 25, 'completed', NOW())`,
     [SEED_MATT.name, SEED_MATT.email, passwordHash, householdId]
   );
   const mattId = await lastInsertId();

@@ -54,6 +54,7 @@ export class AdminUserProvisioningService implements IAdminUserProvisioningServi
         email: input.ownerEmail,
         passwordHash,
         mustChangePassword: true,
+        householdRole: "owner",
       });
     });
     return { householdId, userId };

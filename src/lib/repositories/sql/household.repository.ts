@@ -63,8 +63,8 @@ export class HouseholdRepository implements IHouseholdRepository {
     await run("UPDATE households SET budget_month_notice_pending = FALSE WHERE id = ?", [hid]);
   }
 
-  async listAllHouseholdIds(): Promise<number[]> {
-    const rows = await all<{ id: number }>("SELECT id FROM households ORDER BY id");
+  async listActiveHouseholdIds(): Promise<number[]> {
+    const rows = await all<{ id: number }>("SELECT id FROM households WHERE approval_status = 'active' ORDER BY id");
     return rows.map((r) => Number(r.id));
   }
 }
