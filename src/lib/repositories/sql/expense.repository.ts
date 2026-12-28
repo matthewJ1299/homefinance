@@ -1,4 +1,5 @@
 import { all, get, run, lastInsertId } from "@/lib/db";
+import { coerceBigInt } from "@/lib/db/coerce-bigint";
 import { requireHouseholdId } from "@/lib/db/request-context";
 import type { ExpenseWithDetails } from "@/lib/types";
 import type { BudgetMonthPeriod } from "@/lib/types/budget-month";
@@ -182,10 +183,10 @@ export class ExpenseRepository implements IExpenseRepository {
           ? `SELECT category_id, SUM(amount) AS total FROM expenses WHERE household_id = ? AND user_id = ? AND month IN (${placeholders}) GROUP BY category_id`
           : `SELECT category_id, SUM(amount) AS total FROM expenses WHERE household_id = ? AND month IN (${placeholders}) GROUP BY category_id`;
       const params = userId != null ? [hid, userId, ...months] : [hid, ...months];
-      const rows = await all<{ category_id: number; total: number }>(sql, params);
+      const rows = await all<{ category_id: number; total: unknown }>(sql, params);
       const result: Record<number, number> = {};
       for (const r of rows) {
-        result[r.category_id] = r.total;
+        result[r.category_id] = coerceBigInt(r.total);
       }
       return result;
     }
@@ -201,10 +202,10 @@ export class ExpenseRepository implements IExpenseRepository {
       userId != null
         ? `SELECT category_id, SUM(amount) AS total FROM expenses WHERE household_id = ? AND user_id = ? AND (${orParts}) GROUP BY category_id`
         : `SELECT category_id, SUM(amount) AS total FROM expenses WHERE household_id = ? AND (${orParts}) GROUP BY category_id`;
-    const rows = await all<{ category_id: number; total: number }>(sql, params);
+    const rows = await all<{ category_id: number; total: unknown }>(sql, params);
     const result: Record<number, number> = {};
     for (const r of rows) {
-      result[r.category_id] = r.total;
+      result[r.category_id] = coerceBigInt(r.total);
     }
     return result;
   }

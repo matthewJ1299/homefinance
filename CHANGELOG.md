@@ -26,6 +26,10 @@ Approval was checked only in the app layout. A pending or rejected account was r
 
 House owners can invite people with a link that works once and lasts 7 days. Everyone new still waits for a super-admin, whether they start a house or join one. `/admin` opens on an approvals queue; houses and people can be suspended and reinstated, generated passwords are shown once, and every admin change is recorded. The last active super-admin and a house's last active owner cannot be removed. Migration `0055` makes the longest-standing member of each existing house its owner. See `docs/registration.md`, `docs/multi-household.md` and `docs/admin-portal.md`.
 
+### Fixed — "Spread it for me" gave every category one cent
+
+The past spending totals it weighs by came back from Postgres as text, so adding them joined them into one enormous number. Every category's share rounded down to nothing, each got a single leftover cent, and the rest stayed unassigned. The totals are now converted to numbers.
+
 ### Added — recon Out vs In, and the bank message on a decision row
 
 **Need a decision** treated every bank line as a spend and opened the Add sheet immediately, so you could not see the email and you could not tell a deposit from a purchase. A tap now opens the same **Fetched mail detail** dialog as the Description cell on the pending table (from, subject, received, full body). **File it** is on that dialog; it opens the Add sheet on **Spend** or **Income** according to the sign.
