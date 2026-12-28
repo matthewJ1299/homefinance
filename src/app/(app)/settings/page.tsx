@@ -28,6 +28,8 @@ import { ExportTransactionsSettings } from "@/components/settings/export-transac
 import { ExportHouseholdSettings } from "@/components/settings/export-household-settings";
 import { BudgetMaintenanceSettings } from "@/components/settings/budget-maintenance-settings";
 import { OnboardingLauncherCard } from "@/components/onboarding/onboarding-launcher-card";
+import { mustSetUpTwoFactor } from "@/lib/access/two-factor-policy";
+import { TwoFactorService } from "@/lib/services/two-factor.service";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsListsSection } from "@/components/settings/settings-lists-section";
@@ -45,7 +47,14 @@ export default async function SettingsPage() {
     getSharedListRepository().findAll(),
   ]);
   const categoriesForRecurring = await getCategoryRepository().findAll();
-  const household = await loadHouseholdPanelData();
+  const [household, twoFactor] = await Promise.all([
+    loadHouseholdPanelData(),
+    new TwoFactorService().status(userId),
+  ]);
+  const twoFactorRequired = mustSetUpTwoFactor({
+    isSuperAdmin: session.user.isSuperAdmin === true,
+    twoFactorEnabled: false,
+  });
 
   // The day the *household* runs on -- which is what the settings action
   // writes. Showing the reader's own stale column here let one member edit a
@@ -62,8 +71,12 @@ export default async function SettingsPage() {
         </p>
       </div>
 
-      <SettingsSection title="Profile" description="Your sign-in identity and password.">
-        <ProfileSettings name={session.user.name ?? "User"} email={session.user.email ?? ""} />
+      <SettingsSection title="Profile" description="Your sign-in identity, password and two-step sign-in.">
+        <ProfileSettings
+          name={session.user.name ?? "User"}
+          email={session.user.email ?? ""}
+          twoFactor={{ ...twoFactor, required: twoFactorRequired }}
+        />
         <OnboardingLauncherCard />
       </SettingsSection>
 

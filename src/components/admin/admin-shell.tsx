@@ -45,10 +45,12 @@ export function AdminShell({
   children,
   unreadFeedback = 0,
   pendingApprovals = 0,
+  newSignInAlerts = 0,
 }: {
   children: React.ReactNode;
   unreadFeedback?: number;
   pendingApprovals?: number;
+  newSignInAlerts?: number;
 }) {
   return (
     <div className="min-h-screen bg-background">
@@ -75,6 +77,12 @@ export function AdminShell({
             <NavLink href="/admin/users" label="Users" />
             <NavLink href="/admin/features" label="Features" />
             <NavLink href="/admin/feedback" label="Feedback" badge={unreadFeedback} />
+            <NavLink
+              href="/admin/sign-ins"
+              label="Sign-ins"
+              badge={newSignInAlerts}
+              badgeLabel="new"
+            />
             <NavLink href="/admin/activity" label="Activity" />
             <NavLink href="/admin/queries" label="Queries" />
           </nav>

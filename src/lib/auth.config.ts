@@ -1,12 +1,22 @@
 import type { NextAuthConfig } from "next-auth";
+import { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
 import { getUserRepository } from "@/lib/repositories";
+import { signInCallerFrom } from "@/lib/access/sign-in-caller";
+import { SignInService } from "@/lib/services/sign-in.service";
 
 function normalizeHouseholdId(value: unknown): string | undefined {
   if (value == null || value === "") return undefined;
   const n = Number(value);
   return Number.isFinite(n) ? String(n) : undefined;
+}
+
+/** `code` is the only part of a refused sign-in that reaches the login form. */
+class SignInRefused extends CredentialsSignin {
+  constructor(code: string) {
+    super();
+    this.code = code;
+  }
 }
 
 const PUBLIC_AUTH_PATHS = new Set(["/login", "/register"]);
@@ -34,6 +44,7 @@ const APP_PREFIXES = [
   "/pending-approval",
   "/welcome",
   "/change-password",
+  "/set-up-two-factor",
 ];
 
 function isAppRoute(pathname: string): boolean {
@@ -74,6 +85,7 @@ export const authConfig: NextAuthConfig = {
         if ("isSuperAdmin" in user && user.isSuperAdmin != null) {
           token.isSuperAdmin = user.isSuperAdmin === true;
         }
+        token.usedTwoFactor = user.usedTwoFactor === true;
       }
       if (normalizeHouseholdId(token.householdId) == null && token.id != null) {
         const userId = Number(token.id);
@@ -91,6 +103,7 @@ export const authConfig: NextAuthConfig = {
     session({ session, token }) {
       if (session.user) {
         session.user.id = String(token.id);
+        session.user.usedTwoFactor = token.usedTwoFactor === true;
         session.user.email = token.email as string;
         session.user.name = token.name as string;
         const normalizedHouseholdId = normalizeHouseholdId(token.householdId);
@@ -112,23 +125,27 @@ export const authConfig: NextAuthConfig = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        code: { label: "Code", type: "text" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null;
-        const userRepo = getUserRepository();
-        const user = await userRepo.findByEmailForAuth(credentials.email as string);
-        if (!user) return null;
-        const match = await bcrypt.compare(
-          credentials.password as string,
-          user.passwordHash
+      async authorize(credentials, request) {
+        const { email, password, code } = credentials ?? {};
+        if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+          return null;
+        }
+        const result = await new SignInService().signIn(
+          signInCallerFrom(email, request.headers),
+          password,
+          typeof code === "string" ? code : ""
         );
-        if (!match) return null;
+        if (result.status !== "ok") throw new SignInRefused(result.status);
+        const { user, usedTwoFactor } = result;
         return {
           id: String(user.id),
           email: user.email,
           name: user.name,
           householdId: normalizeHouseholdId(user.householdId),
           isSuperAdmin: user.isSuperAdmin,
+          usedTwoFactor,
         };
       },
     }),

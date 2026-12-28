@@ -10,6 +10,7 @@ import { TempPasswordDialog } from "@/components/admin/temp-password-dialog";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import {
   adminMoveUser,
+  adminResetTwoFactor,
   adminResetUserPassword,
   adminSetUserRole,
   adminSetUserSuperAdmin,
@@ -23,7 +24,7 @@ export interface HouseOption {
 
 type ManagedUser = Pick<
   AdminUserSummary,
-  "id" | "name" | "email" | "householdId" | "householdRole" | "isSuperAdmin" | "accountStatus"
+  "id" | "name" | "email" | "householdId" | "householdRole" | "isSuperAdmin" | "accountStatus" | "twoFactorEnabled"
 >;
 
 function Row({
@@ -57,7 +58,7 @@ export function ManageUser({
   isSelf: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState<"password" | "admin" | "move" | null>(null);
+  const [confirm, setConfirm] = useState<"password" | "twoFactor" | "admin" | "move" | null>(null);
   const [moveTo, setMoveTo] = useState("");
   const [issued, setIssued] = useState<{ name: string; tempPassword: string } | null>(null);
   const { isPending, run } = useAdminAction();
@@ -84,13 +85,24 @@ export function ManageUser({
           onSettled: settled,
         }),
     },
+    twoFactor: {
+      title: `Reset two-step sign-in for ${user.name}?`,
+      description:
+        "Their app and recovery codes stop working, and their password alone will sign them in. First make sure it's really them asking.",
+      confirmLabel: "Reset",
+      onConfirm: () =>
+        run(() => adminResetTwoFactor({ userId: user.id }), {
+          success: `Two-step sign-in reset for ${user.name}.`,
+          onSettled: settled,
+        }),
+    },
     admin: {
       title: user.isSuperAdmin
         ? `Remove super-admin access from ${user.name}?`
         : `Make ${user.name} a super-admin?`,
       description: user.isSuperAdmin
         ? "They lose this admin area straight away. Their own house is not affected."
-        : "They will be able to see and change every house and person in this admin area.",
+        : "They will be able to see and change every house and person in this admin area. They have to set up two-step sign-in first.",
       confirmLabel: user.isSuperAdmin ? "Remove access" : "Make super-admin",
       onConfirm: () =>
         run(
@@ -194,6 +206,19 @@ export function ManageUser({
               </Button>
             </Row>
 
+            {!isSelf && user.twoFactorEnabled ? (
+              <Row title="Two-step sign-in" detail="On. Reset it if they've lost their phone.">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirm("twoFactor")}
+                >
+                  Reset two-step
+                </Button>
+              </Row>
+            ) : null}
+
             {!isSelf ? (
               <Row
                 title="Super-admin"
@@ -249,7 +274,7 @@ export function ManageUser({
           open
           onOpenChange={(next) => !next && close()}
           {...confirms[confirm]}
-          destructive={confirm === "password" || (confirm === "admin" && user.isSuperAdmin)}
+          destructive={confirm === "password" || confirm === "twoFactor" || (confirm === "admin" && user.isSuperAdmin)}
           isPending={isPending}
         />
       ) : null}

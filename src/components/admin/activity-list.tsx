@@ -34,7 +34,8 @@ export function ActivityList({
             ) : null}
           </p>
           <p className="text-xs text-muted-foreground">
-            {e.actorName ?? "Someone since removed"} · {formatDisplayDateTime(e.createdAt)}
+            {e.actorName ??
+              (e.action === "user.two_factor_reset" ? "Server command" : "Someone since removed")} · {formatDisplayDateTime(e.createdAt)}
           </p>
         </li>
       ))}

@@ -16,11 +16,14 @@ interface UserRow {
   account_status: string;
   household_role: string;
   must_change_password: boolean | null;
+  two_factor_enabled: boolean;
   created_at: string;
 }
 
-const COLUMNS =
-  "id, name, email, household_id, is_super_admin, account_status, household_role, must_change_password, created_at";
+const COLUMNS = `id, name, email, household_id, is_super_admin, account_status, household_role,
+  must_change_password, created_at,
+  EXISTS (SELECT 1 FROM user_two_factor t
+           WHERE t.user_id = users.id AND t.enabled_at IS NOT NULL) AS two_factor_enabled`;
 
 function toSummary(r: UserRow): AdminUserSummary {
   return {
@@ -32,6 +35,7 @@ function toSummary(r: UserRow): AdminUserSummary {
     accountStatus: toAccessStatus(r.account_status),
     householdRole: toHouseholdRole(r.household_role),
     mustChangePassword: r.must_change_password === true,
+    twoFactorEnabled: r.two_factor_enabled === true,
     createdAt: r.created_at,
   };
 }

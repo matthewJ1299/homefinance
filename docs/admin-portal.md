@@ -13,6 +13,7 @@ Super-admins (`users.is_super_admin`) approve registrations and manage every hou
 | `/admin/houses` | All houses; create an empty one |
 | `/admin/houses/[id]` | One house: access, people, name, entitlements, recent activity |
 | `/admin/users` | Everyone; filter by name/email, house and status; create a house with its owner, or add a person |
+| `/admin/sign-ins` | Repeated failed sign-ins; see [two-factor](./two-factor.md) |
 | `/admin/activity` | The last 100 admin changes |
 | `/admin/features`, `/admin/feedback`, `/admin/queries` | Catalogue, feedback inbox, row counts |
 

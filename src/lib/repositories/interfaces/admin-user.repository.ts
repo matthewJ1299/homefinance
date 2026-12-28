@@ -9,6 +9,7 @@ export interface AdminUserSummary {
   accountStatus: AccessStatus;
   householdRole: HouseholdRole;
   mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
   createdAt: string;
 }
 

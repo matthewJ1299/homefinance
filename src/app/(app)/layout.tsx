@@ -58,6 +58,10 @@ export default async function AppLayout({
     redirect("/change-password");
   }
 
+  if (session.user.needsTwoFactorSetup === true) {
+    redirect("/set-up-two-factor");
+  }
+
   const isSuperAdmin = session.user.isSuperAdmin === true;
 
   const userId = Number(session.user.id);

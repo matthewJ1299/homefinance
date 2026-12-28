@@ -11,6 +11,7 @@ declare module "next-auth" {
     /** Numeric households.id as string (JWT-friendly). */
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
+    usedTwoFactor?: boolean;
   }
 
   interface Session {
@@ -34,6 +35,10 @@ declare module "next-auth" {
       accessBlockedByAccount?: boolean;
       householdRole?: HouseholdRole;
       mustChangePassword?: boolean;
+      /** Whether this sign-in included a two-step code. From the JWT. */
+      usedTwoFactor?: boolean;
+      /** A super-admin without two-step sign-in. Their powers are off until it is on. */
+      needsTwoFactorSetup?: boolean;
     };
   }
 }
@@ -45,5 +50,6 @@ declare module "next-auth/jwt" {
     name?: string | null;
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
+    usedTwoFactor?: boolean;
   }
 }

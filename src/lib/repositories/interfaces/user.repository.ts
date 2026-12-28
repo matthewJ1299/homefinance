@@ -47,6 +47,7 @@ export interface UserAuthState {
   accountStatus: AccessStatus;
   householdRole: HouseholdRole;
   mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
   /** Per-user view preference (`users.home_mode`); `budget` when unset. */
   homeMode: HomeMode;
 }

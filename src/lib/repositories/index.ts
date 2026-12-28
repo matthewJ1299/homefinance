@@ -78,6 +78,13 @@ import { AdminReportingRepository } from "./sql/admin-reporting.repository";
 import type { IAdminUserRepository } from "./interfaces/admin-user.repository";
 import { AdminUserRepository } from "./sql/admin-user.repository";
 
+import type { ITwoFactorRepository } from "./interfaces/two-factor.repository";
+import { TwoFactorRepository } from "./sql/two-factor.repository";
+import type { ISignInAttemptRepository } from "./interfaces/sign-in-attempt.repository";
+import { SignInAttemptRepository } from "./sql/sign-in-attempt.repository";
+
+let twoFactorRepo: ITwoFactorRepository | null = null;
+let signInAttemptRepo: ISignInAttemptRepository | null = null;
 let householdInviteRepo: IHouseholdInviteRepository | null = null;
 let adminAuditRepo: IAdminAuditRepository | null = null;
 let adminHouseholdRepo: IAdminHouseholdRepository | null = null;
@@ -314,4 +321,14 @@ export function getAdminReportingRepository(): IAdminReportingRepository {
 export function getAdminUserRepository(): IAdminUserRepository {
   if (!adminUserRepo) adminUserRepo = new AdminUserRepository();
   return adminUserRepo;
+}
+
+export function getTwoFactorRepository(): ITwoFactorRepository {
+  if (!twoFactorRepo) twoFactorRepo = new TwoFactorRepository();
+  return twoFactorRepo;
+}
+
+export function getSignInAttemptRepository(): ISignInAttemptRepository {
+  if (!signInAttemptRepo) signInAttemptRepo = new SignInAttemptRepository();
+  return signInAttemptRepo;
 }

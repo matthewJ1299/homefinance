@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added — two-step sign-in, sign-in limits and alerts
+
+Sign-in can ask for a code from an authenticator app. It is required for super-admins and optional for everyone else. Five failed sign-ins for an email from one IP address block it there for up to 15 minutes, note it in `/admin/sign-ins` and push to super-admins. Passwords are never recorded. `npm run auth:reset-2fa -- <email>` is the way back in when no admin can help. Sign-in previously had no limit at all. See `docs/two-factor.md`.
+
 ### Fixed — opening a list or an admin house sometimes did nothing
 
 In production builds about one click in eight was dropped: the server answered, but the page never changed. Both item pages sat inside a loading boundary that was already on screen, so the router had to hold the old page until the new one was ready and sometimes never switched. Each now has its own `loading.tsx`. Give any new `[id]` page under an index page the same.
