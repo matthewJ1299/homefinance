@@ -76,7 +76,10 @@ export class ReportService {
         [userId, hid, userId, from, to]
       ),
       all<{ date: string; amount: number }>(
-        "SELECT date, amount FROM income WHERE household_id = ? AND user_id = ? AND date >= ? AND date <= ?",
+        `SELECT i.date, i.amount FROM income i
+          WHERE i.household_id = ? AND i.user_id = ? AND i.date >= ? AND i.date <= ?
+            AND NOT EXISTS (SELECT 1 FROM split_settlements s
+                             WHERE s.income_id = i.id AND s.household_id = i.household_id)`,
         [hid, userId, from, to]
       ),
     ]);

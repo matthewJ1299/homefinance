@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
 import { auth } from "@/lib/auth";
 import { getUserRepository } from "@/lib/repositories";
 import { hasFeature } from "@/lib/features/access";
@@ -64,11 +63,9 @@ export default async function WhatIOwePage({ searchParams }: WhatIOwePageProps) 
     );
   }
 
-  const asOfDate = format(new Date(), "yyyy-MM-dd");
   const statement = await new SplitService().getStatementSinceLastSettlement(
     userId,
-    them.id,
-    asOfDate
+    them.id
   );
 
   // The schedule names its own two people now, so the config read that existed
@@ -86,7 +83,8 @@ export default async function WhatIOwePage({ searchParams }: WhatIOwePageProps) 
   const lineItems = isOwedView ? statement.owedItems : statement.owingItems;
   const lineItemsTotal = isOwedView ? statement.owedTotal : statement.owingTotal;
   const contraTotal = isOwedView ? statement.owingTotal : statement.owedTotal;
-  const splitNet = lineItemsTotal - contraTotal;
+  const carriedOver = isOwedView ? statement.carriedOver : -statement.carriedOver;
+  const splitNet = lineItemsTotal - contraTotal + carriedOver;
   const subtotalLabel = isOwedView
     ? `${them.name}'s share of what you paid`
     : `Your share of what ${them.name} paid`;
@@ -121,6 +119,7 @@ export default async function WhatIOwePage({ searchParams }: WhatIOwePageProps) 
         subtotalLabel={subtotalLabel}
         contraTotal={contraTotal}
         contraLabel={contraLabel}
+        carriedOver={carriedOver}
         splitNet={splitNet}
         mortgageAmount={mortgageAmount}
         mortgageLabel={mortgageLabel}

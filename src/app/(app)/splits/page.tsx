@@ -1,8 +1,7 @@
 import { auth } from "@/lib/auth";
 import { getSplitGroupRepository } from "@/lib/repositories";
 import { SplitService } from "@/lib/services/split.service";
-import { BudgetService } from "@/lib/services/budget.service";
-import { getDefaultBudgetMonthForUser } from "@/lib/utils/budget-month-for-user";
+import { AccountService } from "@/lib/services/account.service";
 import { SplitsPageClient } from "@/components/splits/splits-page-client";
 
 interface SplitsPageProps {
@@ -25,12 +24,11 @@ export default async function SplitsPage({ searchParams }: SplitsPageProps) {
       ? selectedGroupIdParam
       : (defaultGroup?.id ?? null);
 
-  const month = await getDefaultBudgetMonthForUser(userId);
-  const [balance, balances, history, overview] = await Promise.all([
+  const [balance, balances, history, own] = await Promise.all([
     splitService.getBalance(userId, selectedGroupId ?? undefined),
     splitService.getBalances(userId, selectedGroupId ?? undefined),
     selectedGroupId ? splitService.getSplitHistory(userId, selectedGroupId) : Promise.resolve([]),
-    new BudgetService().getOverview(month, userId),
+    new AccountService().listAccountsForUser(userId),
   ]);
 
   return (
@@ -44,11 +42,8 @@ export default async function SplitsPage({ searchParams }: SplitsPageProps) {
         balances={balances}
         history={history}
         currentUserId={userId}
-        settleCategories={overview.categories.map((c) => ({
-          categoryId: c.categoryId,
-          categoryName: c.categoryName,
-          available: c.available,
-        }))}
+        accounts={own.accounts.map((a) => ({ id: a.id, name: a.name }))}
+        defaultAccountId={own.primaryAccountId}
       />
     </div>
   );

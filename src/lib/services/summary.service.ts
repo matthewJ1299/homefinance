@@ -43,7 +43,7 @@ export class SummaryService {
     const categoryIdToName = await this.getCategoryNames();
     return calculateMonthlySnapshotArithmetic({
       month,
-      incomeEntries: incomeResult.entries,
+      incomeEntries: incomeResult.entries.filter((e) => !e.isRepayment),
       totalExpenses: expenseResult.totals.overall,
       spentByCategory: expenseResult.totals.byCategory,
       allocations: budgetOverview.map((a) => ({
@@ -60,9 +60,9 @@ export class SummaryService {
     const results: TrendMonthResult[] = [];
 
     for (const month of months) {
-      const incomeEntries = await (await this.incomeService.getByMonth(month, userId)).entries;
+      const incomeResult = await this.incomeService.getByMonth(month, userId);
       const expenseResult = await this.expenseService.getByMonth(month, userId);
-      const totalIncome = incomeEntries.reduce((s, e) => s + e.amount, 0);
+      const totalIncome = incomeResult.totals.overall;
       const totalExpenses = expenseResult.totals.overall;
       const byCategory: Record<string, number> = {};
       const categoryNames = await this.getCategoryNames();

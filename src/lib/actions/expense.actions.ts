@@ -460,22 +460,10 @@ export async function deleteExpense(id: number): Promise<ExpenseActionResult> {
   if (expense.splitGroupId) {
     await service.deleteBySplitGroup(expense.splitGroupId);
   } else {
-    // A settlement spend also raised an income row for the recipient. All three
-    // rows describe one event, so they go together or not at all -- deleting the
-    // income and then failing on the settlement used to leave a settlement
-    // pointing at an income row that no longer exists.
-    const settlementRepo = getSplitSettlementRepository();
-    const settlement = await settlementRepo.findByExpenseId(id);
-    await withTransaction(async () => {
-      if (settlement) {
-        if (settlement.incomeId != null) {
-          await getIncomeRepository().delete(settlement.incomeId);
-        }
-        await settlementRepo.delete(settlement.id);
-      }
-      await getAccountTransactionRepository().deleteByReference("expense", id);
-      await expenseRepo.delete(id);
-    });
+    // A repayment is three records for one event, so they go together.
+    const settlement = await getSplitSettlementRepository().findByExpenseId(id);
+    if (settlement) await new SplitService().deleteSettlement(settlement.id, expense.userId);
+    else await service.delete(id);
   }
   revalidatePath("/dashboard");
   revalidatePath("/expenses");

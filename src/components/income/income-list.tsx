@@ -15,30 +15,23 @@ import { toast } from "sonner";
 
 interface IncomeListProps {
   entries: IncomeEntry[];
-  settlementLinkedIncomeIds?: number[];
   className?: string;
 }
 
 export function IncomeList({
   entries,
-  settlementLinkedIncomeIds = [],
   className,
 }: IncomeListProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editEntry, setEditEntry] = useState<IncomeEntry | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<IncomeEntry | null>(null);
-  const settlementSet = new Set(settlementLinkedIncomeIds);
 
   if (entries.length === 0) {
     return <EmptyState message="No income this month." className={className} />;
   }
 
   const handleEdit = (entry: IncomeEntry) => {
-    if (settlementSet.has(entry.id)) {
-      toast.error("Settlement income can only be edited from the Splits page.");
-      return;
-    }
     startTransition(async () => {
       const result = await getIncomeForEdit(entry.id);
       if (result.success) {
@@ -54,10 +47,6 @@ export function IncomeList({
   };
 
   const handleDelete = (entry: IncomeEntry) => {
-    if (settlementSet.has(entry.id)) {
-      toast.error("Settlement income can only be deleted from the Splits page.");
-      return;
-    }
     setDeleteTarget(entry);
   };
 
@@ -79,11 +68,13 @@ export function IncomeList({
     <>
       <ul className={`divide-y divide-border ${className ?? ""}`}>
         {entries.map((entry) => {
-          const isSettlement = settlementSet.has(entry.id);
+          const isRepayment = entry.isRepayment === true;
           return (
             <li key={entry.id} className="py-3 flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <span className="font-medium capitalize">{entry.type.replace("_", " ")}</span>
+                <span className="font-medium capitalize">
+                  {isRepayment ? "Repayment" : entry.type.replace("_", " ")}
+                </span>
                 {entry.description && (
                   <span className="text-sm text-muted-foreground block truncate">
                     {entry.description}
@@ -91,12 +82,12 @@ export function IncomeList({
                 )}
                 <span className="text-xs text-muted-foreground">
                   {entry.userName} - {formatDisplayDate(entry.date)}
-                  {isSettlement && " (settlement)"}
+                  {isRepayment ? ". Not counted as income" : null}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="font-medium">{formatRand(entry.amount)}</span>
-                {!isSettlement && (
+                {!isRepayment && (
                   <>
                     <Button
                       variant="ghost"

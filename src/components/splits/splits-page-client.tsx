@@ -7,7 +7,7 @@ import type { SplitBalance, SplitHistoryItem, SplitGroup } from "@/lib/types";
 import { deleteExpense } from "@/lib/actions/expense.actions";
 import { updateSettlement, deleteSettlement } from "@/lib/actions/split.actions";
 import { PersonBalanceCard, type PersonBalance } from "./person-balance-card";
-import { SettleSheet, type SettleTargetCategory } from "./settle-sheet";
+import { SettleSheet, type SettleAccount } from "./settle-sheet";
 import { SectionHeader } from "@/components/ui/section-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
@@ -31,8 +31,9 @@ interface SplitsPageClientProps {
   balances: PersonBalance[];
   history: SplitHistoryItem[];
   currentUserId: number;
-  /** Where a repayment can land, for the settle sheet. */
-  settleCategories: SettleTargetCategory[];
+  /** The reader's own accounts, for the settle sheet. */
+  accounts: SettleAccount[];
+  defaultAccountId: number | null;
 }
 
 export function SplitsPageClient({
@@ -42,7 +43,8 @@ export function SplitsPageClient({
   balances,
   history,
   currentUserId,
-  settleCategories,
+  accounts,
+  defaultAccountId,
 }: SplitsPageClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -253,15 +255,17 @@ export function SplitsPageClient({
                         )}
                       </span>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(item.expenseId)}
-                      disabled={isPending}
-                    >
-                      Delete
-                    </Button>
+                    {item.paidByUserId === currentUserId ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(item.expenseId)}
+                        disabled={isPending}
+                      >
+                        Delete
+                      </Button>
+                    ) : null}
                   </div>
                   <div className="text-muted-foreground text-xs">
                     {formatDisplayDate(item.date)}
@@ -320,7 +324,8 @@ export function SplitsPageClient({
         }}
         recipient={settleRecipient}
         groupId={selectedGroupId}
-        categories={settleCategories}
+        accounts={accounts}
+        defaultAccountId={defaultAccountId}
       />
 
       <Dialog open={editSettlement != null} onOpenChange={(open) => !open && setEditSettlement(null)}>
@@ -380,7 +385,7 @@ export function SplitsPageClient({
         open={deleteSettlementId != null}
         onOpenChange={(open) => !open && setDeleteSettlementId(null)}
         title="Delete settlement"
-        description="This removes the linked expense and income. This cannot be undone."
+        description="You will owe the amount again. It also comes out of both of your transactions."
         confirmLabel="Delete"
         destructive
         isPending={isPending}

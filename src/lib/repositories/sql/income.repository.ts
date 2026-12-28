@@ -13,7 +13,9 @@ import type {
 const SELECT_INCOME_ENTRY = `
   SELECT i.id, i.user_id AS "userId", u.name AS "userName", i.amount, i.type,
          i.income_type AS "incomeKind", i.description, i.date,
-         i.month AS "month", i.account_id AS "accountId", i.created_at AS "createdAt"
+         i.month AS "month", i.account_id AS "accountId", i.created_at AS "createdAt",
+         EXISTS (SELECT 1 FROM split_settlements s
+                  WHERE s.income_id = i.id AND s.household_id = i.household_id) AS "isRepayment"
   FROM income i
   INNER JOIN users u ON i.user_id = u.id AND u.household_id = i.household_id
 `;
@@ -30,6 +32,7 @@ interface IncomeEntryRow {
   month: string;
   accountId: number | null;
   createdAt: string;
+  isRepayment: boolean;
 }
 
 function toIncomeEntry(r: IncomeEntryRow): IncomeEntry {
@@ -49,6 +52,7 @@ function toIncomeEntry(r: IncomeEntryRow): IncomeEntry {
     month: r.month,
     accountId: r.accountId != null ? coerceBigIntOrNull(r.accountId) ?? undefined : undefined,
     createdAt: r.createdAt,
+    isRepayment: r.isRepayment,
   };
 }
 

@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed — repayments put both budgets out
+
+Paying someone back wrote new income for them **and** a negative spend in one of their categories, though their budget had only ever taken their own share. R 500 repaid made R 1 000 appear. A repayment now returns the money and nothing else: it is listed as "Repayment" and left out of income totals, the budget and reports.
+
+- **Undo works.** Deleting a repayment always failed, because the records were removed in an order the database refuses.
+- **The settle sheet** showed the payer's own categories and then changed the other person's. It now says what happens to the payer's budget, and can record which account the money left. If it does, the other person's main account is credited too.
+- **Only the person who owes** is offered Settle.
+- **Editing** a repayment can no longer push it past what is owed.
+- **The statement** now always agrees with the balance. A part-payment used to hide what was still owed.
+
+Migration `0057` removes the negative "Repaid by …" spends already written. Category totals for those months go up by that much, which is the correct figure. Leftovers already carried into a later month are not recalculated. See `docs/shared-costs.md`.
+
 ### Fixed — privacy between people in the same house
 
 Knowing the id of someone's record was enough to change it. A housemate could edit or delete another person's spends and income through `/api/expenses/[id]` and `/api/income/[id]`, tick items on a personal list, open or change a personal calendar event, and file a spend against a private account. The two routes had no callers and are gone; the rest is now checked in the repositories.
