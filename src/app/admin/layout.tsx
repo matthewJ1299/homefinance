@@ -3,6 +3,7 @@ import { setRequestContextFromSession } from "@/lib/auth/set-session-request-con
 import { requireSuperAdmin } from "@/lib/db/request-context";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { getAdminReportingRepository } from "@/lib/repositories";
 import { FeedbackService } from "@/lib/services/feedback.service";
 
 export const dynamic = "force-dynamic";
@@ -28,10 +29,17 @@ export default async function AdminLayout({
     redirect("/dashboard");
   }
 
-  // Read here rather than on the feedback page, so the badge is on screen from
+  // Read here rather than on each page, so the badges are on screen from
   // whichever admin page they happen to be looking at.
-  const unreadFeedback = await new FeedbackService().unreadCountFor(Number(session.user.id));
+  const [unreadFeedback, pendingApprovals] = await Promise.all([
+    new FeedbackService().unreadCountFor(Number(session.user.id)),
+    getAdminReportingRepository().countPendingApprovals(),
+  ]);
 
-  return <AdminShell unreadFeedback={unreadFeedback}>{children}</AdminShell>;
+  return (
+    <AdminShell unreadFeedback={unreadFeedback} pendingApprovals={pendingApprovals}>
+      {children}
+    </AdminShell>
+  );
 }
 
