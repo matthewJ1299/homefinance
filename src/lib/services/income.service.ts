@@ -8,7 +8,9 @@ import type { IncomeEntry } from "@/lib/repositories/interfaces/income.repositor
 import type { IncomeType } from "@/lib/types";
 
 export interface IncomeByMonthResult {
+  /** Every row of money in, repayments included. */
   entries: IncomeEntry[];
+  /** Income only. A repayment is left out: see `IncomeEntry.isRepayment`. */
   totals: {
     overall: number;
     byUser: Record<number, number>;
@@ -33,6 +35,7 @@ export class IncomeService {
       adHoc: 0,
     };
     for (const e of entries) {
+      if (e.isRepayment) continue;
       totals.overall += e.amount;
       totals.byUser[e.userId] = (totals.byUser[e.userId] ?? 0) + e.amount;
       if (e.type === "salary") totals.salary += e.amount;

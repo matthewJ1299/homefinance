@@ -346,6 +346,7 @@ describe("shapeHouseholdExport", () => {
       type: "salary",
       kind: "salary",
       description: "November pay",
+      isRepayment: false,
       account: { id: 101, name: "Joint savings" },
       receivedBy: { id: 2, name: "Sam" },
       createdAt: "2025-11-25T06:00:00.000Z",

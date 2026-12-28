@@ -55,12 +55,15 @@ export function DashboardRecentTransactionsList({
                   className="py-3 flex items-center justify-between gap-3 text-sm"
                 >
                   <div className="min-w-0">
-                    <span className="font-medium text-success">Income</span>
+                    <span className="font-medium text-success">
+                      {row.income.isRepayment ? "Repayment" : "Income"}
+                    </span>
                     {row.income.description ? (
                       <span className="text-muted-foreground block truncate">{row.income.description}</span>
                     ) : null}
                     <span className="text-xs text-muted-foreground">
-                      {row.income.userName} - {row.income.type.replace("_", " ")}
+                      {row.income.userName}
+                      {row.income.isRepayment ? null : ` - ${row.income.type.replace("_", " ")}`}
                     </span>
                   </div>
                   <span className="font-medium tabular-nums shrink-0">{formatRand(row.income.amount)}</span>

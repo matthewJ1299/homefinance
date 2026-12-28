@@ -8,12 +8,19 @@ import {
   getCategoryRepository,
   getIncomeRepository,
   getAccountTransactionRepository,
+  getExpenseParticipantRepository,
 } from "@/lib/repositories";
 import type { OwedLineItemRow } from "@/lib/repositories/interfaces/split-allocation.repository";
 import { budgetMonthKeyForUser } from "@/lib/utils/budget-month-for-user";
 import type { SplitBalance, SplitHistoryItem } from "@/lib/types";
 import { calculateSplitBalance, splitExpense } from "@/lib/services/finance/accounts";
+import { AccountService } from "@/lib/services/account.service";
+import { ExpenseService } from "@/lib/services/expense.service";
+import { formatRand } from "@/lib/utils/currency";
 import { withTransaction } from "@/lib/db";
+
+/** Past any date the app accepts, so a statement covers what the balance covers. */
+const FOREVER = "9999-12-31";
 
 export type CreateSplitOptions =
   | { type: "equal" }
@@ -29,7 +36,10 @@ export class SplitService {
     private userRepo = getUserRepository(),
     private categoryRepo = getCategoryRepository(),
     private incomeRepo = getIncomeRepository(),
-    private accountTxRepo = getAccountTransactionRepository()
+    private accountTxRepo = getAccountTransactionRepository(),
+    private participantRepo = getExpenseParticipantRepository(),
+    private expenses = new ExpenseService(),
+    private accounts = new AccountService()
   ) {}
 
   // createSplit removed. Creating a shared expense is
@@ -39,19 +49,22 @@ export class SplitService {
 
   /**
    * Split allocations since the day after the last settlement between these two users
-   * (all history if they have never settled). Both directions are returned so the
-   * statement can net "what they owe me" against "what I owe them".
+   * (all history if they have never settled), in both directions.
+   *
+   * `carriedOver` is what those items do not explain: the rest of a part-payment,
+   * or a spend on the day of it. Owed + carried - owing is always the balance.
    */
   async getStatementSinceLastSettlement(
     viewerUserId: number,
     otherUserId: number,
-    asOfDate: string,
     groupId?: number
   ): Promise<{
     owedItems: OwedLineItemRow[];
     owingItems: OwedLineItemRow[];
     owedTotal: number;
     owingTotal: number;
+    /** Positive when they owe the viewer. */
+    carriedOver: number;
     lastSettlementDate: string | null;
   }> {
     const last = await this.settlementRepo.findLatestBetween(
@@ -62,29 +75,32 @@ export class SplitService {
     const start = last
       ? format(addDays(parseISO(last.date), 1), "yyyy-MM-dd")
       : "1970-01-01";
-    const [owedItems, owingItems] = await Promise.all([
+    const [balance, owedItems, owingItems] = await Promise.all([
+      this.getBalance(viewerUserId, groupId),
       this.allocationRepo.findOwedToPayerInPeriod(
         viewerUserId,
         otherUserId,
         start,
-        asOfDate,
+        FOREVER,
         groupId
       ),
       this.allocationRepo.findOwedToPayerInPeriod(
         otherUserId,
         viewerUserId,
         start,
-        asOfDate,
+        FOREVER,
         groupId
       ),
     ]);
     const owedTotal = owedItems.reduce((sum, item) => sum + item.amount, 0);
     const owingTotal = owingItems.reduce((sum, item) => sum + item.amount, 0);
+    const them = balance.perUser.find((u) => u.userId === otherUserId);
     return {
       owedItems,
       owingItems,
       owedTotal,
       owingTotal,
+      carriedOver: (them?.owedToMe ?? 0) - (them?.iOwe ?? 0) - (owedTotal - owingTotal),
       lastSettlementDate: last?.date ?? null,
     };
   }
@@ -107,13 +123,12 @@ export class SplitService {
   }>> {
     const balance = await this.getBalance(currentUserId, groupId);
     const members = await this.userRepo.findAllExcept(currentUserId);
-    const asOf = new Date().toISOString().slice(0, 10);
     return Promise.all(
       members.map(async (m) => {
         const row = balance.perUser.find((u) => u.userId === m.id);
         const last = await this.settlementRepo.findLatestBetween(currentUserId, m.id, groupId);
         const statement = await this.getStatementSinceLastSettlement(
-          currentUserId, m.id, asOf, groupId
+          currentUserId, m.id, groupId
         );
         return {
           userId: m.id,
@@ -128,71 +143,71 @@ export class SplitService {
     );
   }
 
-  async settle(
-    payerUserId: number,
-    recipientUserId: number,
-    amountCents: number,
-    date: string,
-    payerUserName: string,
-    recipientUserName: string,
-    groupId: number,
-    /** Category the recipient's money lands in. Defaults to their most overspent. */
-    targetCategoryId?: number
-  ): Promise<void> {
+  /**
+   * One person pays another back.
+   *
+   * For the payer it is a spend: their share of the original cost reaches their
+   * budget now. For the recipient it only returns money. Their budget took their
+   * own share at the time, so nothing in it moves, and the income row is money
+   * in that `IncomeEntry.isRepayment` keeps out of income totals.
+   */
+  async settle(input: {
+    payer: { id: number; name: string };
+    recipient: { id: number; name: string };
+    amountCents: number;
+    date: string;
+    groupId: number;
+    /** One of the payer's accounts, or null to leave balances alone. */
+    fromAccountId?: number | null;
+  }): Promise<void> {
+    const { payer, recipient, amountCents, date, groupId } = input;
+    const fromAccountId = input.fromAccountId ?? null;
     const splitsCategory = await this.categoryRepo.findBySemanticKey("splits");
     if (!splitsCategory) {
       throw new Error("Splits category not found. Run db:seed to create it.");
     }
-    const expenseMonth = await budgetMonthKeyForUser(payerUserId, date);
-    const incomeMonth = await budgetMonthKeyForUser(recipientUserId, date);
+    const incomeMonth = await budgetMonthKeyForUser(recipient.id, date);
+    // If the payer isn't tracking this in an account, neither side moves.
+    const toAccountId =
+      fromAccountId == null ? null : await this.accounts.getMainAccountId(recipient.id);
 
-    const { id: expenseId } = await this.expenseRepo.create({
-      userId: payerUserId,
-      categoryId: splitsCategory.id,
-      amount: amountCents,
-      note: `Settlement to ${recipientUserName}`,
-      date,
-      month: expenseMonth,
-    });
-    let incomeId: number | null = null;
-    try {
-      const income = await this.incomeRepo.create({
-        userId: recipientUserId,
+    await withTransaction(async () => {
+      const { id: expenseId } = await this.expenses.create(payer.id, {
+        categoryId: splitsCategory.id,
+        amount: amountCents,
+        note: `Settlement to ${recipient.name}`,
+        date,
+        accountId: fromAccountId,
+      });
+      const { id: incomeId } = await this.incomeRepo.create({
+        userId: recipient.id,
         amount: amountCents,
         type: "ad_hoc",
-        description: `Settlement from ${payerUserName}`,
+        description: `Settlement from ${payer.name}`,
         date,
         month: incomeMonth,
+        accountId: toAccountId,
       });
-      incomeId = income.id;
-      // The repayment reduces the recipient's spend in the chosen category
-      // rather than arriving as unassigned income, so it clears the overspend
-      // it repairs. A negative expense is the honest representation: their
-      // category spend genuinely goes down.
-      if (targetCategoryId != null) {
-        await this.expenseRepo.create({
-          userId: recipientUserId,
-          categoryId: targetCategoryId,
-          amount: -amountCents,
-          note: `Repaid by ${payerUserName}`,
-          date,
-          month: incomeMonth,
+      if (toAccountId != null) {
+        await this.accountTxRepo.create({
+          accountId: toAccountId,
+          accountOwnerId: recipient.id,
+          amount: amountCents,
+          transactionType: "income",
+          referenceType: "income",
+          referenceId: incomeId,
         });
       }
       await this.settlementRepo.create({
-        payerUserId,
-        recipientUserId,
+        payerUserId: payer.id,
+        recipientUserId: recipient.id,
         amount: amountCents,
         date,
         expenseId,
         incomeId,
         splitExpenseGroupId: groupId,
       });
-    } catch (e) {
-      await this.expenseRepo.delete(expenseId);
-      if (incomeId != null) await this.incomeRepo.delete(incomeId);
-      throw e;
-    }
+    });
   }
 
   async updateSettlement(
@@ -202,60 +217,64 @@ export class SplitService {
     date: string,
     recipientUserName: string
   ): Promise<void> {
-    const settlement = await this.settlementRepo.findById(settlementId);
-    if (!settlement) {
-      throw new Error("Settlement not found.");
-    }
-    if (settlement.payerUserId !== payerUserId) {
-      throw new Error("Only the payer can edit this settlement.");
-    }
-    if (amountCents <= 0) {
-      throw new Error("Amount must be greater than zero.");
+    const settlement = await this.requireOwnSettlement(settlementId, payerUserId, "edit");
+    if (amountCents <= 0) throw new Error("Amount must be greater than zero.");
+
+    // What would be owed if this one had never been paid. An old overpayment can
+    // still be brought down, or have its date fixed.
+    const owed = await this.getBalance(payerUserId, settlement.splitExpenseGroupId ?? undefined);
+    const withThem = owed.perUser.find((u) => u.userId === settlement.recipientUserId);
+    const most = (withThem?.iOwe ?? 0) - (withThem?.owedToMe ?? 0) + settlement.amount;
+    if (amountCents > Math.max(most, settlement.amount)) {
+      throw new Error(`You only owe ${formatRand(Math.max(most, 0))}. Enter at most that amount.`);
     }
 
-    const expenseMonth = await budgetMonthKeyForUser(payerUserId, date);
     const incomeMonth = await budgetMonthKeyForUser(settlement.recipientUserId, date);
-
     await withTransaction(async () => {
       await this.settlementRepo.update(settlementId, { amount: amountCents, date });
       if (settlement.expenseId != null) {
-        await this.expenseRepo.update(settlement.expenseId, {
+        await this.expenses.update(settlement.expenseId, payerUserId, {
           amount: amountCents,
           date,
-          month: expenseMonth,
           note: `Settlement to ${recipientUserName}`,
         });
+        await this.participantRepo.replaceForExpense(settlement.expenseId, [
+          { userId: payerUserId, shareMinor: amountCents },
+        ]);
       }
       if (settlement.incomeId != null) {
-        const payer = await this.userRepo.findById(payerUserId);
         await this.incomeRepo.update(settlement.incomeId, {
           amount: amountCents,
           date,
           month: incomeMonth,
-          description: `Settlement from ${payer?.name ?? "Someone"}`,
         });
+        await this.accountTxRepo.updateAmountByReference("income", settlement.incomeId, amountCents);
       }
     });
   }
 
   async deleteSettlement(settlementId: number, payerUserId: number): Promise<void> {
-    const settlement = await this.settlementRepo.findById(settlementId);
-    if (!settlement) {
-      throw new Error("Settlement not found.");
-    }
-    if (settlement.payerUserId !== payerUserId) {
-      throw new Error("Only the payer can delete this settlement.");
-    }
-
+    const settlement = await this.requireOwnSettlement(settlementId, payerUserId, "delete");
     await withTransaction(async () => {
-      if (settlement.incomeId != null) {
-        await this.incomeRepo.delete(settlement.incomeId);
-      }
+      // First: it points at the other two, and the database refuses to remove
+      // either while it does. Their ledger rows go with them.
       await this.settlementRepo.delete(settlementId);
-      if (settlement.expenseId != null) {
-        await this.expenseRepo.delete(settlement.expenseId);
-      }
+      if (settlement.incomeId != null) await this.incomeRepo.delete(settlement.incomeId);
+      if (settlement.expenseId != null) await this.expenses.delete(settlement.expenseId);
     });
+  }
+
+  private async requireOwnSettlement(
+    settlementId: number,
+    payerUserId: number,
+    action: "edit" | "delete"
+  ) {
+    const settlement = await this.settlementRepo.findById(settlementId);
+    if (!settlement) throw new Error("Settlement not found.");
+    if (settlement.payerUserId !== payerUserId) {
+      throw new Error(`Only the payer can ${action} this settlement.`);
+    }
+    return settlement;
   }
 
   /**

@@ -88,6 +88,8 @@ export interface ExportIncome {
   /** The user-facing taxonomy: salary, bonus, interest, gift, other. */
   kind: string;
   description: string | null;
+  /** Someone paying back their share. Money in, but not income. */
+  isRepayment: boolean;
   account: ExportRef | null;
   receivedBy: ExportRef;
   createdAt: string;
@@ -283,6 +285,7 @@ export function shapeHouseholdExport(input: ShapeHouseholdExportInput): Househol
     type: i.type,
     kind: i.incomeKind,
     description: i.description,
+    isRepayment: i.isRepayment === true,
     account: account(i.accountId),
     receivedBy: refOrUnknown(i.userId, i.userName || memberName.get(i.userId), "Member"),
     createdAt: toIsoTimestamp(i.createdAt),
@@ -355,7 +358,7 @@ export function shapeHouseholdExport(input: ShapeHouseholdExportInput): Househol
         "Every amount is given three ways: minorUnits (integer cents, the stored value), rands (decimal) and display (formatted).",
         "Dates are ISO yyyy-MM-dd; timestamps are ISO 8601 in UTC. Budget months start on budgetMonthStartDay, so a budgetMonth key like 2025-09 covers the window listed under meta.budgetMonths, not the calendar month.",
         "This file is one person's view, named in meta.exportedBy: their own records plus what the household shares. Other members' own income and private spending are left out, so do not treat the totals as the whole household's.",
-        "expenses are money spent; income is money received by the person exporting. isSplit expenses carry a share per participant, and settlements record one member paying another back.",
+        "expenses are money spent; income is money received by the person exporting, and isRepayment marks someone paying back their share, which the summary leaves out. isSplit expenses carry a share per participant, and settlements record one member paying another back.",
         "transfers move money between the household's own accounts and are not spending. ledger is the account-level view of the same activity: one signed row per account movement, with source pointing at the expense, income or transfer that raised it.",
         "monthlySummary is derived from the expenses and income arrays in this file. It counts only the exporting person's own share of a split expense.",
       ],
@@ -399,7 +402,7 @@ function summariseMonths(
       .filter((e) => e.budgetMonth === m.key)
       .map((e) => ({ category: e.category, minorUnits: ownShare(e) }))
       .filter((e) => e.minorUnits !== 0);
-    const monthIncome = income.filter((i) => i.budgetMonth === m.key);
+    const monthIncome = income.filter((i) => i.budgetMonth === m.key && !i.isRepayment);
     const totalExpenses = monthExpenses.reduce((sum, e) => sum + e.minorUnits, 0);
     const totalIncome = monthIncome.reduce((sum, i) => sum + i.amount.minorUnits, 0);
 

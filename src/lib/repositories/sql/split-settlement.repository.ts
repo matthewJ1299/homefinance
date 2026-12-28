@@ -61,6 +61,7 @@ export class SplitSettlementRepository implements ISplitSettlementRepository {
   }
 
   async findById(id: number): Promise<SplitSettlementRow | null> {
+    const hid = requireHouseholdId();
     const row = await get<SettlementRow>(
       "SELECT id, payer_user_id, recipient_user_id, amount, date, expense_id, income_id, split_expense_group_id FROM split_settlements WHERE id = ? LIMIT 1",
       [id]
@@ -139,9 +140,10 @@ export class SplitSettlementRepository implements ISplitSettlementRepository {
   }
 
   async findByIncomeId(incomeId: number): Promise<SplitSettlementRow | null> {
+    const hid = requireHouseholdId();
     const row = await get<SettlementRow>(
-      "SELECT id, payer_user_id, recipient_user_id, amount, date, expense_id, income_id, split_expense_group_id FROM split_settlements WHERE income_id = ? LIMIT 1",
-      [incomeId]
+      "SELECT id, payer_user_id, recipient_user_id, amount, date, expense_id, income_id, split_expense_group_id FROM split_settlements WHERE income_id = ? AND household_id = ? LIMIT 1",
+      [incomeId, hid]
     );
     return row ? toRow(row) : null;
   }
@@ -158,8 +160,11 @@ export class SplitSettlementRepository implements ISplitSettlementRepository {
       params.push(data.date);
     }
     if (updates.length === 0) return;
-    params.push(id);
-    await run(`UPDATE split_settlements SET ${updates.join(", ")} WHERE id = ?`, params);
+    params.push(id, requireHouseholdId());
+    await run(
+      `UPDATE split_settlements SET ${updates.join(", ")} WHERE id = ? AND household_id = ?`,
+      params
+    );
   }
 
   async delete(id: number): Promise<void> {

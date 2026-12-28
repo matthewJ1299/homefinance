@@ -43,7 +43,7 @@ export class AccountTransactionRepository
   ): Promise<{ id: number }> {
     const hid = requireHouseholdId();
     // Your own accounts and the house's shared ones. Background jobs have no user.
-    const userId = currentUserId();
+    const userId = input.accountOwnerId ?? currentUserId();
     const accountOk = await get<{ id: number }>(
       `SELECT id FROM accounts WHERE id = ? AND household_id = ?
          AND (?::int IS NULL OR owner_user_id = ?::int OR is_shared) LIMIT 1`,

@@ -4,8 +4,6 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
 import { SplitService } from "@/lib/services/split.service";
-import { BudgetService } from "@/lib/services/budget.service";
-import { getDefaultBudgetMonthForUser } from "@/lib/utils/budget-month-for-user";
 import { getUserRepository, getSplitSettlementRepository } from "@/lib/repositories";
 import { formatRand } from "@/lib/utils/currency";
 import { settleSplitSchema, updateSettlementSchema, deleteSettlementSchema } from "@/lib/validators/split.schema";
@@ -44,8 +42,8 @@ export async function settleSplit(formData: {
   amountCents: number;
   date?: string;
   groupId: number;
-  /** Where the repayment lands for the recipient. Defaults to their most overspent. */
-  targetCategoryId?: number;
+  /** The payer's account it came from. Leave out to keep account balances as they are. */
+  fromAccountId?: number;
 }): Promise<SettleSplitResult> {
   const session = await auth();
   if (!session?.user?.id) {
@@ -90,30 +88,15 @@ export async function settleSplit(formData: {
 
   const date = parsed.data.date ?? new Date().toISOString().slice(0, 10);
 
-  // Where does the recipient's money land? Their choice when they made one,
-  // otherwise the category they are furthest over on -- that is the hole the
-  // repayment is most likely meant to fill.
-  let targetCategoryId = parsed.data.targetCategoryId;
-  if (targetCategoryId == null) {
-    const month = await getDefaultBudgetMonthForUser(parsed.data.recipientUserId);
-    const overview = await new BudgetService().getOverview(month, parsed.data.recipientUserId);
-    const mostOverspent = overview.categories
-      .filter((c) => c.available < 0)
-      .sort((a, b) => a.available - b.available)[0];
-    targetCategoryId = mostOverspent?.categoryId;
-  }
-
   try {
-    await splitService.settle(
-      payerUserId,
-      parsed.data.recipientUserId,
+    await splitService.settle({
+      payer: { id: payerUserId, name: payer.name },
+      recipient,
       amountCents,
       date,
-      payer.name,
-      recipient.name,
-      parsed.data.groupId,
-      targetCategoryId
-    );
+      groupId: parsed.data.groupId,
+      fromAccountId: parsed.data.fromAccountId,
+    });
   } catch (err) {
     return {
       success: false,
@@ -126,6 +109,8 @@ export async function settleSplit(formData: {
   revalidatePath("/expenses");
   revalidatePath("/income");
   revalidatePath("/budget");
+  revalidatePath("/accounts");
+  revalidatePath("/what-i-owe");
   return { success: true };
 }
 
@@ -180,6 +165,8 @@ export async function updateSettlement(formData: {
   revalidatePath("/expenses");
   revalidatePath("/income");
   revalidatePath("/budget");
+  revalidatePath("/accounts");
+  revalidatePath("/what-i-owe");
   return { success: true };
 }
 
@@ -210,5 +197,7 @@ export async function deleteSettlement(settlementId: number): Promise<SettleSpli
   revalidatePath("/expenses");
   revalidatePath("/income");
   revalidatePath("/budget");
+  revalidatePath("/accounts");
+  revalidatePath("/what-i-owe");
   return { success: true };
 }

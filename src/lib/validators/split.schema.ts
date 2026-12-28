@@ -37,8 +37,7 @@ export const settleSplitSchema = z.object({
   amountCents: z.number().int().positive(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   groupId: z.number().int().positive(),
-  /** Category the repayment lands in for the recipient. Their choice, not ours. */
-  targetCategoryId: z.number().int().positive().optional(),
+  fromAccountId: optionalCoercedAccountId,
 });
 export type SettleSplitInput = z.infer<typeof settleSplitSchema>;
 

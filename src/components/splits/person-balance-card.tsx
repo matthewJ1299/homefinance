@@ -28,7 +28,7 @@ export function PersonBalanceCard({
 }) {
   return (
     <div className="flex items-center gap-3 rounded-xl border bg-card p-3.5">
-      <AvatarCircle name={b.userName} size={38} />
+      <AvatarCircle userId={b.userId} name={b.userName} size={38} />
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-semibold">{b.userName}</p>
         <p
@@ -46,15 +46,18 @@ export function PersonBalanceCard({
         <p className="text-xs text-muted-foreground">
           {b.net === 0 && b.lastSettledDate
             ? `Last settled ${format(parseISO(b.lastSettledDate), "d MMM")}`
-            : `${b.itemCount} shared spend${b.itemCount === 1 ? "" : "s"}`}
+            : b.itemCount === 0 && b.net !== 0
+              ? "Left over from before the last repayment"
+              : `${b.itemCount} shared spend${b.itemCount === 1 ? "" : "s"}${b.lastSettledDate ? " since the last repayment" : ""}`}
         </p>
       </div>
       <Button
-        variant={b.net !== 0 ? "default" : "outline"}
-        onClick={() => (b.net !== 0 ? onSettle(b) : onHistory(b))}
+        // Only the person who owes can pay it back.
+        variant={b.net < 0 ? "default" : "outline"}
+        onClick={() => (b.net < 0 ? onSettle(b) : onHistory(b))}
         className="h-11 shrink-0 rounded-full px-3.5 text-[13px]"
       >
-        {b.net !== 0 ? "Settle" : "History"}
+        {b.net < 0 ? "Settle" : "History"}
       </Button>
     </div>
   );

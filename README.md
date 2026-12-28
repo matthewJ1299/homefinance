@@ -65,8 +65,8 @@ Grouped by area. Deeper behaviour for goals, AI, Recon, and access control is in
 ### Shared costs (Splits)
 
 - **Split groups** — Separate “who owes whom” per context (e.g. home vs. trip). New split expenses default to a **Default** group unless you choose another.
-- **Splits page** — Per-group summary and history; **Settle** applies to the active group. You can also settle with a **Splits** category expense (default group) from the dashboard.
-- **`/what-i-owe`** — Statement of what you owe the other person (default), or what they owe you (toggle). Split **balance** is net since the last full settlement (expand for line items and the offsetting side) plus this month’s mortgage share. Gated by household entitlement to the `what_i_owe` feature; contact an administrator to enable. `/owed-to-me` redirects here.
+- **Splits page** — Per-group summary and history; **Settle** applies to the active group. See `docs/shared-costs.md`.
+- **`/what-i-owe`** — Statement of what you owe the other person (default), or what they owe you (toggle). Split **balance** always matches Shared costs (expand for line items since the last repayment, the offsetting side, and anything left over from before it) plus this month’s mortgage share. Gated by household entitlement to the `what_i_owe` feature; contact an administrator to enable. `/owed-to-me` redirects here.
 
 ### Goals (savings and debt intent)
 

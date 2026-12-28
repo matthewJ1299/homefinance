@@ -41,7 +41,7 @@ export function SharedCostsCard({
         <Link key={b.userId} href="/splits" className="flex min-h-[3.625rem] items-center gap-3">
           <Coins className={cn("h-10 w-11", i > 0 && "invisible")} />
           <span className="min-w-0 flex-1">{sentence(b)}</span>
-          <span className="shrink-0 font-semibold text-primary">Settle</span>
+          <span className="shrink-0 font-semibold text-primary">{b.net < 0 ? "Settle" : "View"}</span>
         </Link>
       ))}
       {settled ? (

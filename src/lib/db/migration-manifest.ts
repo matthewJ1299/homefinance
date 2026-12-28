@@ -66,4 +66,5 @@ export const MIGRATION_FILES: readonly string[] = [
   "0054_recon_rule_action_pg.sql",
   "0055_account_lifecycle_pg.sql",
   "0056_two_factor_pg.sql",
+  "0057_repayment_double_count_pg.sql",
 ];

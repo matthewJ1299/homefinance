@@ -17,6 +17,8 @@ export interface CreateAccountTransactionInput {
   referenceType?: AccountTransactionReferenceType;
   referenceId?: number;
   note?: string | null;
+  /** Whose account it is, when the app is writing to someone else's for a repayment. */
+  accountOwnerId?: number;
 }
 
 export interface AccountTransaction {

@@ -162,7 +162,7 @@ test.describe("Shared costs", () => {
     await expect(page.getByText(/Owes you|You owe|Settled up/).first()).toBeVisible();
   });
 
-  test("Sydney settles, and chooses where the money lands", async ({ page }) => {
+  test("Sydney settles, then takes it back", async ({ page }) => {
     await enterAppAs(page, E2E.sydneyEmail);
     await page.goto("/dashboard");
     await skipWelcomeIfPresent(page);
@@ -176,11 +176,23 @@ test.describe("Shared costs", () => {
       await settle.click();
       const sheet = page.getByRole("dialog", { name: /^Settle with/ });
       await expect(sheet).toBeVisible();
-      // The sheet asks the one question the old dialog did not.
-      await expect(sheet.getByText("Where should it land?")).toBeVisible();
-      await expect(sheet.getByRole("button", { name: /^Settle into / })).toBeVisible();
-      await sheet.getByRole("button", { name: /^Settle into / }).click();
+      await expect(sheet.getByLabel("Paid from")).toBeVisible();
+      await expect(sheet.getByText(/comes out of your Splits category/)).toBeVisible();
+      await sheet.getByRole("button", { name: /^Settle R/ }).click();
       await expect(page.getByText(/Settled /).first()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByText("Nothing outstanding with anyone.")).toBeVisible();
+
+      // The newest repayment is hers, so its Delete is the one offered with Edit.
+      await page
+        .getByRole("listitem")
+        .filter({ hasText: /You paid/ })
+        .filter({ has: page.getByRole("button", { name: "Edit" }) })
+        .first()
+        .getByRole("button", { name: "Delete" })
+        .click();
+      await page.locator("dialog[open]").getByRole("button", { name: "Delete" }).click();
+      await expect(page.getByText("Settlement deleted.")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("button", { name: "Settle", exact: true })).toBeVisible();
     } else {
       await expect(page.getByText(/Settled up|Nothing outstanding/).first()).toBeVisible();
     }

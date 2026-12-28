@@ -15,6 +15,11 @@ export interface IncomeEntry {
   month: string;
   accountId?: number | null;
   createdAt: string;
+  /**
+   * Someone paying back their share. Money in, but not income: the budget only
+   * ever took your own share, so counting this would count it twice.
+   */
+  isRepayment?: boolean;
 }
 
 export interface CreateIncomeInput {

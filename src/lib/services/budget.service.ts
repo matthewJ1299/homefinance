@@ -168,7 +168,7 @@ export class BudgetService {
     // and their sum is `totalIncome` by construction, so the statement reconciles.
     const incomeBreakdown: BudgetIncomeBreakdown = {
       total: totalIncome,
-      entries: incomeResult.entries.map((e) => ({
+      entries: incomeResult.entries.filter((e) => !e.isRepayment).map((e) => ({
         id: e.id,
         label: e.description?.trim() || incomeKindLabel(e.incomeKind),
         kindLabel: incomeKindLabel(e.incomeKind),

@@ -9,6 +9,8 @@ interface StatementTotalsProps {
   subtotalLabel: string;
   contraTotal: number;
   contraLabel: string;
+  /** The rest of a part-payment, from before the listed items. Can be negative. */
+  carriedOver: number;
   splitNet: number;
   mortgageAmount: number;
   mortgageLabel: string;
@@ -22,6 +24,7 @@ export function StatementTotals({
   subtotalLabel,
   contraTotal,
   contraLabel,
+  carriedOver,
   splitNet,
   mortgageAmount,
   mortgageLabel,
@@ -39,7 +42,7 @@ export function StatementTotals({
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180 print:hidden" />
         </summary>
         <div className="border-t border-border px-4 py-3">
-          {lineItems.length === 0 && !hasContra ? (
+          {lineItems.length === 0 && !hasContra && carriedOver === 0 ? (
             <p className="text-sm text-muted-foreground">No split costs in this period.</p>
           ) : (
             <div className="overflow-x-auto">
@@ -88,6 +91,16 @@ export function StatementTotals({
                         </td>
                       </tr>
                     </>
+                  ) : null}
+                  {carriedOver !== 0 ? (
+                    <tr className="text-muted-foreground">
+                      <td className="py-2 pr-3" colSpan={2}>
+                        From before the last repayment
+                      </td>
+                      <td className="py-2 text-right tabular-nums whitespace-nowrap">
+                        {formatRand(carriedOver)}
+                      </td>
+                    </tr>
                   ) : null}
                   <tr className="font-medium">
                     <td className="py-2 pr-3" colSpan={2}>
