@@ -75,10 +75,10 @@ export const fullNavItems: NavItem[] = [
  * cannot silently drop it from the sidebar.
  */
 export const sidebarGroups: Array<{ name: string; items: string[] }> = [
-  { name: "Every day", items: ["/dashboard", "/calendar", "/lists", "/recon"] },
+  { name: "Every day", items: ["/dashboard", "/calendar", "/lists", "/add", "/recon"] },
   { name: "Money", items: ["/budget", "/expenses", "/accounts", "/splits", "/what-i-owe"] },
   { name: "Bigger picture", items: ["/mortgage", "/goals", "/reports", "/budget-ai-report"] },
-  { name: "Setup", items: ["/settings"] },
+  { name: "Setup", items: ["/settings", "/admin"] },
 ];
 
 /** Groups `items` by `sidebarGroups`, dropping empty groups. */

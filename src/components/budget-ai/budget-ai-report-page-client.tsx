@@ -92,7 +92,7 @@ export function BudgetAiReportPageClient({
     return (
       <div className="mx-auto max-w-2xl space-y-4 p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-xl font-semibold">Budget AI report</h1>
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Budget AI report</h1>
           <MonthNavigator />
         </div>
         <AiAnalysisButton month={month} enabled={enabled} />
@@ -116,7 +116,7 @@ export function BudgetAiReportPageClient({
     <div className="mx-auto max-w-2xl space-y-6 p-4 pb-16">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Budget AI report</h1>
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Budget AI report</h1>
           <p className="text-sm text-muted-foreground">
             {formatMonthHeading(selected.month, startDay)} ({selected.month})
           </p>

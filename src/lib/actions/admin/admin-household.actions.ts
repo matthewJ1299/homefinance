@@ -1,123 +1,43 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { withTransaction } from "@/lib/db";
-import { bootstrapHouseholdDefaults } from "@/lib/db/bootstrap-household-defaults";
-import { AdminHouseholdRepository } from "@/lib/repositories/sql/admin-household.repository";
-import { AdminFeaturePolicyService } from "@/lib/services/admin/admin-feature-policy.service";
-import { requireSuperAdminSession } from "@/lib/actions/admin/admin-auth";
-import { createHouseholdSchema } from "@/lib/validators/admin.schema";
-import { isFeatureKey, type FeatureKey } from "@/lib/features/registry";
+import type { z } from "zod";
+import { adminAction, type AdminActionResult } from "@/lib/actions/admin/admin-auth";
+import { AdminHouseholdService } from "@/lib/services/admin/admin-household.service";
+import {
+  createHouseholdSchema,
+  householdEntitlementsSchema,
+  householdStatusSchema,
+  renameHouseholdSchema,
+} from "@/lib/validators/admin.schema";
 
-export type AdminActionResult = { success: true } | { success: false; error: string };
-
-export async function adminCreateHouseholdFormAction(formData: FormData): Promise<void> {
-  await adminCreateHousehold(formData);
-}
-
-export async function adminRenameHouseholdFormAction(formData: FormData): Promise<void> {
-  await adminRenameHousehold(formData);
-}
-
-export async function adminUpdateHouseholdEntitlementsFormAction(formData: FormData): Promise<void> {
-  await adminUpdateHouseholdEntitlements(formData);
-}
-
-export async function adminSetHouseholdApprovalFormAction(formData: FormData): Promise<void> {
-  await adminSetHouseholdApproval(formData);
-}
-
-export async function adminCreateHousehold(formData: FormData): Promise<AdminActionResult> {
-  const authResult = await requireSuperAdminSession();
-  if ("error" in authResult) return { success: false, error: authResult.error };
-
-  const parsed = createHouseholdSchema.safeParse({ name: formData.get("name") });
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  }
-
-  try {
-    const repo = new AdminHouseholdRepository();
-    const adminUserId = Number(authResult.session.user.id);
-    await withTransaction(async () => {
-      const id = await repo.createHousehold(parsed.data.name, "active");
-      await bootstrapHouseholdDefaults(id);
-      await repo.grantCoreFeatures(id, adminUserId);
-    });
-    revalidatePath("/admin/houses");
-    return { success: true };
-  } catch (e) {
-    return { success: false, error: e instanceof Error ? e.message : "Failed to create household" };
-  }
-}
-
-export async function adminRenameHousehold(formData: FormData): Promise<AdminActionResult> {
-  const authResult = await requireSuperAdminSession();
-  if ("error" in authResult) return { success: false, error: authResult.error };
-
-  const householdId = Number(formData.get("householdId"));
-  const name = String(formData.get("name") ?? "").trim();
-  if (!Number.isFinite(householdId) || !name) {
-    return { success: false, error: "Invalid input" };
-  }
-
-  const repo = new AdminHouseholdRepository();
-  await repo.renameHousehold(householdId, name);
-  revalidatePath("/admin/houses");
-  revalidatePath(`/admin/houses/${householdId}`);
-  return { success: true };
-}
-
-export async function adminUpdateHouseholdEntitlements(formData: FormData): Promise<AdminActionResult> {
-  const authResult = await requireSuperAdminSession();
-  if ("error" in authResult) return { success: false, error: authResult.error };
-
-  const householdId = Number(formData.get("householdId"));
-  if (!Number.isFinite(householdId)) {
-    return { success: false, error: "Invalid household" };
-  }
-
-  const enabledFeatures: FeatureKey[] = [];
-  for (const [key] of formData.entries()) {
-    if (key.startsWith("feature_") && formData.get(key) === "on") {
-      const featureKey = key.slice("feature_".length);
-      if (isFeatureKey(featureKey)) enabledFeatures.push(featureKey);
-    }
-  }
-  const aiTier = formData.get("aiTier") === "paid" ? "paid" : "free";
-
-  const households = new AdminHouseholdRepository();
-  const policy = new AdminFeaturePolicyService(households);
-  await policy.setEntitlements({
-    householdId,
-    enabledFeatures,
-    aiTier,
-    grantedByUserId: Number(authResult.session.user.id),
+export async function adminCreateHousehold(
+  input: z.input<typeof createHouseholdSchema>
+): Promise<AdminActionResult> {
+  return adminAction(createHouseholdSchema, input, async ({ name }, actor) => {
+    await new AdminHouseholdService().create(actor, name);
   });
-
-  revalidatePath("/admin/houses");
-  revalidatePath(`/admin/houses/${householdId}`);
-  revalidatePath("/admin/features");
-  return { success: true };
 }
 
-export async function adminSetHouseholdApproval(formData: FormData): Promise<AdminActionResult> {
-  const authResult = await requireSuperAdminSession();
-  if ("error" in authResult) return { success: false, error: authResult.error };
+export async function adminRenameHousehold(
+  input: z.input<typeof renameHouseholdSchema>
+): Promise<AdminActionResult> {
+  return adminAction(renameHouseholdSchema, input, ({ householdId, name }, actor) =>
+    new AdminHouseholdService().rename(actor, householdId, name)
+  );
+}
 
-  const householdId = Number(formData.get("householdId"));
-  const status = String(formData.get("status") ?? "");
-  if (!Number.isFinite(householdId) || (status !== "active" && status !== "rejected")) {
-    return { success: false, error: "Invalid input" };
-  }
+export async function adminSetHouseholdStatus(
+  input: z.input<typeof householdStatusSchema>
+): Promise<AdminActionResult> {
+  return adminAction(householdStatusSchema, input, async ({ householdId, status }, actor) => {
+    await new AdminHouseholdService().setStatus(actor, householdId, status);
+  });
+}
 
-  const households = new AdminHouseholdRepository();
-  const policy = new AdminFeaturePolicyService(households);
-  await policy.setApprovalStatus(householdId, status);
-  if (status === "active") {
-    await households.grantCoreFeatures(householdId, Number(authResult.session.user.id));
-  }
-  revalidatePath("/admin/houses");
-  revalidatePath(`/admin/houses/${householdId}`);
-  return { success: true };
+export async function adminSetHouseholdEntitlements(
+  input: z.input<typeof householdEntitlementsSchema>
+): Promise<AdminActionResult> {
+  return adminAction(householdEntitlementsSchema, input, (data, actor) =>
+    new AdminHouseholdService().setEntitlements(actor, data)
+  );
 }

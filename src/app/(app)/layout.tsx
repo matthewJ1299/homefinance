@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { authAnyStatus } from "@/lib/auth";
 
 import { headers } from "next/headers";
 
@@ -10,6 +10,7 @@ import { BudgetMonthStartDayProvider } from "@/components/settings/budget-month-
 
 
 import { loadAddSheetData } from "@/components/add/load-add-sheet-data";
+import { getUserRepository } from "@/lib/repositories";
 import { budgetMonthStartDayForUser } from "@/lib/utils/budget-month-for-user";
 
 
@@ -38,7 +39,7 @@ export default async function AppLayout({
 
 }) {
 
-  const session = await auth();
+  const session = await authAnyStatus();
 
   if (!session?.user) {
 
@@ -48,25 +49,21 @@ export default async function AppLayout({
 
 
 
-  if (session.user.mustChangePassword === true) {
-
-    redirect("/change-password");
-
+  // Before the password check: /change-password is closed to a blocked account,
+  // so sending one there first would loop.
+  if (session.user.accessStatus !== "active") {
+    redirect("/pending-approval");
   }
 
+  if (session.user.mustChangePassword === true) {
+    redirect("/change-password");
+  }
 
-
-  const approval = session.user.householdApprovalStatus ?? "active";
+  if (session.user.needsTwoFactorSetup === true) {
+    redirect("/set-up-two-factor");
+  }
 
   const isSuperAdmin = session.user.isSuperAdmin === true;
-
-  if (!isSuperAdmin && approval !== "active") {
-
-    redirect("/pending-approval");
-
-  }
-
-
 
   const userId = Number(session.user.id);
 
@@ -95,6 +92,8 @@ export default async function AppLayout({
 
   // renders on paths where a budget does not exist yet.
 
+  const household = await getUserRepository().findAll();
+
   const addSheetData = onBypassPath
 
     ? null
@@ -111,6 +110,8 @@ export default async function AppLayout({
         featureKeys={featureKeys}
         isSuperAdmin={isSuperAdmin}
         homeMode={homeMode}
+        userId={userId}
+        household={household}
         addSheetData={addSheetData}
       >
 

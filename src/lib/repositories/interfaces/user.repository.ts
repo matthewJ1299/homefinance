@@ -1,6 +1,6 @@
 import type { FeatureKey } from "@/lib/features/registry";
 import type { HomeMode } from "@/lib/features/home-mode";
-import type { HouseholdApprovalStatus } from "@/lib/db/request-context";
+import type { AccessStatus, HouseholdRole } from "@/lib/access/account-access";
 
 export interface UserSummary {
   id: number;
@@ -43,13 +43,21 @@ export interface UserAuthState {
   isSuperAdmin: boolean;
   featureKeys: FeatureKey[];
   aiTier: "free" | "paid";
-  householdApprovalStatus: HouseholdApprovalStatus;
+  householdStatus: AccessStatus;
+  accountStatus: AccessStatus;
+  householdRole: HouseholdRole;
   mustChangePassword: boolean;
+  twoFactorEnabled: boolean;
   /** Per-user view preference (`users.home_mode`); `budget` when unset. */
   homeMode: HomeMode;
 }
 
 export interface IUserRepository {
+  /**
+   * People in the household, oldest first. Leaves out anyone not yet approved
+   * (or turned down): they are not in the house. Suspended members stay, because
+   * their past splits and expenses still need a name.
+   */
   findAll(): Promise<UserSummary[]>;
   /** Display names for the given ids, scoped to the household. Missing ids are absent. */
   namesByIds(userIds: number[]): Promise<Map<number, string>>;
@@ -86,6 +94,11 @@ export interface IUserRepository {
     email: string;
     passwordHash: string;
   }): Promise<number>;
+  /**
+   * Active super-admins across every household. System use only: it needs no
+   * tenant context and must not back anything a member can see.
+   */
+  findActiveSuperAdmins(): Promise<{ id: number; householdId: number }[]>;
   /** True if any row uses this email (case-insensitive trim). */
   emailExists(email: string): Promise<boolean>;
   /** Day of month (1-28) when the budget period starts; period ends the day before the next period. Default 1 = calendar month. */

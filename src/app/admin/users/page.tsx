@@ -1,210 +1,121 @@
 import Link from "next/link";
-import { AdminHouseholdRepository } from "@/lib/repositories/sql/admin-household.repository";
-import { AdminUserRepository } from "@/lib/repositories/sql/admin-user.repository";
-import {
-  adminCreateHouseholdAndOwner,
-  adminCreateUserInHousehold,
-  adminMoveUserHouseholdFormAction,
-  adminSetUserSuperAdmin,
-} from "@/lib/actions/admin/admin-user.actions";
-import { AdminResetPasswordButton } from "@/components/admin/admin-reset-password-button";
+import { AddPersonSheet, NewHouseSheet } from "@/components/admin/new-user-sheets";
+import { Panel } from "@/components/admin/panel";
+import { UserRow } from "@/components/admin/user-row";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PageHeader } from "@/components/ui/page-header";
 import { SelectField } from "@/components/ui/select-field";
+import { ACCESS_STATUSES, isAccessStatus } from "@/lib/access/account-access";
+import { auth } from "@/lib/auth";
+import { getAdminHouseholdRepository, getAdminUserRepository } from "@/lib/repositories";
 
 export const dynamic = "force-dynamic";
+
+/** A Postgres INTEGER. Anything past it in the URL would be a database error. */
+const MAX_ID = 2_147_483_647;
 
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string; householdId?: string }>;
+  searchParams: Promise<{ search?: string; householdId?: string; status?: string }>;
 }) {
   const params = await searchParams;
-  const search = params.search?.trim() ?? "";
-  const householdFilter =
-    params.householdId != null && params.householdId !== ""
-      ? Number(params.householdId)
+  const search = String(params.search ?? "").trim();
+  const parsedHouse = Number(params.householdId);
+  const householdId =
+    Number.isInteger(parsedHouse) && parsedHouse > 0 && parsedHouse <= MAX_ID
+      ? parsedHouse
       : undefined;
+  const status = isAccessStatus(params.status) ? params.status : undefined;
+  const isFiltered = Boolean(search || householdId || status);
 
-  const householdRepo = new AdminHouseholdRepository();
-  const userRepo = new AdminUserRepository();
-  const [households, users] = await Promise.all([
-    householdRepo.listHouseholds(),
-    userRepo.listUsers({
-      search: search || undefined,
-      householdId:
-        householdFilter != null && Number.isFinite(householdFilter) ? householdFilter : undefined,
-    }),
+  const [session, households, users] = await Promise.all([
+    auth(),
+    getAdminHouseholdRepository().listHouseholds(),
+    getAdminUserRepository().listUsers({ search, householdId, status }),
   ]);
-
-  const householdNameById = new Map(households.map((h) => [h.id, h.name]));
+  const houses = households.map(({ id, name }) => ({ id, name }));
+  const houseById = new Map(
+    households.map((h) => [h.id, { name: h.name, status: h.approvalStatus }])
+  );
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">Users</h1>
-        <p className="text-sm text-muted-foreground">
-          Create users, move them between households, reset passwords, and manage super-admin access.
-          Feature entitlements are configured per household on{" "}
-          <Link href="/admin/houses" className="text-primary hover:underline">
-            Houses
-          </Link>
-          .
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Users"
+        description="Everyone in every house. Features are set per house, on its own page."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <NewHouseSheet />
+            {houses.length > 0 ? <AddPersonSheet houses={houses} /> : null}
+          </div>
+        }
+      />
 
-      <section className="rounded-lg border p-4 space-y-3">
-        <div className="font-medium">Create house + owner user</div>
-        <p className="text-sm text-muted-foreground">
-          Leave password blank to auto-generate a temporary password (user must change it on first
-          sign-in).
-        </p>
-        <form action={adminCreateHouseholdAndOwner} className="grid gap-3 md:grid-cols-4">
-          <div>
-            <div className="text-sm mb-1">House name</div>
-            <Input name="householdName" placeholder="Smith household" required />
-          </div>
-          <div>
-            <div className="text-sm mb-1">Owner name</div>
-            <Input name="ownerName" placeholder="Alex Smith" required />
-          </div>
-          <div>
-            <div className="text-sm mb-1">Owner email</div>
-            <Input name="ownerEmail" type="email" placeholder="alex@example.com" required />
-          </div>
-          <div>
-            <div className="text-sm mb-1">Owner password (optional)</div>
-            <Input type="password" name="ownerPassword" placeholder="Auto-generate if empty" minLength={10} />
-          </div>
-          <div className="md:col-span-4">
-            <Button type="submit">Create</Button>
-          </div>
-        </form>
-      </section>
-
-      <section className="rounded-lg border p-4 space-y-3">
-        <div className="font-medium">Create user in existing house</div>
-        <form action={adminCreateUserInHousehold} className="grid gap-3 md:grid-cols-4">
-          <SelectField label="House" name="householdId" defaultValue={households[0]?.id ?? ""} required>
-            {households.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.id} - {h.name} ({h.approvalStatus})
-              </option>
-            ))}
-          </SelectField>
-          <div>
-            <div className="text-sm mb-1">Name</div>
-            <Input name="name" placeholder="Jamie Smith" required />
-          </div>
-          <div>
-            <div className="text-sm mb-1">Email</div>
-            <Input name="email" type="email" placeholder="jamie@example.com" required />
-          </div>
-          <div>
-            <div className="text-sm mb-1">Password (optional)</div>
-            <Input type="password" name="password" placeholder="Auto-generate if empty" minLength={10} />
-          </div>
-          <div className="md:col-span-4">
-            <Button type="submit" disabled={households.length === 0}>
-              Create
-            </Button>
-            {households.length === 0 && (
-              <span className="ml-3 text-sm text-muted-foreground">Create a house first.</span>
-            )}
-          </div>
-        </form>
-      </section>
-
-      <section className="rounded-lg border p-4 space-y-3">
-        <div className="font-medium">Filter users</div>
-        <form method="get" className="flex flex-wrap gap-3 items-end">
-          <div className="flex-1 min-w-[12rem]">
-            <div className="text-sm mb-1">Search</div>
-            <Input name="search" defaultValue={search} placeholder="Name or email" />
-          </div>
-          <SelectField
-            label="Household"
-            name="householdId"
-            defaultValue={householdFilter ?? ""}
-            className="min-w-[12rem]"
-          >
-            <option value="">All households</option>
-            {households.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.id} - {h.name}
-              </option>
-            ))}
-          </SelectField>
-          <Button type="submit" variant="secondary">
+      <form method="get" role="search" className="grid items-end gap-3 sm:grid-cols-4">
+        <div>
+          <Label htmlFor="user-search">Search</Label>
+          <Input
+            id="user-search"
+            name="search"
+            defaultValue={search}
+            placeholder="Name or email"
+            className="mt-1 h-9"
+          />
+        </div>
+        <SelectField
+          id="user-house"
+          label="House"
+          name="householdId"
+          defaultValue={householdId ?? ""}
+        >
+          <option value="">All houses</option>
+          {houses.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField id="user-status" label="Status" name="status" defaultValue={status ?? ""}>
+          <option value="">Any status</option>
+          {ACCESS_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s[0].toUpperCase() + s.slice(1)}
+            </option>
+          ))}
+        </SelectField>
+        <div className="flex items-center gap-3">
+          <Button type="submit" size="sm" variant="secondary">
             Apply
           </Button>
-        </form>
-      </section>
+          {isFiltered ? (
+            <Link href="/admin/users" className="text-sm text-primary hover:underline">
+              Clear
+            </Link>
+          ) : null}
+        </div>
+      </form>
 
-      <section className="rounded-lg border overflow-x-auto">
-        <div className="p-4 border-b font-medium">Users ({users.length})</div>
-        <table className="w-full text-sm">
-          <thead className="text-muted-foreground border-b">
-            <tr>
-              <th className="text-left p-3">Id</th>
-              <th className="text-left p-3">Name</th>
-              <th className="text-left p-3">Email</th>
-              <th className="text-left p-3">Household</th>
-              <th className="text-left p-3">Must change pwd</th>
-              <th className="text-left p-3">Super admin</th>
-              <th className="text-left p-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
+      <Panel flush title={`${users.length} ${users.length === 1 ? "person" : "people"}`}>
+        {users.length === 0 ? (
+          <EmptyState message={isFiltered ? "Nobody matches those filters." : "Nobody here yet."} />
+        ) : (
+          <ul className="divide-y">
             {users.map((u) => (
-              <tr key={u.id} className="border-b last:border-b-0 align-top">
-                <td className="p-3">{u.id}</td>
-                <td className="p-3">{u.name}</td>
-                <td className="p-3">{u.email}</td>
-                <td className="p-3">
-                  <Link href={`/admin/houses/${u.householdId}`} className="text-primary hover:underline">
-                    {householdNameById.get(u.householdId) ?? u.householdId}
-                  </Link>
-                </td>
-                <td className="p-3">{u.mustChangePassword ? "Yes" : "No"}</td>
-                <td className="p-3">
-                  <form action={adminSetUserSuperAdmin} className="flex items-center gap-2">
-                    <input type="hidden" name="userId" value={u.id} />
-                    <Checkbox name="isSuperAdmin" defaultChecked={u.isSuperAdmin} />
-                    <Button type="submit" size="sm" variant="secondary">
-                      Save
-                    </Button>
-                  </form>
-                </td>
-                <td className="p-3 space-y-2">
-                  <AdminResetPasswordButton userId={u.id} userName={u.name} />
-                  <form action={adminMoveUserHouseholdFormAction} className="flex items-end gap-2">
-                    <input type="hidden" name="userId" value={u.id} />
-                    <SelectField name="householdId" defaultValue={u.householdId} className="min-w-[10rem]">
-                      {households.map((h) => (
-                        <option key={h.id} value={h.id}>
-                          {h.name}
-                        </option>
-                      ))}
-                    </SelectField>
-                    <Button type="submit" size="sm" variant="outline">
-                      Move
-                    </Button>
-                  </form>
-                </td>
-              </tr>
+              <UserRow
+                key={u.id}
+                user={u}
+                houses={houses}
+                house={houseById.get(u.householdId)}
+                isSelf={String(u.id) === session?.user?.id}
+              />
             ))}
-            {users.length === 0 && (
-              <tr>
-                <td className="p-4 text-muted-foreground" colSpan={7}>
-                  No users found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </section>
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }

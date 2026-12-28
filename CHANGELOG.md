@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+### Changed — new look, and a Home that fits how you use it
+
+New colours, fonts, navigation and small illustrations, in light and dark, on phone and desktop. With budgeting on, Home opens on what is left to spend. With it off, Home opens on today's events and your busiest list, with money below. The calendar has List and Month views, each person has their own colour, and lists can be ticked and added to from the overview. No feature was added or removed, and there is no migration. Screens other than Home, Calendar and Lists keep their layout. See `docs/design-system.md`.
+
+### Fixed — custom border colours were ignored
+
+A global border rule sat outside any CSS layer, so it overrode every border colour set on a component. It is now in the base layer.
+
+### Added — two-step sign-in, sign-in limits and alerts
+
+Sign-in can ask for a code from an authenticator app. It is required for super-admins and optional for everyone else. Five failed sign-ins for an email from one IP address block it there for up to 15 minutes, note it in `/admin/sign-ins` and push to super-admins. Passwords are never recorded. `npm run auth:reset-2fa -- <email>` is the way back in when no admin can help. Sign-in previously had no limit at all. See `docs/two-factor.md`.
+
+### Fixed — opening a list or an admin house sometimes did nothing
+
+In production builds about one click in eight was dropped: the server answered, but the page never changed. Both item pages sat inside a loading boundary that was already on screen, so the router had to hold the old page until the new one was ready and sometimes never switched. Each now has its own `loading.tsx`. Give any new `[id]` page under an index page the same.
+
+### Fixed — unapproved accounts could use the API
+
+Approval was checked only in the app layout. A pending or rejected account was redirected away from pages, but could still read and write its own household through API routes and server actions. `auth()` now returns no session for anyone who is not active, so every entry point is closed, and a suspension applies on the next request. Sign-in also ignores the case an email address is typed in.
+
+### Added — invites, approvals queue and tenant management
+
+House owners can invite people with a link that works once and lasts 7 days. Everyone new still waits for a super-admin, whether they start a house or join one. `/admin` opens on an approvals queue; houses and people can be suspended and reinstated, generated passwords are shown once, and every admin change is recorded. The last active super-admin and a house's last active owner cannot be removed. Migration `0055` makes the longest-standing member of each existing house its owner. See `docs/registration.md`, `docs/multi-household.md` and `docs/admin-portal.md`.
+
 ### Fixed — "Spread it for me" gave every category one cent
 
 The past spending totals it weighs by came back from Postgres as text, so adding them joined them into one enormous number. Every category's share rounded down to nothing, each got a single leftover cent, and the rest stayed unassigned. The totals are now converted to numbers.

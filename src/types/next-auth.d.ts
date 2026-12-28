@@ -1,6 +1,7 @@
 import "next-auth";
 import type { FeatureKey } from "@/lib/features/registry";
 import type { HomeMode } from "@/lib/features/home-mode";
+import type { AccessStatus, HouseholdRole } from "@/lib/access/account-access";
 
 declare module "next-auth" {
   interface User {
@@ -10,6 +11,7 @@ declare module "next-auth" {
     /** Numeric households.id as string (JWT-friendly). */
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
+    usedTwoFactor?: boolean;
   }
 
   interface Session {
@@ -24,8 +26,19 @@ declare module "next-auth" {
       aiTier?: "free" | "paid";
       /** Per-user view preference; refreshed from DB each request, not on JWT. */
       homeMode?: HomeMode;
-      householdApprovalStatus?: "pending" | "active" | "rejected";
+      /**
+       * Whether this person may use the app; refreshed from DB each request.
+       * `auth()` only ever returns "active" sessions -- see `authAnyStatus`.
+       */
+      accessStatus?: AccessStatus;
+      /** True when it is the person, not their household, that is not active. */
+      accessBlockedByAccount?: boolean;
+      householdRole?: HouseholdRole;
       mustChangePassword?: boolean;
+      /** Whether this sign-in included a two-step code. From the JWT. */
+      usedTwoFactor?: boolean;
+      /** A super-admin without two-step sign-in. Their powers are off until it is on. */
+      needsTwoFactorSetup?: boolean;
     };
   }
 }
@@ -37,5 +50,6 @@ declare module "next-auth/jwt" {
     name?: string | null;
     householdId?: string | null;
     isSuperAdmin?: boolean | null;
+    usedTwoFactor?: boolean;
   }
 }

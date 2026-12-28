@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { SessionProvider } from "@/components/providers/session-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
@@ -7,15 +7,8 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { PwaInstallPrompt } from "@/components/pwa/pwa-install-prompt";
 import { Toaster } from "sonner";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const body = Instrument_Sans({ variable: "--font-body", subsets: ["latin", "latin-ext"] });
+const heading = Bricolage_Grotesque({ variable: "--font-heading", subsets: ["latin", "latin-ext"] });
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -24,8 +17,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#2563eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#2563eb" },
+    { media: "(prefers-color-scheme: light)", color: "#e6edea" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1a17" },
   ],
 };
 
@@ -68,7 +61,7 @@ export default function RootLayout({
         <link rel="apple-touch-startup-image" href="/icons/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)" />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen font-sans`}
+        className={`${body.variable} ${heading.variable} antialiased min-h-screen font-sans`}
       >
         <ThemeProvider>
           <SessionProvider>

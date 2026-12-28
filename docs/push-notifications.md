@@ -17,7 +17,7 @@ Web Push uses VAPID keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) and the servi
 
 ## When a push is sent
 
-Only payloads whose `kind` is in `PUSHABLE_KINDS` (`split`, `calendar`, `reminder`) ever leave the server; anything else (`in_app_only`) is logged as suppressed. The `NotificationService` gate is what enforces this, so a new sender has to opt in deliberately.
+Only payloads whose `kind` is in `PUSHABLE_KINDS` (`split`, `calendar`, `reminder`, `admin`) ever leave the server; anything else (`in_app_only`) is logged as suppressed. The `NotificationService` gate is what enforces this, so a new sender has to opt in deliberately.
 
 | Trigger | Who is told | Kind |
 |---|---|---|
@@ -27,6 +27,7 @@ Only payloads whose `kind` is in `PUSHABLE_KINDS` (`split`, `calendar`, `reminde
 | Per-event reminder (scheduler, every minute at the reminder instant) | the creator, or everyone if the event is shared | `reminder` |
 | Daily summary of today's events (scheduler at `DAILY_NOTIFICATION_HOUR`, default 09:00 SAST) | each person with events that day | `reminder` |
 | Manual test (`POST /api/push/send`) | yourself only | `reminder` |
+| Someone registers (new house, or joining by invite) | active super-admins only | `admin` |
 
 Deliberately **in-app only** (never pushed): shared-list items being added. Editing an existing split does not push.
 

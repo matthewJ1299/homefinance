@@ -31,6 +31,8 @@ test.describe("Budget + Reports", () => {
     if (await spread.isVisible().catch(() => false)) {
       if (await spread.isEnabled()) {
         await spread.click();
+        // It previews the split before anything is written.
+        await page.getByRole("button", { name: "Confirm" }).click();
         await expect(page.getByText("Spread across your categories.").first()).toBeVisible({
           timeout: 20_000,
         });
@@ -87,10 +89,10 @@ test.describe("Budget + Reports", () => {
     // Scoped to the page: the breakdown sheet sits closed in the DOM and
     // repeats the same headline.
     const main = page.getByRole("main");
-    await expect(main.getByText("Left in your categories")).toBeVisible();
+    await expect(main.getByText("Left to spend")).toBeVisible();
     await expect(main.getByRole("button", { name: "Breakdown" })).toBeVisible();
     await expect(main.getByText("Needs you")).toBeVisible();
-    await expect(main.getByText("What's left, by category")).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Categories" })).toBeVisible();
     await expect(page.locator("body")).not.toContainText("Missing household context");
   });
 

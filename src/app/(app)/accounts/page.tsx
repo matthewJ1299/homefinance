@@ -13,7 +13,7 @@ export default async function AccountsPage() {
 
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
-      <h1 className="text-xl font-semibold">Accounts</h1>
+      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Accounts</h1>
       <p className="text-sm text-muted-foreground">
         View and manage your accounts. Use Transfer Money to move funds between accounts (e.g. bank
         to savings, or pay down credit).

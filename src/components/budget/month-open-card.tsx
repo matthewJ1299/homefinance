@@ -95,7 +95,7 @@ export function MonthOpenCard({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">New month</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">New month</h1>
         <button
           type="button"
           onClick={start}

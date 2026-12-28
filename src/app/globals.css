@@ -1,86 +1,126 @@
 @import "tailwindcss";
 
+/* The "Calm" palette. Sage ground, white cards, deep green for actions. Colour
+   on a block means a person (see the person tones below), so nothing else in
+   the app should fill a block with peach, blue, lilac, sand, mint or rose. */
 :root {
-  /* Cool light palette from the design reference. */
-  --background: #f4f6fa;
-  --foreground: #0f1520;
-  --card: #fafbfd;
-  --card-foreground: #0f1520;
-  --popover: #fafbfd;
-  --popover-foreground: #0f1520;
-  --primary: #2563eb;
-  --primary-foreground: #f8fbff;
-  --secondary: #eef3ff;
-  --secondary-foreground: #1a2540;
-  --muted: #eef3ff;
-  --muted-foreground: #4d5f7a;
-  --accent: #eef3ff;
-  --accent-foreground: #1a2540;
-  --destructive: hsl(0 84% 60%);
-  --destructive-foreground: hsl(0 0% 98%);
-  --border: #dde3ee;
-  --input: #dde3ee;
-  --ring: #2563eb;
-  --radius: 0.5rem;
+  --background: #e6edea;
+  --foreground: #14302a;
+  --card: #ffffff;
+  --card-foreground: #14302a;
+  --popover: #ffffff;
+  --popover-foreground: #14302a;
+  --primary: #1c6350;
+  --primary-foreground: #ffffff;
+  --secondary: #dbe6e1;
+  --secondary-foreground: #14302a;
+  --muted: #dbe6e1;
+  --muted-foreground: #44605a;
+  --accent: #dbe6e1;
+  --accent-foreground: #14302a;
+  --destructive: #b03a17;
+  --destructive-foreground: #ffffff;
+  --border: #d3dfda;
+  --input: #c3d2cc;
+  --ring: #1c6350;
+  --radius: 0.875rem;
 
   /* Outcome tokens. Not a colour swap in dark -- see the notes on .dark. */
-  --success: #047857;
-  --success-foreground: #f8fbff;
-  --success-surface: #e7f7f0;
-  --warning: #92400e;
-  --warning-surface: #fffaf0;
-  /* The surface the bypass sites were hand-rolling as bg-red-500/10. */
-  --destructive-surface: #fdecec;
-  /* The near-black used by "Cover it" and the pace bar's today marker. It is a
-     token precisely because it inverts in dark; hard-coded, it went invisible. */
-  --emphasis: #0f1520;
-  --emphasis-foreground: #f8fbff;
+  --success: #1a7350;
+  --success-foreground: #ffffff;
+  --success-surface: #dff0e8;
+  --warning: #7a5200;
+  --warning-surface: #fbf1d2;
+  --destructive-surface: #fbe7df;
+  /* The strongest neutral. A token because it inverts in dark; hard-coded, it
+     went invisible. */
+  --emphasis: #14302a;
+  --emphasis-foreground: #ffffff;
+
+  /* The navigation surface and the one yellow, used for "you are here" and Add. */
+  --nav: #14302a;
+  --nav-foreground: #d5e1dc;
+  --sun: #f2de93;
+  --sun-foreground: #14302a;
+
+  /* The one saturated card on a screen: the money figure on Home. */
+  --hero: #1c6350;
+  --hero-foreground: #ffffff;
+  --hero-muted: #d9ece4;
+  --hero-track: #114637;
 
   /* Tint strength for outcome-tinted cards. Dark needs more to read at all. */
   --tint-alpha: 6%;
+
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.300 3.300L13 5'/%3E%3C/svg%3E");
 }
 
 .dark {
-  /* Tinted dark palette (navy charcoal, not pure black). */
-  --background: #0f1117;
-  --foreground: #e8edf5;
-  --card: #161b27;
-  --card-foreground: #e8edf5;
-  --popover: #161b27;
-  --popover-foreground: #e8edf5;
-  --primary: #5b8def;
-  --primary-foreground: #0f1520;
-  --secondary: #1a2540;
-  --secondary-foreground: #e8edf5;
-  --muted: #1a2540;
-  --muted-foreground: #a7b5c9;
-  --accent: #1a2540;
-  --accent-foreground: #e8edf5;
-  --border: #1e2738;
-  --input: #1e2738;
-  --ring: #5b8def;
+  --background: #0e1a17;
+  --foreground: #e4efea;
+  --card: #182824;
+  --card-foreground: #e4efea;
+  --popover: #182824;
+  --popover-foreground: #e4efea;
+  --primary: #7ccfb1;
+  --primary-foreground: #0e1a17;
+  --secondary: #243a34;
+  --secondary-foreground: #e4efea;
+  --muted: #243a34;
+  --muted-foreground: #a3bab2;
+  --accent: #243a34;
+  --accent-foreground: #e4efea;
+  --border: #29403a;
+  --input: #38524a;
+  --ring: #7ccfb1;
 
-  --success: #34d399;
-  --success-foreground: #0f1520;
-  --success-surface: #12251f;
-  --warning: #fbbf24;
-  --warning-surface: #241f14;
-  --destructive-surface: #2a1618;
+  --success: #7ccfb1;
+  --success-foreground: #0e1a17;
+  --success-surface: #1b3a31;
+  --warning: #e8cf6a;
+  --warning-surface: #39330f;
+  --destructive-surface: #41241a;
   /* Inverted: near-white with dark text. */
-  --emphasis: #e8edf5;
-  --emphasis-foreground: #0f1520;
+  --emphasis: #e4efea;
+  --emphasis-foreground: #0e1a17;
+  --destructive: #f5a578;
+  --destructive-foreground: #0e1a17;
 
-  /* #ef4444 on #161b27 reads brown and fails contrast. */
-  --destructive: #f87171;
-  --destructive-foreground: #0f1520;
+  --nav: #1f3630;
+  --nav-foreground: #c6d8d1;
+
+  --hero: #1c5e4c;
+  --hero-foreground: #ffffff;
+  --hero-muted: #d3e8df;
+  --hero-track: #103c30;
 
   --tint-alpha: 9%;
 
-  /* Shadows do nothing on #0f1117, so a sheet separates by surface and edge. */
-  --sheet: #161b27;
-  --sheet-edge: #262f42;
-  --scrim: rgb(0 0 0 / 55%);
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%230e1a17' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.500l3.300 3.300L13 5'/%3E%3C/svg%3E");
+
+  /* Shadows do nothing on this ground, so a sheet separates by surface and edge. */
+  --sheet: #182824;
+  --sheet-edge: #2f4a42;
+  --scrim: rgb(0 0 0 / 60%);
 }
+
+/*
+ * Person tones. `surface` and `text` are a readable pair for a filled block;
+ * `mark` is for a thin bar or dot on a card. Handed out in household order by
+ * PeopleProvider, so everyone in a house sees the same colours.
+ */
+.person-0 { --person-surface: #f6c9b8; --person-text: #4a1c0e; --person-mark: #d9673f; }
+.person-1 { --person-surface: #bfd6f3; --person-text: #12325a; --person-mark: #3a78c2; }
+.person-2 { --person-surface: #d9cdf2; --person-text: #35225f; --person-mark: #7d5cc0; }
+.person-3 { --person-surface: #f2de93; --person-text: #453400; --person-mark: #a88300; }
+.person-4 { --person-surface: #b7e0cd; --person-text: #0f3d2c; --person-mark: #23855f; }
+.person-5 { --person-surface: #f3c6d8; --person-text: #55173a; --person-mark: #c04a83; }
+.dark .person-0 { --person-surface: #5c3527; --person-text: #fcddd1; --person-mark: #f0a080; }
+.dark .person-1 { --person-surface: #24436e; --person-text: #d6e6fb; --person-mark: #8db9f0; }
+.dark .person-2 { --person-surface: #44356b; --person-text: #e6dcfa; --person-mark: #b9a0ea; }
+.dark .person-3 { --person-surface: #574910; --person-text: #f9ecb8; --person-mark: #e8cf6a; }
+.dark .person-4 { --person-surface: #1f5340; --person-text: #cdefdf; --person-mark: #74c9a5; }
+.dark .person-5 { --person-surface: #642c49; --person-text: #fbd9e7; --person-mark: #eb92ba; }
 
 @theme inline {
   --color-background: var(--background);
@@ -112,10 +152,25 @@
   --color-emphasis-foreground: var(--emphasis-foreground);
   --color-sheet: var(--sheet);
   --color-sheet-edge: var(--sheet-edge);
+  --color-nav: var(--nav);
+  --color-nav-foreground: var(--nav-foreground);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground);
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-track: var(--hero-track);
+  --color-person-surface: var(--person-surface);
+  --color-person-text: var(--person-text);
+  --color-person-mark: var(--person-mark);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 1.75rem;
 }
 
 /* Light has no sheet surface of its own: the card colour and border already
@@ -127,11 +182,22 @@
   --scrim: rgb(0 0 0 / 40%);
 }
 
-* {
-  border-color: var(--border);
-}
+/* In the base layer so utilities win. Unlayered, the border rule overrode every
+   `border-*` colour in the app, and the heading rule would override `font-sans`. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+  body {
+    background: var(--background);
+    color: var(--foreground);
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  }
 }

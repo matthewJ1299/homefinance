@@ -25,12 +25,11 @@ function NavLinks({
             key={href}
             href={href}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 px-2 py-2 text-xs font-medium transition-colors cursor-pointer",
-              isActive
-                ? "text-primary bg-primary/10"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent",
+              "flex h-full flex-col items-center justify-center gap-1 text-xs font-medium transition-colors cursor-pointer touch-manipulation",
+              isActive ? "text-sun" : "text-nav-foreground hover:text-white",
               className
             )}
+            aria-current={isActive ? "page" : undefined}
             title={label}
           >
             <Icon className="h-5 w-5 shrink-0" />
@@ -59,14 +58,12 @@ export function BottomNav({
   return (
     <nav
       aria-label="Primary"
-      className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur-sm md:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="flex h-[calc(3.25rem+env(safe-area-inset-bottom))] justify-around">
-        <div className="flex flex-1 justify-around items-end pb-[env(safe-area-inset-bottom)]">
-          <NavLinks items={mobileLeftItems} pathname={pathname} />
-          <BottomNavAddButton active={addActive} hasAddSheet={hasAddSheet} />
-          <NavLinks items={mobileRightItems} pathname={pathname} />
-        </div>
+      <div className="pointer-events-auto mx-auto grid h-[4.25rem] max-w-md grid-cols-5 items-center rounded-[1.625rem] bg-nav px-2 shadow-lg shadow-black/15">
+        <NavLinks items={mobileLeftItems} pathname={pathname} />
+        <BottomNavAddButton active={addActive} hasAddSheet={hasAddSheet} />
+        <NavLinks items={mobileRightItems} pathname={pathname} />
       </div>
     </nav>
   );

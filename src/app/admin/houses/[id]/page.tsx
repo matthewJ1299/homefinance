@@ -1,270 +1,121 @@
 import Link from "next/link";
-
 import { notFound } from "next/navigation";
-
-import { AdminHouseholdRepository } from "@/lib/repositories/sql/admin-household.repository";
-
-import { AdminUserRepository } from "@/lib/repositories/sql/admin-user.repository";
-
-import { FEATURE_LIST } from "@/lib/features/registry";
-
+import { AccessActions } from "@/components/admin/access-actions";
+import { ActivityList } from "@/components/admin/activity-list";
+import { EntitlementsForm, RenameHouseForm } from "@/components/admin/house-forms";
+import { AddPersonSheet } from "@/components/admin/new-user-sheets";
+import { Panel } from "@/components/admin/panel";
+import { StatusBadge } from "@/components/admin/status-badge";
+import { UserRow } from "@/components/admin/user-row";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { AccessStatus } from "@/lib/access/account-access";
+import { auth } from "@/lib/auth";
 import {
-  adminRenameHouseholdFormAction,
-  adminSetHouseholdApprovalFormAction,
-  adminUpdateHouseholdEntitlementsFormAction,
-} from "@/lib/actions/admin/admin-household.actions";
-
-import { Button } from "@/components/ui/button";
-
-import { Input } from "@/components/ui/input";
-
-import { Checkbox } from "@/components/ui/checkbox";
-
-import { SelectField } from "@/components/ui/select-field";
-
-
+  getAdminAuditRepository,
+  getAdminHouseholdRepository,
+  getAdminUserRepository,
+} from "@/lib/repositories";
+import { formatDisplayDateTime } from "@/lib/utils/date";
 
 export const dynamic = "force-dynamic";
 
-
+const STATUS_TEXT: Record<AccessStatus, string> = {
+  pending: "This house is waiting for approval. Nobody in it can use the app yet.",
+  active: "Everyone active in this house can use the app.",
+  rejected: "This house was turned down. Nobody in it can use the app.",
+  suspended: "Everyone in this house is locked out. Their records are all still here.",
+};
 
 export default async function AdminHouseDetailPage({
-
   params,
-
 }: {
-
   params: Promise<{ id: string }>;
-
 }) {
-
   const householdId = Number((await params).id);
+  if (!Number.isInteger(householdId) || householdId < 1 || householdId > 2_147_483_647) notFound();
 
-  if (!Number.isFinite(householdId)) notFound();
-
-
-
-  const householdRepo = new AdminHouseholdRepository();
-
-  const household = await householdRepo.getHousehold(householdId);
-
+  const householdRepo = getAdminHouseholdRepository();
+  const [session, household, households, members, activity, hasFeatureRows] = await Promise.all([
+    auth(),
+    householdRepo.getHousehold(householdId),
+    householdRepo.listHouseholds(),
+    getAdminUserRepository().listUsers({ householdId }),
+    getAdminAuditRepository().listRecent({ householdId, limit: 10 }),
+    householdRepo.hasFeatureRows(householdId),
+  ]);
   if (!household) notFound();
 
-
-
-  const members = await new AdminUserRepository().listUsers({ householdId });
-
-  const enabledSet = new Set(household.enabledFeatureKeys);
-
-
+  const houses = households.map(({ id, name }) => ({ id, name }));
+  const awaitingFirstApproval =
+    !hasFeatureRows &&
+    (household.approvalStatus === "pending" || household.approvalStatus === "rejected");
 
   return (
-
-    <div className="space-y-8">
-
+    <div className="space-y-6">
       <div>
-
         <Link href="/admin/houses" className="text-sm text-muted-foreground hover:underline">
-
           Back to houses
-
         </Link>
-
-        <h1 className="text-2xl font-semibold mt-2">{household.name}</h1>
-
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{household.name}</h1>
+          <StatusBadge status={household.approvalStatus} />
+        </div>
         <p className="text-sm text-muted-foreground">
-
-          {household.memberCount} member{household.memberCount === 1 ? "" : "s"} ·{" "}
-
-          {household.approvalStatus}
-
+          {household.memberCount} {household.memberCount === 1 ? "person" : "people"} · Registered{" "}
+          {formatDisplayDateTime(household.createdAt)}
         </p>
-
       </div>
 
+      <Panel title="Access" description={STATUS_TEXT[household.approvalStatus]}>
+        <AccessActions
+          target={{ kind: "house", id: householdId, name: household.name }}
+          status={household.approvalStatus}
+        />
+      </Panel>
 
-
-      {household.approvalStatus === "pending" && (
-
-        <section className="rounded-lg border border-amber-200 bg-amber-50/50 dark:bg-amber-950/20 p-4 flex flex-wrap gap-3 items-center">
-
-          <span className="text-sm">This household is waiting for approval.</span>
-
-          <form action={adminSetHouseholdApprovalFormAction}>
-
-            <input type="hidden" name="householdId" value={householdId} />
-
-            <input type="hidden" name="status" value="active" />
-
-            <Button type="submit" size="sm">
-
-              Approve
-
-            </Button>
-
-          </form>
-
-          <form action={adminSetHouseholdApprovalFormAction}>
-
-            <input type="hidden" name="householdId" value={householdId} />
-
-            <input type="hidden" name="status" value="rejected" />
-
-            <Button type="submit" size="sm" variant="destructive">
-
-              Reject
-
-            </Button>
-
-          </form>
-
-        </section>
-
-      )}
-
-
-
-      <section className="rounded-lg border p-4 space-y-3">
-
-        <div className="font-medium">Rename</div>
-
-        <form action={adminRenameHouseholdFormAction} className="flex gap-3 items-end">
-
-          <input type="hidden" name="householdId" value={householdId} />
-
-          <Input name="name" defaultValue={household.name} className="max-w-md" />
-
-          <Button type="submit" variant="secondary">
-
-            Save name
-
-          </Button>
-
-        </form>
-
-      </section>
-
-
-
-      <section className="rounded-lg border p-4 space-y-4">
-
-        <div className="font-medium">Feature entitlements</div>
-
-        <form action={adminUpdateHouseholdEntitlementsFormAction} className="space-y-4">
-
-          <input type="hidden" name="householdId" value={householdId} />
-
-          <div className="grid gap-3 sm:grid-cols-2">
-
-            {FEATURE_LIST.map((f) => (
-
-              <label key={f.key} className="flex items-start gap-2 text-sm">
-
-                <Checkbox name={`feature_${f.key}`} defaultChecked={enabledSet.has(f.key)} />
-
-                <span>
-
-                  <span className="font-medium">{f.label}</span>
-
-                  <span className="block text-muted-foreground">{f.description}</span>
-
-                </span>
-
-              </label>
-
+      <Panel
+        flush
+        title="People"
+        actions={<AddPersonSheet houses={[{ id: householdId, name: household.name }]} />}
+      >
+        {members.length === 0 ? (
+          <EmptyState message="Nobody in this house yet. The first person you add owns it." />
+        ) : (
+          <ul className="divide-y">
+            {members.map((m) => (
+              <UserRow
+                key={m.id}
+                user={m}
+                houses={houses}
+                isSelf={String(m.id) === session?.user?.id}
+              />
             ))}
+          </ul>
+        )}
+      </Panel>
 
-          </div>
+      <Panel title="Rename">
+        <RenameHouseForm householdId={householdId} name={household.name} />
+      </Panel>
 
-          <SelectField
+      <Panel
+        title="Feature entitlements"
+        description={
+          awaitingFirstApproval
+            ? "Mortgage and Goals are switched on when you approve, unless you save a choice here first."
+            : "What this house can use."
+        }
+      >
+        <EntitlementsForm
+          householdId={householdId}
+          enabledKeys={household.enabledFeatureKeys}
+          aiTier={household.aiTier}
+        />
+      </Panel>
 
-            label="AI tier"
-
-            name="aiTier"
-
-            defaultValue={household.aiTier}
-
-            className="max-w-xs"
-
-          >
-
-            <option value="free">Free</option>
-
-            <option value="paid">Paid</option>
-
-          </SelectField>
-
-          <Button type="submit">Save entitlements</Button>
-
-        </form>
-
-      </section>
-
-
-
-      <section className="rounded-lg border p-4">
-
-        <div className="font-medium mb-3">Members</div>
-
-        <div className="overflow-x-auto">
-
-          <table className="w-full text-sm">
-
-            <thead className="text-muted-foreground border-b">
-
-              <tr>
-
-                <th className="text-left p-2">Name</th>
-
-                <th className="text-left p-2">Email</th>
-
-                <th className="text-left p-2">Role</th>
-
-              </tr>
-
-            </thead>
-
-            <tbody>
-
-              {members.map((m) => (
-
-                <tr key={m.id} className="border-b last:border-b-0">
-
-                  <td className="p-2">{m.name}</td>
-
-                  <td className="p-2">{m.email}</td>
-
-                  <td className="p-2">{m.isSuperAdmin ? "Super admin" : "Member"}</td>
-
-                </tr>
-
-              ))}
-
-              {members.length === 0 && (
-
-                <tr>
-
-                  <td className="p-2 text-muted-foreground" colSpan={3}>
-
-                    No members
-
-                  </td>
-
-                </tr>
-
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </section>
-
+      <Panel flush title="Recent activity">
+        <ActivityList entries={activity} />
+      </Panel>
     </div>
-
   );
-
 }
-

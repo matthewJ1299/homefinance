@@ -46,7 +46,7 @@ export default async function GoalsPage() {
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">Goals</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Goals</h1>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
           Categories with something to reach by a date. Assigning to one is the same as assigning
           to any category —{" "}

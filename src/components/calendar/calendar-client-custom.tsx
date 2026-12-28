@@ -2,10 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { addMonths, format } from "date-fns";
+import {
+  addDays,
+  addMonths,
+  format,
+  isSameMonth,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import {
   EventFormDialog,
   buildCalendarEventApiBody,
@@ -17,11 +25,43 @@ import { useMonthGridSwipeNavigation } from "@/hooks/use-month-grid-swipe-naviga
 import { MonthGrid } from "./month-grid";
 import { DaySchedule } from "./day-schedule";
 import { useAddSheet } from "@/components/add/add-sheet-context";
-import { AvatarCircle } from "@/components/ui/avatar-circle";
+import { MonthArt } from "@/components/illustrations";
+import { usePeople, usePersonTone } from "@/components/people/people-context";
 import { cn } from "@/lib/utils";
 
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+
+const AGENDA_DAYS = 14;
+const CHIP = "min-h-11 cursor-pointer rounded-2xl px-4 text-[0.95rem] font-semibold";
+const ARROW =
+  "flex h-11 w-8 shrink-0 cursor-pointer sm:w-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground";
+
+type CalendarView = "list" | "month";
+const VIEW_KEY = "calendar:view";
+
+/** Remembered on this device. It starts on the list, so the server and first render agree. */
+function useCalendarView(): [CalendarView, (view: CalendarView) => void] {
+  const [view, setView] = useState<CalendarView>("list");
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(VIEW_KEY) === "month") setView("month");
+    } catch {
+      // Storage unavailable: keep the default.
+    }
+  }, []);
+  return [
+    view,
+    (next) => {
+      setView(next);
+      try {
+        localStorage.setItem(VIEW_KEY, next);
+      } catch {
+        // Not remembered, which is fine.
+      }
+    },
+  ];
+}
 
 const getTodayDateStr = () => format(new Date(), "yyyy-MM-dd");
 
@@ -36,10 +76,20 @@ function getMonthRange(date: Date): { start: string; end: string } {
 
 export function CalendarClientCustom() {
   const queryClient = useQueryClient();
+  const { me } = usePeople();
+  const toneOf = usePersonTone();
+  const [view, setView] = useCalendarView();
   const router = useRouter();
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const range = useMemo(() => getMonthRange(currentDate), [currentDate]);
+
+  // Whole weeks, so the days either side of the month show their events too, and
+  // the list view can run past the 31st.
+  const fetched = useMemo(() => {
+    const start = startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 });
+    return { start: format(start, "yyyy-MM-dd"), end: format(addDays(start, 52), "yyyy-MM-dd") };
+  }, [currentDate]);
 
   const todayDate = useMemo(() => getTodayDateStr(), []);
 
@@ -59,10 +109,10 @@ export function CalendarClientCustom() {
   }, [range.start, range.end, selectedDate]);
 
   const { data: occurrences = [], isLoading } = useQuery({
-    queryKey: ["calendar-events", range.start, range.end],
+    queryKey: ["calendar-events", fetched.start, fetched.end],
     queryFn: async () => {
       const res = await fetch(
-        `/api/calendar/events?start=${encodeURIComponent(range.start)}&end=${encodeURIComponent(range.end)}`
+        `/api/calendar/events?start=${encodeURIComponent(fetched.start)}&end=${encodeURIComponent(fetched.end)}`
       );
       if (!res.ok) throw new Error("Failed to fetch events");
       return res.json() as Promise<CalendarEventOccurrence[]>;
@@ -82,12 +132,26 @@ export function CalendarClientCustom() {
     [occurrences, personFilter]
   );
 
-  const selectedOccurrences = useMemo(() => {
-    return visibleOccurrences.filter((o) => occurrenceCoversDate(o, selectedDate));
+  /** The next two weeks from the selected day, one entry per day that has something on. */
+  const agenda = useMemo(() => {
+    const from = parseISO(selectedDate);
+    return Array.from({ length: AGENDA_DAYS }, (_, i) => format(addDays(from, i), "yyyy-MM-dd"))
+      .map((date) => ({
+        date,
+        // A trip is listed on the day it starts, not on every day it covers.
+        events: visibleOccurrences.filter((o) =>
+          date === selectedDate ? occurrenceCoversDate(o, date) : o.date === date
+        ),
+      }))
+      .filter((day) => day.events.length > 0 || day.date === selectedDate);
   }, [visibleOccurrences, selectedDate]);
 
   const selectDay = useCallback((dateStr: string) => {
     setSelectedDate(dateStr);
+    setCurrentDate((shown) => {
+      const picked = parseISO(dateStr);
+      return isSameMonth(picked, shown) ? shown : picked;
+    });
   }, []);
 
   const openAddForDate = useCallback((dateStr: string) => {
@@ -198,8 +262,8 @@ export function CalendarClientCustom() {
         name: String(body.name ?? "New event"),
         location: (body.location as string | null | undefined) ?? null,
         notes: (body.notes as string | null | undefined) ?? null,
-        createdByUserId: 0,
-        createdByName: "You",
+        createdByUserId: me?.id ?? 0,
+        createdByName: me?.name ?? "You",
         recurrenceType: String(body.recurrenceType ?? "none"),
         reminderMinutes: null,
         reminders: [],
@@ -212,9 +276,9 @@ export function CalendarClientCustom() {
         isShared: (body.isShared as boolean | undefined) ?? true,
         priority: (body.priority as number | undefined) ?? 0,
       };
-      const key = ["calendar-events", range.start, range.end] as const;
+      const key = ["calendar-events", fetched.start, fetched.end] as const;
       const previous = queryClient.getQueryData<CalendarEventOccurrence[]>(key) ?? [];
-      if (optimistic.date >= range.start && optimistic.date <= range.end) {
+      if (optimistic.date >= fetched.start && optimistic.date <= fetched.end) {
         queryClient.setQueryData<CalendarEventOccurrence[]>(key, [optimistic, ...previous]);
       }
       return { key, previous, tempId };
@@ -248,7 +312,7 @@ export function CalendarClientCustom() {
     },
     onMutate: async ({ id, body }) => {
       await queryClient.cancelQueries({ queryKey: ["calendar-events"] });
-      const key = ["calendar-events", range.start, range.end] as const;
+      const key = ["calendar-events", fetched.start, fetched.end] as const;
       const previous = queryClient.getQueryData<CalendarEventOccurrence[]>(key) ?? [];
       queryClient.setQueryData<CalendarEventOccurrence[]>(key, (prev) =>
         (prev ?? []).map((o) => (o.eventId === id ? ({ ...o, ...body } as CalendarEventOccurrence) : o))
@@ -272,7 +336,7 @@ export function CalendarClientCustom() {
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["calendar-events"] });
-      const key = ["calendar-events", range.start, range.end] as const;
+      const key = ["calendar-events", fetched.start, fetched.end] as const;
       const previous = queryClient.getQueryData<CalendarEventOccurrence[]>(key) ?? [];
       queryClient.setQueryData<CalendarEventOccurrence[]>(key, (prev) =>
         (prev ?? []).filter((o) => o.eventId !== id)
@@ -310,9 +374,6 @@ export function CalendarClientCustom() {
     [deleteMutation, router]
   );
 
-  const scheduleTitle = format(new Date(selectedDate + "T12:00:00"), "MMM d");
-  const monthLabel = format(currentDate, "MMMM yyyy");
-
   const goPrevMonth = useCallback(() => setCurrentDate((d) => addMonths(d, -1)), []);
   const goNextMonth = useCallback(() => setCurrentDate((d) => addMonths(d, 1)), []);
 
@@ -321,77 +382,121 @@ export function CalendarClientCustom() {
     onNextMonth: goNextMonth,
   });
 
-  return (
-    <div className="relative p-4 pb-28 space-y-5">
-      <h1 className="sr-only">Calendar</h1>
+  const logCost = addSheet
+    ? (o: CalendarEventOccurrence) =>
+        addSheet.open({
+          categoryId: o.expenseCategoryId ?? undefined,
+          amountMinor: o.expectedCostMinor ?? undefined,
+          note: o.name,
+        })
+    : undefined;
 
-      <div className="flex items-center justify-center gap-3 pt-1">
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          className="rounded-xl h-10 w-10 shrink-0 cursor-pointer"
-          onClick={goPrevMonth}
-          aria-label="Previous month"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <div className="text-lg font-semibold tracking-tight min-w-[200px] text-center">
-          {monthLabel}
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon"
-          className="rounded-xl h-10 w-10 shrink-0 cursor-pointer"
-          onClick={goNextMonth}
-          aria-label="Next month"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </Button>
+  const dayTitle = (date: string) => {
+    if (date === todayDate) return "Today";
+    if (date === format(addDays(parseISO(todayDate), 1), "yyyy-MM-dd")) return "Tomorrow";
+    return format(parseISO(date), "EEEE d MMMM");
+  };
+
+  const week = Array.from({ length: 7 }, (_, i) =>
+    addDays(startOfWeek(parseISO(selectedDate), { weekStartsOn: 1 }), i)
+  );
+
+  const day = (date: string, events: CalendarEventOccurrence[], className?: string) => (
+    <section key={date} className={className}>
+      <div className="mb-2 flex min-h-11 items-center justify-between gap-3 px-0.5">
+        <h2 className="text-xl font-semibold tracking-tight">{dayTitle(date)}</h2>
+        {date === selectedDate ? (
+          <Button type="button" size="sm" onClick={() => openAddForDate(date)} className="h-11 gap-1.5">
+            <Plus className="h-4 w-4" aria-hidden />
+            Add event
+          </Button>
+        ) : null}
       </div>
+      {events.length === 0 ? (
+        <p className="px-0.5 text-muted-foreground">{isLoading ? "Loading events…" : "Nothing on."}</p>
+      ) : (
+        <DaySchedule
+          occurrences={events}
+          onSelectOccurrence={openEditForOccurrence}
+          onLogCost={logCost}
+        />
+      )}
+    </section>
+  );
 
-      {people.length > 1 ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Whose events">
-          <button
-            type="button"
-            onClick={() => setPersonFilter(null)}
-            aria-pressed={personFilter == null}
-            className={cn(
-              "min-h-11 rounded-full border px-3.5 text-sm font-medium cursor-pointer",
-              personFilter == null
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-muted text-foreground"
-            )}
-          >
-            Everyone
+  return (
+    <div className="space-y-4 px-3 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2">
+        <div className="flex min-w-0 items-center">
+          <h1 className="mr-0.5 truncate text-[1.75rem] font-semibold leading-9 sm:text-[2rem] tracking-tight">
+            {format(currentDate, "MMMM")}
+            {currentDate.getFullYear() !== parseISO(todayDate).getFullYear() ? (
+              <span className="text-lg text-muted-foreground"> {format(currentDate, "yyyy")}</span>
+            ) : null}
+          </h1>
+          <button type="button" onClick={goPrevMonth} aria-label="Previous month" className={ARROW}>
+            <ChevronLeft className="h-5 w-5" />
           </button>
-          {people.map((p) => (
+          <button type="button" onClick={goNextMonth} aria-label="Next month" className={ARROW}>
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+        {/* A wide screen has room for both, so there is nothing to switch. */}
+        <div role="group" aria-label="Calendar view" className="flex gap-1 rounded-[1.125rem] bg-card p-1 lg:hidden">
+          {(["list", "month"] as const).map((v) => (
             <button
-              key={p.id}
+              key={v}
               type="button"
-              onClick={() => setPersonFilter(p.id)}
-              aria-pressed={personFilter === p.id}
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-medium cursor-pointer",
-                personFilter === p.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-muted text-foreground"
+                "h-11 cursor-pointer rounded-[0.875rem] px-2.5 sm:px-3.5 text-[0.95rem] font-semibold",
+                view === v && "bg-emphasis text-emphasis-foreground"
               )}
             >
-              <AvatarCircle name={p.name} size={20} />
-              {p.name.split(" ")[0]}
+              {v === "list" ? "List" : "Month"}
             </button>
           ))}
         </div>
-      ) : null}
+      </div>
 
-      <Card className="border-border/60 bg-card/90 shadow-md rounded-2xl overflow-hidden">
-        <CardContent className="pt-5 pb-6 space-y-6">
-          <div
-            className="w-full min-w-0 rounded-2xl border border-border/50 bg-background/35 px-2 py-3 sm:px-3 sm:py-4"
-            {...monthGridSwipeProps}
-          >
+      <div className="flex min-h-12 items-center gap-2">
+        {people.length > 1 ? (
+          <div className="flex min-w-0 flex-1 flex-wrap gap-2" role="group" aria-label="Whose events">
+            <button
+              type="button"
+              onClick={() => setPersonFilter(null)}
+              aria-pressed={personFilter == null}
+              className={cn(CHIP, personFilter == null ? "bg-emphasis text-emphasis-foreground" : "bg-card")}
+            >
+              Everyone
+            </button>
+            {people.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPersonFilter(p.id)}
+                aria-pressed={personFilter === p.id}
+                className={cn(
+                  CHIP,
+                  "bg-person-surface text-person-text",
+                  toneOf(p),
+                  personFilter === p.id && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                )}
+              >
+                {p.name.split(" ")[0]}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="flex-1" />
+        )}
+        <MonthArt month={currentDate.getMonth()} className="h-[3.375rem] w-[4.625rem]" />
+      </div>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className={cn(view === "list" && "hidden lg:block")}>
+          <Card className="touch-pan-y rounded-3xl px-2 pb-2 pt-3.5 sm:px-4 sm:pb-4" {...monthGridSwipeProps}>
             <MonthGrid
               currentDate={currentDate}
               selectedDate={selectedDate}
@@ -400,56 +505,50 @@ export function CalendarClientCustom() {
               onSelectDate={selectDay}
               onSelectSpanningOccurrence={openEditForOccurrence}
             />
-          </div>
+          </Card>
+        </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold tracking-tight">
-                Schedule for {scheduleTitle}
-              </h2>
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                onClick={() => openAddForDate(selectedDate)}
-                className="gap-2 rounded-xl cursor-pointer shrink-0"
-              >
-                <Plus className="h-4 w-4" />
-                Add
-              </Button>
-            </div>
+        {view === "list" ? (
+          <Card className="grid grid-cols-7 rounded-3xl p-2 lg:hidden">
+            {week.map((d) => {
+              const date = format(d, "yyyy-MM-dd");
+              const events = visibleOccurrences.filter((o) => occurrenceCoversDate(o, date));
+              const owners = [...new Map(events.map((o) => [o.createdByUserId, o.createdByName])).entries()];
+              const selected = date === selectedDate;
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  onClick={() => selectDay(date)}
+                  aria-pressed={selected}
+                  aria-label={`${format(d, "EEEE d MMMM")}, ${events.length} ${events.length === 1 ? "event" : "events"}`}
+                  className={cn(
+                    "flex h-[4.875rem] cursor-pointer flex-col items-center justify-center rounded-[1.125rem] text-[0.8125rem]",
+                    selected && "bg-emphasis text-emphasis-foreground"
+                  )}
+                >
+                  {format(d, "EEE")}
+                  <span className={cn("text-xl font-medium leading-7", date === todayDate && "font-bold")}>
+                    {format(d, "d")}
+                  </span>
+                  <span className="mt-0.5 flex h-2 gap-1">
+                    {owners.slice(0, 3).map(([id, name]) => (
+                      <span key={id} className={cn("h-[7px] w-[7px] rounded-full bg-person-mark", toneOf({ id, name }))} />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </Card>
+        ) : null}
 
-            {isLoading ? (
-              <p className="text-center text-muted-foreground py-6">Loading events...</p>
-            ) : (
-              <DaySchedule
-                occurrences={selectedOccurrences}
-                onSelectOccurrence={openEditForOccurrence}
-                onLogCost={
-                  addSheet
-                    ? (o) =>
-                        addSheet.open({
-                          categoryId: o.expenseCategoryId ?? undefined,
-                          amountMinor: o.expectedCostMinor ?? undefined,
-                          note: o.name,
-                        })
-                    : undefined
-                }
-              />
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Button
-        type="button"
-        size="icon"
-        className="fixed bottom-24 right-4 z-40 h-14 w-14 rounded-full shadow-xl cursor-pointer transition-transform duration-200 active:scale-95 md:bottom-8"
-        onClick={() => openAddForDate(selectedDate)}
-        aria-label="Add event"
-      >
-        <Plus className="h-7 w-7" />
-      </Button>
+        <div className="space-y-5">
+          {agenda.map(({ date, events }) =>
+            // Month view on a phone answers for the tapped day only.
+            day(date, events, view === "month" && date !== selectedDate ? "hidden lg:block" : undefined)
+          )}
+        </div>
+      </div>
 
       <EventFormDialog
         open={formOpen}

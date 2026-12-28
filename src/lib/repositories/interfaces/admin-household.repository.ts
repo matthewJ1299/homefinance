@@ -1,9 +1,10 @@
 import type { FeatureKey } from "@/lib/features/registry";
+import type { AccessStatus } from "@/lib/access/account-access";
 
 export interface AdminHouseholdSummary {
   id: number;
   name: string;
-  approvalStatus: "pending" | "active" | "rejected";
+  approvalStatus: AccessStatus;
   memberCount: number;
   aiTier: "free" | "paid";
   enabledFeatureKeys: FeatureKey[];
@@ -12,10 +13,24 @@ export interface AdminHouseholdSummary {
 
 export interface AdminHouseholdDetail extends AdminHouseholdSummary {}
 
+export interface LockedHousehold {
+  id: number;
+  name: string;
+  approvalStatus: AccessStatus;
+}
+
 export interface IAdminHouseholdRepository {
   listHouseholds(): Promise<AdminHouseholdSummary[]>;
   getHousehold(householdId: number): Promise<AdminHouseholdDetail | null>;
-  createHousehold(name: string, approvalStatus?: "pending" | "active" | "rejected"): Promise<number>;
+  /**
+   * Current state, with the row locked until the transaction ends. Conflicts with
+   * other admin changes, not with people recording money in the house.
+   */
+  lockHousehold(householdId: number): Promise<LockedHousehold | null>;
+  /** Whether anyone has ever set features here, on or off. */
+  hasFeatureRows(householdId: number): Promise<boolean>;
+  createHousehold(name: string, approvalStatus?: AccessStatus): Promise<number>;
+  setApprovalStatus(householdId: number, status: AccessStatus): Promise<void>;
   renameHousehold(householdId: number, name: string): Promise<void>;
   getAiTier(householdId: number): Promise<"free" | "paid">;
   setAiTier(householdId: number, tier: "free" | "paid"): Promise<void>;

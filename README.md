@@ -153,6 +153,8 @@ Use **`.env.local`** locally, or your host’s secret/env UI in production. Do n
 |----------|----------|-------------|
 | `TZ` | No | IANA timezone for in-process scheduler (e.g. `Africa/Johannesburg`). Default **UTC**. |
 | `DAILY_NOTIFICATION_HOUR` | No | Hour (0–23) for daily calendar summary push. Default **9**. |
+| `TWO_FACTOR_ENCRYPTION_KEY` | Recommended | Encrypts two-step sign-in secrets. Falls back to `AUTH_SECRET`. Changing it means everyone sets up two-step again. See [docs/two-factor.md](./docs/two-factor.md). |
+| `ADMIN_TWO_FACTOR_OPTIONAL` | Dev only | `1` lets super-admins sign in without two-step. Never set it on a real server. |
 | `CRON_SECRET` | No | If set, `GET /api/cron/daily-calendar-notification` expects this value via `Authorization` or `x-cron-secret`. |
 
 ### AI analysis (optional)
@@ -276,6 +278,65 @@ erDiagram
     boolean ai_enabled
     boolean ai_feature_allowed
     boolean recon_feature_allowed
+    text account_status
+    text household_role
+  }
+
+  user_two_factor {
+    int user_id PK
+    text secret_encrypted
+    timestamptz enabled_at
+    bigint last_used_step
+    timestamptz created_at
+  }
+
+  user_recovery_codes {
+    serial id PK
+    int user_id FK
+    text code_hash
+    timestamptz used_at
+  }
+
+  sign_in_attempts {
+    bigserial id PK
+    text email
+    text ip
+    text outcome
+    timestamptz created_at
+  }
+
+  sign_in_alerts {
+    serial id PK
+    text email
+    int user_id FK
+    text ip
+    text user_agent
+    text reason
+    int failures
+    timestamptz created_at
+  }
+
+  household_invites {
+    serial id PK
+    int household_id FK
+    text token_hash UK
+    text email
+    int created_by_user_id FK
+    int accepted_by_user_id FK
+    timestamptz created_at
+    timestamptz expires_at
+    timestamptz accepted_at
+    timestamptz revoked_at
+  }
+
+  admin_audit_log {
+    serial id PK
+    int actor_user_id FK
+    text action
+    int household_id FK
+    int target_user_id FK
+    text detail
+    timestamptz created_at
   }
 
   categories {
@@ -678,6 +739,11 @@ erDiagram
   }
 
   households ||--o{ users : members
+  households ||--o{ household_invites : invites
+  users ||--o| user_two_factor : two_step
+  users ||--o{ user_recovery_codes : recovery
+  users |o--o{ sign_in_alerts : failed_sign_ins
+  households ||--o{ admin_audit_log : changes
   households ||--o{ categories : tenant_categories
   households ||--o{ split_groups : tenant_split_groups
 

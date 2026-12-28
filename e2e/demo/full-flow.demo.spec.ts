@@ -83,7 +83,7 @@ test("the whole flow, one sign-in", async ({ page }) => {
     await goNav(page, "Home");
     await clearNewMonthIfPresent(page);
     const main = page.getByRole("main");
-    await expect(main.getByText("Left in your categories")).toBeVisible();
+    await expect(main.getByText("Left to spend")).toBeVisible();
     await beat(page, "the envelope figure leads, not a donut");
 
     await main.getByRole("button", { name: "Breakdown" }).click();
@@ -209,8 +209,8 @@ test("the whole flow, one sign-in", async ({ page }) => {
     await beat(page, "replaced Summary; the period runs from when you started");
 
     await goNav(page, "Calendar");
-    await expect(page.getByText(/^Schedule for /)).toBeVisible();
-    await beat(page, "the day view sits under the grid rather than on its own screen");
+    await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+    await beat(page, "the day's events sit beside the grid rather than on their own screen");
 
     await goNav(page, "Lists");
     await beat(page, "ticking anything offers to log the whole shop once");

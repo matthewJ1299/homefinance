@@ -8,7 +8,19 @@ test.describe("Auth — login & session", () => {
   test("login page links to register", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "HomeFinance" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Register" })).toHaveAttribute("href", "/register");
+    await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/register");
+  });
+
+  test("sign-in never follows a callbackUrl off the site", async ({ page }) => {
+    for (const target of ["//example.com/x", "/\\example.com/x", "https://example.com/x"]) {
+      await page.context().clearCookies();
+      await page.goto(`/login?callbackUrl=${encodeURIComponent(target)}`);
+      await page.getByLabel("Email").fill(E2E.sydneyEmail);
+      await page.getByLabel("Password").fill(E2E.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await page.waitForURL((url) => !url.pathname.includes("/login"), { timeout: 30_000 });
+      expect(new URL(page.url()).hostname).not.toBe("example.com");
+    }
   });
 
   test("invalid credentials show error", async ({ page }) => {

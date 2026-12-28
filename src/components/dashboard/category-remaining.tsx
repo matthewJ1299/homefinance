@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { formatRand } from "@/lib/utils/currency";
 import { Card } from "@/components/ui/card";
+import { Ring } from "@/components/ui/ring";
 import { SectionHeader } from "@/components/ui/section-header";
 
 export interface CategoryRemainingRow {
@@ -31,16 +32,17 @@ export function CategoryRemaining({
   });
 
   return (
-    <section className="space-y-2.5">
+    <Card className="rounded-3xl px-[1.125rem] pb-1.5 pt-4">
       <SectionHeader
-        title="What's left, by category"
+        title="Categories"
+        className="mb-1"
         action={
-          <Link href="/budget" className="text-xs font-semibold text-primary">
+          <Link href="/budget" className="text-sm font-semibold text-primary">
             All {categories.length}
           </Link>
         }
       />
-      <Card className="rounded-2xl px-3.5 py-1.5">
+      <ul className="divide-y">
         {ordered.slice(0, showCount).map((c) => {
           const cap = c.assigned + c.carriedIn;
           const isOver = c.available < 0;
@@ -49,40 +51,25 @@ export function CategoryRemaining({
           // the thing you are pleased about.
           const isSaving = c.groupName === "Saving up" || (c.carriedIn > 0 && c.spent === 0);
           return (
-            <div key={c.categoryId} className="space-y-1.5 border-b border-border/50 py-3 last:border-0">
-              <div className="flex items-baseline justify-between gap-2.5">
-                <div className="min-w-0">
-                  <span className="text-sm font-medium">{c.categoryName}</span>
-                  {c.carriedIn > 0 ? (
-                    <span className="block text-[11px] text-muted-foreground">
-                      {formatRand(c.carriedIn)} carried over
-                    </span>
-                  ) : null}
-                </div>
-                <span
-                  className={cn(
-                    "shrink-0 text-sm font-semibold tabular-nums",
-                    isOver ? "text-destructive" : "text-primary"
-                  )}
-                >
-                  {isOver
-                    ? `${formatRand(Math.abs(c.available))} over`
-                    : `${formatRand(c.available)} ${isSaving ? "saved" : "left"}`}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    isOver ? "bg-destructive" : "bg-primary"
-                  )}
-                  style={{ width: `${cap > 0 ? Math.min(100, (c.spent / cap) * 100) : 0}%` }}
-                />
-              </div>
-            </div>
+            <li key={c.categoryId} className="flex min-h-[3.625rem] items-center gap-3.5 py-2">
+              <Ring pct={cap > 0 ? (c.spent / cap) * 100 : 0} over={isOver} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{c.categoryName}</span>
+                {c.carriedIn > 0 ? (
+                  <span className="block text-xs text-muted-foreground">
+                    {formatRand(c.carriedIn)} carried over
+                  </span>
+                ) : null}
+              </span>
+              <span className={cn("shrink-0 font-semibold tabular-nums", isOver && "text-destructive")}>
+                {isOver
+                  ? `${formatRand(Math.abs(c.available))} over`
+                  : `${formatRand(c.available)} ${isSaving ? "saved" : "left"}`}
+              </span>
+            </li>
           );
         })}
-      </Card>
-    </section>
+      </ul>
+    </Card>
   );
 }

@@ -1,11 +1,13 @@
+import { TwoFactorSettings } from "@/components/two-factor/two-factor-settings";
 import { ChangePasswordForm } from "@/components/settings/change-password-form";
 
 interface ProfileSettingsProps {
   name: string;
   email: string;
+  twoFactor: React.ComponentProps<typeof TwoFactorSettings>;
 }
 
-export function ProfileSettings({ name, email }: ProfileSettingsProps) {
+export function ProfileSettings({ name, email, twoFactor }: ProfileSettingsProps) {
   return (
     <section className="rounded-lg border bg-card p-4 space-y-4">
       <div>
@@ -27,6 +29,10 @@ export function ProfileSettings({ name, email }: ProfileSettingsProps) {
       <div className="border-t pt-4">
         <h3 className="text-sm font-medium mb-3">Change password</h3>
         <ChangePasswordForm showTitle={false} />
+      </div>
+      <div className="border-t pt-4">
+        <h3 className="text-sm font-medium mb-3">Two-step sign-in</h3>
+        <TwoFactorSettings {...twoFactor} />
       </div>
     </section>
   );

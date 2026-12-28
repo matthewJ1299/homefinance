@@ -1,10 +1,12 @@
 import { all, get, run } from "@/lib/db";
 import { getHouseholdFeatureRepository } from "@/lib/repositories";
 import { toFeatureKeys, type FeatureKey } from "@/lib/features/registry";
+import { toAccessStatus, type AccessStatus } from "@/lib/access/account-access";
 import type {
   AdminHouseholdDetail,
   AdminHouseholdSummary,
   IAdminHouseholdRepository,
+  LockedHousehold,
 } from "../interfaces/admin-household.repository";
 
 interface HouseholdRow {
@@ -20,16 +22,11 @@ function isMissingColumnError(err: unknown): boolean {
   return Boolean(err && typeof err === "object" && "code" in err && err.code === "42703");
 }
 
-function parseApprovalStatus(value: string | null | undefined): "pending" | "active" | "rejected" {
-  if (value === "pending" || value === "rejected") return value;
-  return "active";
-}
-
 function toSummary(r: HouseholdRow, enabledFeatureKeys: FeatureKey[]): AdminHouseholdSummary {
   return {
     id: r.id,
     name: r.name,
-    approvalStatus: parseApprovalStatus(r.approval_status),
+    approvalStatus: toAccessStatus(r.approval_status),
     memberCount: Number(r.member_count),
     aiTier: r.ai_tier === "paid" ? "paid" : "free",
     enabledFeatureKeys,
@@ -65,9 +62,27 @@ export class AdminHouseholdRepository implements IAdminHouseholdRepository {
     return toSummary(row, enabledKeys);
   }
 
+  async lockHousehold(householdId: number): Promise<LockedHousehold | null> {
+    const row = await get<{ id: number; name: string; approval_status: string }>(
+      "SELECT id, name, approval_status FROM households WHERE id = ? FOR NO KEY UPDATE",
+      [householdId]
+    );
+    return row
+      ? { id: row.id, name: row.name, approvalStatus: toAccessStatus(row.approval_status) }
+      : null;
+  }
+
+  async hasFeatureRows(householdId: number): Promise<boolean> {
+    const row = await get<{ found: boolean }>(
+      "SELECT EXISTS (SELECT 1 FROM household_features WHERE household_id = ?) AS found",
+      [householdId]
+    );
+    return row?.found === true;
+  }
+
   async createHousehold(
     name: string,
-    approvalStatus: "pending" | "active" | "rejected" = "active"
+    approvalStatus: AccessStatus = "active"
   ): Promise<number> {
     try {
       const row = await get<{ id: number }>(
@@ -85,6 +100,10 @@ export class AdminHouseholdRepository implements IAdminHouseholdRepository {
       if (row?.id == null) throw new Error("Household insert did not return an id");
       return Number(row.id);
     }
+  }
+
+  async setApprovalStatus(householdId: number, status: AccessStatus): Promise<void> {
+    await run("UPDATE households SET approval_status = ? WHERE id = ?", [status, householdId]);
   }
 
   async renameHousehold(householdId: number, name: string): Promise<void> {

@@ -134,7 +134,7 @@ export async function addExpense(
     await dialog.getByLabel("Note").fill(input.note);
   }
 
-  await dialog.getByRole("button", { name: /^Save/ }).click();
+  await dialog.getByRole("button", { name: /^Spend/ }).click();
   await expectToast(page, /Saved /);
   await closeAddSheet(page);
 }
@@ -162,7 +162,7 @@ export async function addIncome(
   }
   await dialog.getByRole("button", { name: "+ Note" }).click();
   await dialog.getByLabel("Note").fill(input.description);
-  await dialog.getByRole("button", { name: /^Save .* in$/ }).click();
+  await dialog.getByRole("button", { name: /^Add .* in$/ }).click();
   await expectToast(page, /Added /);
   await closeAddSheet(page);
 }
@@ -312,8 +312,10 @@ export async function settleFirstOwedBalance(page: Page): Promise<boolean> {
 
 export async function addListItemOnFirstList(page: Page, label: string): Promise<void> {
   await goNav(page, "Lists");
-  await page.getByRole("link", { name: "Open" }).first().click();
-  await page.getByLabel("Label").fill(label);
+  await page.getByRole("link", { name: "Open list" }).first().click();
+  // The overview has the same field, so wait for the list itself.
+  await expect(page).toHaveURL(/\/lists\/\d+/);
+  await page.getByLabel(/^Add an item to /).fill(label);
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expectToast(page, "Item added.");
   await expect(page.getByText(label).first()).toBeVisible();

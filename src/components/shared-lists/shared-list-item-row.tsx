@@ -14,7 +14,8 @@ import { useRouter } from "next/navigation";
 import { updateListItem, deleteListItem, setListItemNote } from "@/lib/actions/shared-list.actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Check, ChevronDown, ChevronRight, Minus, Plus, Trash2 } from "lucide-react";
+import { TickBox } from "@/components/ui/tick-box";
+import { Minus, Plus, Trash2 } from "lucide-react";
 import type { SharedListItem } from "@/lib/repositories/interfaces/shared-list-item.repository";
 import type { Note } from "@/lib/types/note";
 import { cn } from "@/lib/utils";
@@ -40,9 +41,7 @@ interface SharedListItemRowProps {
   item: SharedListItem;
   /** Current user's notes for this item (from `notesByItemId`). */
   notes?: Note[];
-  /** When set, shows a compact date chip (e.g. from createdAt). */
-  dateLabel?: string;
-  /** When set, chevron links to the list detail page. */
+  /** When set, the open row links to the list's own page. */
   listId?: number;
   onOptimisticUpsertItem?: (next: SharedListItem) => () => void;
   onOptimisticRemoveItem?: (item: SharedListItem) => () => void;
@@ -57,7 +56,6 @@ interface SharedListItemRowProps {
 export function SharedListItemRow({
   item,
   notes: notesProp,
-  dateLabel,
   listId,
   onOptimisticUpsertItem,
   onOptimisticRemoveItem,
@@ -160,151 +158,85 @@ export function SharedListItemRow({
   };
 
   return (
-    <li
-      ref={rowRef}
-      style={rowStyle}
-      className={cn(
-        "flex flex-col rounded-xl border border-border/60 bg-background/40 transition-colors",
-        item.completed && "opacity-75",
-        rowExtraClassName
-      )}
-    >
-      <div className="flex items-center gap-2 p-3">
+    <li ref={rowRef} style={rowStyle} className={cn("bg-card", rowExtraClassName)}>
+      <div className="flex min-h-[3.25rem] items-center gap-3">
         {leadingControl}
+        <TickBox
+          checked={item.completed}
+          onChange={handleToggleComplete}
+          disabled={isPending || isTemp}
+          aria-label={`${item.label}, done`}
+        />
         <button
           type="button"
-          onClick={handleToggleComplete}
-          disabled={isPending || isTemp}
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 transition-colors cursor-pointer",
-            item.completed
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-muted-foreground/30 hover:border-primary/50"
-          )}
-          aria-label={item.completed ? "Mark incomplete" : "Mark complete"}
+          onClick={() => setExpanded((v) => !v)}
+          disabled={isTemp}
+          className="flex min-h-[3.25rem] min-w-0 flex-1 cursor-pointer touch-manipulation items-center gap-3 rounded-lg py-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+          aria-expanded={expanded}
         >
-          {item.completed ? <Check className="h-4 w-4" strokeWidth={3} /> : null}
-        </button>
-
-        {isTemp ? (
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  "font-medium text-sm",
-                  item.completed && "line-through text-muted-foreground"
-                )}
-              >
-                {item.label}
-              </span>
-              {dateLabel ? (
-                <span className="text-[10px] font-medium uppercase tracking-wide rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
-                  {dateLabel}
-                </span>
-              ) : null}
-            </div>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className={cn(
-              "min-w-0 flex-1 rounded-lg py-0.5 text-left transition-colors",
-              "hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            )}
-            aria-expanded={expanded}
-            aria-label={expanded ? "Collapse note" : "Expand note"}
-          >
-            <div className="flex items-start gap-1.5 pr-1">
-              <ChevronDown
-                className={cn(
-                  "h-4 w-4 shrink-0 text-muted-foreground mt-0.5 transition-transform",
-                  expanded && "rotate-180"
-                )}
-                aria-hidden
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={cn(
-                      "font-medium text-sm",
-                      item.completed && "line-through text-muted-foreground"
-                    )}
-                  >
-                    {item.label}
-                  </span>
-                  {dateLabel ? (
-                    <span className="text-[10px] font-medium uppercase tracking-wide rounded-full bg-muted px-2 py-0.5 text-muted-foreground">
-                      {dateLabel}
-                    </span>
-                  ) : null}
-                </div>
-                {subtitle ? (
-                  <p className="text-xs text-muted-foreground mt-1 min-w-0 max-w-full line-clamp-1 overflow-hidden [overflow-wrap:anywhere]">
-                    <LinkifiedText
-                      text={subtitle}
-                      linkClassName="text-primary font-medium [overflow-wrap:anywhere]"
-                    />
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </button>
-        )}
-
-        <div className="flex items-center gap-0.5 shrink-0">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 cursor-pointer"
-            onClick={() => handleQuantityChange(-1)}
-            disabled={isPending || isTemp || item.quantity <= 1}
-            aria-label="Decrease quantity"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </Button>
-          <span className="min-w-[1.25rem] text-center text-xs tabular-nums font-medium">
-            {item.quantity}
+          <span className="min-w-0 flex-1">
+            <span
+              className={cn(
+                "block text-[1.0625rem] leading-snug [overflow-wrap:anywhere]",
+                item.completed && "text-muted-foreground line-through"
+              )}
+            >
+              {item.label}
+            </span>
+            {subtitle ? (
+              <span className="block truncate text-sm text-muted-foreground">{subtitle}</span>
+            ) : null}
           </span>
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="h-8 w-8 cursor-pointer"
-            onClick={() => handleQuantityChange(1)}
-            disabled={isPending || isTemp}
-            aria-label="Increase quantity"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </Button>
-        </div>
-
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive cursor-pointer"
-          onClick={handleDelete}
-          disabled={isPending || isTemp}
-          aria-label="Delete item"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-
-        {listId != null ? (
-          <Link
-            href={`/lists/${listId}`}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent cursor-pointer"
-            aria-label="Open list"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Link>
-        ) : null}
+          {item.quantity > 1 ? (
+            <span className="shrink-0 text-[0.95rem] font-semibold tabular-nums text-muted-foreground">
+              x {item.quantity}
+            </span>
+          ) : null}
+        </button>
       </div>
 
       {expanded && !isTemp ? (
-        <div className="border-t border-border/60 px-3 pb-3 pt-3 space-y-2 bg-muted/20">
+        <div className="mb-3 space-y-3 rounded-2xl bg-background p-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                className="h-11 w-11"
+                onClick={() => handleQuantityChange(-1)}
+                disabled={isPending || item.quantity <= 1}
+                aria-label="Decrease quantity"
+              >
+                <Minus className="h-4 w-4" />
+              </Button>
+              <span className="min-w-9 text-center font-semibold tabular-nums" aria-label="Quantity">
+                {item.quantity}
+              </span>
+              <Button
+                type="button"
+                size="icon"
+                variant="secondary"
+                className="h-11 w-11"
+                onClick={() => handleQuantityChange(1)}
+                disabled={isPending}
+                aria-label="Increase quantity"
+              >
+                <Plus className="h-4 w-4" />
+              </Button>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 gap-1.5 text-destructive"
+              onClick={handleDelete}
+              disabled={isPending}
+              aria-label="Delete item"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden />
+              Delete
+            </Button>
+          </div>
           {showNoteEditor ? (
             <div className="space-y-2">
               <Label htmlFor={`list-item-note-${item.id}`} className="text-xs">
@@ -347,7 +279,7 @@ export function SharedListItemRow({
               <div
                 tabIndex={0}
                 className={cn(
-                  "w-full max-h-[min(12.5rem,38vh)] min-h-[2.75rem] overflow-y-auto overscroll-contain rounded-lg border border-border/50 bg-background/80",
+                  "w-full max-h-[min(12.5rem,38vh)] min-h-11 overflow-y-auto overscroll-contain rounded-xl bg-card",
                   "p-2.5 text-sm text-left text-foreground whitespace-pre-wrap break-words",
                   "cursor-pointer transition-colors hover:bg-muted/40",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -368,6 +300,11 @@ export function SharedListItemRow({
               </div>
             </div>
           )}
+          {listId != null ? (
+            <Link href={`/lists/${listId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+              Open list
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </li>

@@ -4,14 +4,30 @@ Tokens live in [src/app/globals.css](../src/app/globals.css). Tailwind 4 maps se
 
 ## Page chrome
 
-- **Title:** `text-xl font-semibold tracking-tight` — use `PageHeader` from `src/components/ui/page-header.tsx`
-- **Section label:** `text-sm font-medium text-muted-foreground`
+- **Title:** use `PageHeader` from `src/components/ui/page-header.tsx` (1.75rem)
+- **Section title:** use `SectionHeader` from `src/components/ui/section-header.tsx`
+- **Fonts:** Instrument Sans for text, Bricolage Grotesque for `h1`, `h2` and anything with `font-display`. Both are loaded in `src/app/layout.tsx`
+- **Width:** the shell is `max-w-6xl`. Home, Calendar and Lists use two columns from `lg`. Give those grids `grid-cols-[minmax(0,1fr)]` below `lg`, or a long name widens the page on a phone
 - **Mobile bottom nav clearance:** `pb-24 md:pb-6` on scrollable pages
 
 ## Surfaces
 
-- Default card: `rounded-lg border bg-card p-3 text-sm`
-- Dashboard tiles may use `rounded-2xl border-border/60 bg-card/90 shadow-sm` — prefer converging on `Card` over time
+- Use `Card`. It has no visible border: it separates from the page by colour, in both themes
+- Base styles belong in `@layer base` in `globals.css`. Outside a layer they beat every utility, which is how one `* { border-color }` rule used to switch off all custom border colours
+
+## Home has two layouts
+
+Someone with budgeting on (`users.home_mode = 'budget'`) sees what is left to spend first. Everyone else sees the family first: today's events, the busiest list, then money. The setting is per person, so two people in one house can differ.
+
+## People
+
+Each person has one colour across the app: avatars, calendar events and calendar filters. It comes from their position in the household (`src/lib/people/tone.ts`), so it does not change when someone is renamed. In a client component, `usePersonTone()` returns a class that sets `bg-person-surface`, `text-person-text` and `bg-person-mark`. Colour is never the only signal: the name or initials are always there too.
+
+Calendar events take the colour of whoever added them. An event does not record who it is for.
+
+## Illustrations
+
+`src/components/illustrations` holds small inline SVGs. `src/lib/illustrations/match.ts` picks one from the words in a list or event name ("groceries", "dentist"). They are decoration only: `aria-hidden`, and nothing depends on which one matched. No match on an event means no picture.
 
 ## Semantic colour tokens
 
@@ -23,6 +39,9 @@ hard-coded greens and ambers, because both themes are defined for each.
 | `--success` / `--success-surface` | On track, settled up, saved |
 | `--warning` / `--warning-surface` | Needs attention but nothing is broken yet |
 | `--emphasis` / `--emphasis-foreground` | The one figure a screen is about |
+| `--hero` | The green panel behind the one figure on the budget Home |
+| `--nav` | The dark bottom bar and sidebar |
+| `--sun` | The yellow add button and the current sidebar item |
 | `--sheet` / `--sheet-edge` / `--scrim` | Bottom-sheet surface, its top edge, and the backdrop |
 
 Shadows do nothing on the dark background, so a sheet separates from the page
@@ -38,7 +57,9 @@ by surface and edge, never by shadow.
 | `Dialog` | `components/ui/dialog.tsx` | Centred modal, for the older forms that have not moved to a sheet |
 | `ConfirmDialog` | `components/ui/confirm-dialog.tsx` | Destructive confirms (prefer over `window.confirm`) |
 | `SelectField` | `components/ui/select-field.tsx` | Styled native `<select>` |
-| `AvatarCircle` | `components/ui/avatar-circle.tsx` | A person, by initials and a name-derived hue |
+| `AvatarCircle` | `components/ui/avatar-circle.tsx` | A person, by initials, in their colour. Pass `userId` where it is known |
+| `TickBox` | `components/ui/tick-box.tsx` | The large checkbox on list items |
+| `Ring` | `components/ui/ring.tsx` | How much of a category is left |
 
 Both `Sheet` and `Dialog` render a native `<dialog>` through a portal, so they
 stay in the DOM when closed. Anything selecting one in a test must use
@@ -69,7 +90,7 @@ Two rules the UX pass introduced, both of which came from real bugs:
 | Concept | Word |
 |---|---|
 | `assigned + carriedIn - spent` | **Left** (in a category) |
-| That summed across categories | **Left in your categories** |
+| That summed across categories | **Left to spend** on Home, **Left in your categories** in its breakdown |
 | `income - assigned` | **Left to give a job**; at zero, "Every rand has a job" |
 | Negative unassigned | **You've promised more than you have** |
 | Auto-allocate | **Spread it for me** |

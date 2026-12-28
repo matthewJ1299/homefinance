@@ -2,35 +2,22 @@
 
 import { Card } from "@/components/ui/card";
 import { HouseholdMembersPanel } from "@/components/household/household-members-panel";
-import type { HouseholdMember } from "@/lib/types/household-member";
+import type { HouseholdPanelData } from "@/components/household/load-household-panel-data";
 
 /**
  * Step one, because most of this app is better with someone else in it and the
  * moment to say so is before anyone has typed a budget.
  */
 export function OnboardingHouseholdStep({
-  householdName,
-  members,
+  household,
   meUserId,
 }: {
-  householdName: string;
-  /** Everyone already in the house, including you. */
-  members: HouseholdMember[];
+  household: HouseholdPanelData;
   meUserId: number;
 }) {
   return (
-    <div className="space-y-4">
-      <HouseholdMembersPanel
-        householdName={householdName}
-        members={members}
-        meUserId={meUserId}
-        emptyNote={
-          <p className="text-sm text-muted-foreground">
-            It&rsquo;s just you so far. Adding someone is done for you at the moment &mdash; ask
-            support to add whoever else lives here, and the shared parts start working.
-          </p>
-        }
-      />
+    <div className="space-y-5">
+      <HouseholdMembersPanel {...household} meUserId={meUserId} />
 
       {/* The most important copy in the flow. Someone being asked to put their
           financial life into an app their partner installed needs the boundary

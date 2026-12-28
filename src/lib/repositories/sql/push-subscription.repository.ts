@@ -44,7 +44,9 @@ export class PushSubscriptionRepository implements IPushSubscriptionRepository {
   async findByUserId(userId: number): Promise<PushSubscriptionRecord[]> {
     const hid = requireHouseholdId();
     const rows = await all<PushSubscriptionRow>(
-      `${SELECT_FIELDS} WHERE user_id = ? AND household_id = ? ORDER BY id ASC`,
+      `${SELECT_FIELDS} WHERE user_id = ? AND household_id = ?
+         AND EXISTS (SELECT 1 FROM users u WHERE u.id = user_id AND u.account_status = 'active')
+       ORDER BY id ASC`,
       [userId, hid]
     );
     return rows.map(toRecord);

@@ -4,26 +4,28 @@ Related: [Settings](./design-system.md), [feature-access](./feature-access.md), 
 
 ## Model
 
-New users land on a full-page **five-step setup guide** at `/welcome` instead of a modal wizard.
+New users land on a full-page **six-step setup guide** at `/welcome` instead of a modal wizard.
 
 | Step | Heading | Purpose |
 |------|---------|---------|
-| 1 | Where does your money sit? | Create accounts; primary is set when there is more than one |
-| 2 | When do you get paid? | Sets `users.budget_month_start_day` (payday framing) |
-| 3 | What comes in each month? | Adds income and optional recurring salary |
-| 4 | What do you spend on? | Activates/deactivates seeded categories; optional “same every month” amounts |
-| 5 | Give every rand a job | Runs `BudgetService.autoAllocate` for the current budget month |
+| 1 | Who's in the house? | Owners name the house and invite people; members see who is in it |
+| 2 | Where does your money sit? | Create accounts; primary is set when there is more than one |
+| 3 | When do you get paid? | Sets the household's budget month start day (payday framing) |
+| 4 | What comes in each month? | Adds income and optional recurring salary |
+| 5 | What do you spend on? | Activates/deactivates seeded categories; optional “same every month” amounts |
+| 6 | Give every rand a job | Runs `BudgetService.autoAllocate` for the current budget month |
 
 State is stored on `users`:
 
 - `setup_wizard_status` — `not_started` | `in_progress` | `dismissed` | `completed`
-- `setup_wizard_step` — resumable step key (`accounts` … `budget`)
+- `setup_wizard_step` — resumable step key (`household` … `budget`)
 
 Catalogue of step keys: `src/lib/onboarding/steps.ts`.
 
 ## Flow
 
-- Six steps: **household** (name it, who's in it, what they will and won't see), accounts, payday, income, categories, budget.
+- The household step never blocks: naming the house and inviting someone are both optional. It shows the same `HouseholdMembersPanel` as Settings → Household; see [multi-household.md](./multi-household.md#people-in-a-household).
+- Anyone who is not an owner first sees **You've joined …**: the owner who set the house up, the budget month, and how many accounts are shared.
 - First sign-in with `not_started` redirects to `/welcome` from `(app)/layout.tsx`.
 - The payday step sets the **household's** budget month, not the user's, so everyone sees the same one.
 - Entering the guide sets `in_progress` once; **completed users are never downgraded**.
@@ -32,7 +34,7 @@ Catalogue of step keys: `src/lib/onboarding/steps.ts`.
 
 ## Bootstrap defaults
 
-`bootstrapHouseholdDefaults` seeds categories with `defaultAmount = null` so step 4 is where real amounts are chosen. Dev seed (`db:seed`) keeps realistic amounts separately.
+`bootstrapHouseholdDefaults` seeds categories with `defaultAmount = null` so step 5 is where real amounts are chosen. Dev seed (`db:seed`) keeps realistic amounts separately.
 
 Plumbing categories **Splits** and **Mortgage** are hidden from the categories checklist.
 

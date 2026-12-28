@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authedAction } from "@/lib/actions/_shared/authed-action";
+import { isHouseholdOwner } from "@/lib/access/household-owner";
 import { getHouseholdRepository } from "@/lib/repositories";
 import { normalizeBudgetMonthStartDay } from "@/lib/utils/date";
 import { clearBudgetMonthStartDayMemo } from "@/lib/db/request-context";
@@ -10,6 +11,9 @@ export type HouseholdActionResult = { success: true } | { success: false; error:
 
 export async function renameHousehold(name: string): Promise<HouseholdActionResult> {
   return authedAction<{ success: true }>(async () => {
+    if (!isHouseholdOwner()) {
+      return { success: false, error: "Only an owner can rename the house." };
+    }
     const trimmed = name.trim();
     if (trimmed === "") return { success: false, error: "Give the house a name." };
     if (trimmed.length > 100) return { success: false, error: "That name is too long." };

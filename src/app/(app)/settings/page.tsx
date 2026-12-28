@@ -5,8 +5,6 @@ import {
   getRecurringIncomeRepository,
   getRecurringExpenseRepository,
   getSharedListRepository,
-  getHouseholdRepository,
-  getUserRepository,
 } from "@/lib/repositories";
 import { formatBudgetMonthLabel } from "@/lib/utils/date";
 import {
@@ -24,11 +22,14 @@ import { DashboardTilesSettings } from "@/components/settings/dashboard-tiles-se
 import { HomeModeSettings } from "@/components/settings/home-mode-settings";
 import { AccountsManage } from "@/components/accounts/accounts-manage";
 import { BudgetMonthRangeSettings } from "@/components/settings/budget-month-range-settings";
+import { loadHouseholdPanelData } from "@/components/household/load-household-panel-data";
 import { HouseholdMembersPanel } from "@/components/household/household-members-panel";
 import { ExportTransactionsSettings } from "@/components/settings/export-transactions-settings";
 import { ExportHouseholdSettings } from "@/components/settings/export-household-settings";
 import { BudgetMaintenanceSettings } from "@/components/settings/budget-maintenance-settings";
 import { OnboardingLauncherCard } from "@/components/onboarding/onboarding-launcher-card";
+import { mustSetUpTwoFactor } from "@/lib/access/two-factor-policy";
+import { TwoFactorService } from "@/lib/services/two-factor.service";
 import { ProfileSettings } from "@/components/settings/profile-settings";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsListsSection } from "@/components/settings/settings-lists-section";
@@ -46,11 +47,14 @@ export default async function SettingsPage() {
     getSharedListRepository().findAll(),
   ]);
   const categoriesForRecurring = await getCategoryRepository().findAll();
-  const [household, allMembers] = await Promise.all([
-    getHouseholdRepository().getCurrent(),
-    getUserRepository().findAll(),
+  const [household, twoFactor] = await Promise.all([
+    loadHouseholdPanelData(),
+    new TwoFactorService().status(userId),
   ]);
-  const householdMembers = allMembers.map((m) => ({ id: m.id, name: m.name }));
+  const twoFactorRequired = mustSetUpTwoFactor({
+    isSuperAdmin: session.user.isSuperAdmin === true,
+    twoFactorEnabled: false,
+  });
 
   // The day the *household* runs on -- which is what the settings action
   // writes. Showing the reader's own stale column here let one member edit a
@@ -61,14 +65,18 @@ export default async function SettingsPage() {
   return (
     <div className="p-4 space-y-8">
       <div>
-        <h1 className="text-xl font-semibold">Settings</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Profile, preferences, household data, and exports — grouped so you can find things quickly.
         </p>
       </div>
 
-      <SettingsSection title="Profile" description="Your sign-in identity and password.">
-        <ProfileSettings name={session.user.name ?? "User"} email={session.user.email ?? ""} />
+      <SettingsSection title="Profile" description="Your sign-in identity, password and two-step sign-in.">
+        <ProfileSettings
+          name={session.user.name ?? "User"}
+          email={session.user.email ?? ""}
+          twoFactor={{ ...twoFactor, required: twoFactorRequired }}
+        />
         <OnboardingLauncherCard />
       </SettingsSection>
 
@@ -85,11 +93,7 @@ export default async function SettingsPage() {
         title="Household"
         description="Your house, who is in it, and the settings everyone shares."
       >
-        <HouseholdMembersPanel
-          householdName={household?.name ?? "Your house"}
-          members={householdMembers}
-          meUserId={userId}
-        />
+        <HouseholdMembersPanel {...household} meUserId={userId} />
         <BudgetMonthRangeSettings
           currentStartDay={budgetMonthStartDay}
           description="This is when the month starts for everyone in the house."

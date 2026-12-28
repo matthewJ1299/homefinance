@@ -2,12 +2,13 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { auth } from "@/lib/auth";
 import {
+  getAccountRepository,
   getCategoryRepository,
   getHouseholdRepository,
   getUserRepository,
 } from "@/lib/repositories";
 import { JoinedHouseholdIntro } from "@/components/onboarding/joined-household-intro";
-import type { HouseholdMember } from "@/lib/types/household-member";
+import { loadHouseholdPanelData } from "@/components/household/load-household-panel-data";
 import { BudgetService } from "@/lib/services/budget.service";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import {
@@ -24,20 +25,20 @@ export default async function WelcomePage() {
   const userRepo = getUserRepository();
   const budgetMonth = await getDefaultBudgetMonthForUser(userId);
 
-  const [setup, categories, budgetOverview, household, allMembers] = await Promise.all([
+  const [setup, categories, budgetOverview, budgetMonthStartDay, household, accounts] = await Promise.all([
     userRepo.getSetupWizardState(userId),
     getCategoryRepository().findAllIncludingInactive(),
     new BudgetService().getOverview(budgetMonth, userId),
-    getHouseholdRepository().getCurrent(),
-    userRepo.findAll(),
+    getHouseholdRepository().getBudgetMonthStartDay(),
+    loadHouseholdPanelData(),
+    getAccountRepository().findAllVisibleToUser(userId),
   ]);
-  const budgetMonthStartDay = household?.budgetMonthStartDay ?? 1;
-  const members: HouseholdMember[] = allMembers.map((u) => ({ id: u.id, name: u.name }));
 
   // Someone joining an existing house arrives to a budget month, shared
   // accounts and possibly a mortgage that are already decided. Their first run
   // is not the person's who set it up.
-  const isJoiner = members.length > 1 && members[0]?.id !== userId;
+  const isJoiner = !household.isOwner && household.members.length > 1;
+  const setUpBy = household.members.find((m) => m.role === "owner");
 
   const today = format(new Date(), "yyyy-MM-dd");
   const budgetPeriod = await getBudgetPeriodForUserMonth(budgetMonth, userId);
@@ -47,10 +48,10 @@ export default async function WelcomePage() {
     <div className="mx-auto max-w-2xl p-4 pb-16">
       {isJoiner && setup.status !== "completed" ? (
         <JoinedHouseholdIntro
-          householdName={household?.name ?? "the house"}
-          setUpByName={members[0]?.name ?? "Someone"}
+          householdName={household.householdName}
+          setUpByName={setUpBy?.name ?? "Someone else"}
           budgetMonthStartDay={budgetMonthStartDay}
-          sharedAccountCount={0}
+          sharedAccountCount={accounts.filter((a) => a.isShared).length}
         />
       ) : null}
       <OnboardingFlow
@@ -61,8 +62,7 @@ export default async function WelcomePage() {
         categories={categories}
         budgetMonth={budgetMonth}
         budgetOverview={budgetOverview}
-        householdName={household?.name ?? ""}
-        members={members}
+        household={household}
         meUserId={userId}
       />
       {setup.status === "completed" ? (

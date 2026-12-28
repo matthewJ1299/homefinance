@@ -64,15 +64,15 @@ export function DesktopSidebar({
   return (
     <aside
       className={cn(
-        "hidden md:flex md:flex-col sticky top-14 self-start h-[calc(100dvh-3.5rem)] shrink-0 overflow-y-auto border-r bg-background/95 backdrop-blur transition-[width] duration-200",
-        collapsed ? "w-16" : "w-56"
+        "sticky top-14 mb-4 ml-4 hidden h-[calc(100dvh-4.5rem)] shrink-0 self-start overflow-hidden rounded-3xl bg-nav text-nav-foreground transition-[width] duration-200 md:flex md:flex-col",
+        collapsed ? "w-[4.25rem]" : "w-56"
       )}
     >
-      <div className={cn("flex p-2", collapsed ? "justify-center" : "justify-end")}>
+      <div className={cn("flex p-2", collapsed ? "justify-center" : "relative z-10 -mb-11 self-end")}>
         <button
           type="button"
           onClick={toggle}
-          className="p-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer"
+          className="cursor-pointer rounded-lg p-2 text-nav-foreground hover:bg-white/10 hover:text-white"
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           aria-expanded={!collapsed}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -85,12 +85,12 @@ export function DesktopSidebar({
         </button>
       </div>
 
-      <nav aria-label="Primary" className="flex flex-col gap-1 p-2 flex-1">
+      <nav aria-label="Primary" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-2 pt-3">
         {groups.map((group) => (
-          <div key={group.name} className="pb-2">
+          <div key={group.name} className="pb-1">
             {/* Headings would be noise at 64px wide, where only icons show. */}
             {!collapsed ? (
-              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="px-3 pb-1 pt-1.5 text-xs font-semibold text-nav-foreground/80">
                 {group.name}
               </p>
             ) : null}
@@ -101,12 +101,13 @@ export function DesktopSidebar({
                   key={href}
                   href={href}
                   title={label}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer",
+                    "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
                     collapsed && "justify-center px-2",
                     isActive
-                      ? "text-primary bg-primary/10"
-                      : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                      ? "bg-sun text-sun-foreground"
+                      : "text-nav-foreground hover:bg-white/10 hover:text-white"
                   )}
                 >
                   <Icon className="h-5 w-5 shrink-0" />
@@ -118,14 +119,17 @@ export function DesktopSidebar({
         ))}
       </nav>
 
-      <div className="mt-auto p-2 border-t">
-        <FeedbackMenuItem collapsed={collapsed} />
+      <div className="shrink-0 border-t border-white/10 p-2">
+        <FeedbackMenuItem
+          collapsed={collapsed}
+          className="text-nav-foreground hover:bg-white/10 hover:text-white"
+        />
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: "/login" })}
           title="Sign out"
           className={cn(
-            "flex items-center gap-3 w-full rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer",
+            "flex items-center gap-3 w-full cursor-pointer rounded-xl px-3 py-2.5 text-sm font-medium text-nav-foreground hover:bg-white/10 hover:text-white",
             collapsed && "justify-center px-2"
           )}
         >

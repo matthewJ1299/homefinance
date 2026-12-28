@@ -57,7 +57,7 @@ async function runDailySummary(): Promise<void> {
 async function runDailySummaryInner(): Promise<void> {
   try {
     const today = nowInAppTz().date;
-    const householdIds = await getHouseholdRepository().listAllHouseholdIds();
+    const householdIds = await getHouseholdRepository().listActiveHouseholdIds();
     for (const householdId of householdIds) {
       try {
         await runWithHouseholdFeatures(householdId, () => sendDailySummaryForHousehold(today));
@@ -117,7 +117,7 @@ async function runPerEventRemindersInner(): Promise<void> {
     // and read everywhere else; the fire decision below is on absolute instants.
     const todayStr = nowInAppTz(now).date;
     const endStr = format(addDays(parseISO(todayStr), REMINDER_LOOKAHEAD_DAYS), "yyyy-MM-dd");
-    const householdIds = await getHouseholdRepository().listAllHouseholdIds();
+    const householdIds = await getHouseholdRepository().listActiveHouseholdIds();
     for (const householdId of householdIds) {
       try {
         await runWithHouseholdFeatures(householdId, () =>
