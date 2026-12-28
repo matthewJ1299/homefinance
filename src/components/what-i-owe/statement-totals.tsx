@@ -117,7 +117,7 @@ export function StatementTotals({
         </div>
       </details>
       {showMortgage ? (
-        <div className="flex items-center justify-between gap-2 border-t px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm">
           <span className="font-medium">{mortgageLabel}</span>
           <span className="tabular-nums font-medium">{formatRand(mortgageAmount)}</span>
         </div>

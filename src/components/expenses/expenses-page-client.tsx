@@ -218,10 +218,10 @@ export function ExpensesPageClient({
             </span>
           </span>
           {categories.length > 0 && (
-            <span className="flex items-center gap-2">
+            <span className="flex max-w-full flex-wrap items-center gap-2">
               <span className="text-muted-foreground">Category:</span>
               <select
-                className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+                className="min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
                 value={categoryId ?? ""}
                 onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}
               >
@@ -235,10 +235,10 @@ export function ExpensesPageClient({
             </span>
           )}
           {accounts.length > 0 && (
-            <span className="flex items-center gap-2">
+            <span className="flex max-w-full flex-wrap items-center gap-2">
               <span className="text-muted-foreground">Account:</span>
               <select
-                className="rounded-md border border-input bg-background px-2 py-1 text-xs"
+                className="min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
                 value={accountId ?? ""}
                 onChange={(e) => setAccountId(e.target.value ? Number(e.target.value) : null)}
               >

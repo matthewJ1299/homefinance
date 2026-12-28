@@ -40,6 +40,12 @@ export function AppShell({
     <AddSheetProvider data={addSheetData}>
     <FeedbackProvider>
     <div className="min-h-screen flex flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
       {/*
         Each piece of shell chrome is contained on its own. These render from the
         layout, above the page segment, so an uncaught throw here would otherwise
@@ -66,7 +72,7 @@ export function AppShell({
             homeMode={homeMode}
           />
         </ErrorBoundary>
-        <main className="flex-1 min-w-0 pb-28 md:pb-10">
+        <main id="main" tabIndex={-1} className="outline-none flex-1 min-w-0 pb-28 md:pb-10">
           <div className="mx-auto w-full max-w-6xl px-1 sm:px-4 md:px-6">
             {children}
           </div>

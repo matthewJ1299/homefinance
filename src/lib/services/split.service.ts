@@ -278,12 +278,19 @@ export class SplitService {
   }
 
   async getSplitHistory(userId: number, groupId?: number): Promise<SplitHistoryItem[]> {
-    const expenses = await this.expenseRepo.findSplitExpenses(groupId);
+    const allExpenses = await this.expenseRepo.findSplitExpenses(groupId);
     const settlements = await this.settlementRepo.findAllForUser(userId, groupId);
 
     // One query for the whole page rather than one three-table join per row.
     const allocationsByExpense = await this.allocationRepo.findByExpenseIds(
-      expenses.map((e) => e.id)
+      allExpenses.map((e) => e.id)
+    );
+    // Only what this person paid for or has a share of. In a house of three,
+    // what the other two share is between them.
+    const expenses = allExpenses.filter(
+      (e) =>
+        e.userId === userId ||
+        (allocationsByExpense.get(e.id) ?? []).some((a) => a.userId === userId)
     );
 
     const result: SplitHistoryItem[] = [];

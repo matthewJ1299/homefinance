@@ -51,9 +51,9 @@ export function CategoryRemaining({
           // the thing you are pleased about.
           const isSaving = c.groupName === "Saving up" || (c.carriedIn > 0 && c.spent === 0);
           return (
-            <li key={c.categoryId} className="flex min-h-[3.625rem] items-center gap-3.5 py-2">
+            <li key={c.categoryId} className="flex min-h-[3.625rem] flex-wrap items-center gap-x-3.5 gap-y-1 py-2">
               <Ring pct={cap > 0 ? (c.spent / cap) * 100 : 0} over={isOver} />
-              <span className="min-w-0 flex-1">
+              <span className="min-w-[6rem] flex-1">
                 <span className="block truncate">{c.categoryName}</span>
                 {c.carriedIn > 0 ? (
                   <span className="block text-xs text-muted-foreground">
@@ -61,7 +61,7 @@ export function CategoryRemaining({
                   </span>
                 ) : null}
               </span>
-              <span className={cn("shrink-0 font-semibold tabular-nums", isOver && "text-destructive")}>
+              <span className={cn("ml-auto font-semibold tabular-nums", isOver && "text-destructive")}>
                 {isOver
                   ? `${formatRand(Math.abs(c.available))} over`
                   : `${formatRand(c.available)} ${isSaving ? "saved" : "left"}`}

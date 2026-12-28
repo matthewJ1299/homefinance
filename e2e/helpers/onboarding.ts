@@ -34,7 +34,6 @@ export async function completeOnboarding(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "When do you get paid?" })).toBeVisible();
   // Household-level now, so both people always see the same month.
   await expect(page.getByText(/budget month for the whole house/i)).toBeVisible();
-  await page.getByRole("button", { name: "Save payday" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 
   // Step 5 — income

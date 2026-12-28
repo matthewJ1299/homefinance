@@ -75,7 +75,7 @@ export function UnassignedHeadline({
     >
       <p
         className={cn(
-          "text-[13px] font-semibold",
+          "text-[0.8125rem] font-semibold",
           isOver ? "text-destructive" : "text-warning"
         )}
       >

@@ -21,6 +21,7 @@ import {
   type OnboardingStep,
 } from "@/lib/onboarding/steps";
 import {
+  updateBudgetMonthStartDayAction,
   updateHomeModeAction,
   updateSetupWizardStatusAction,
   updateSetupWizardStepAction,
@@ -67,7 +68,6 @@ export function OnboardingFlow(props: {
   const [step, setStep] = useState<OnboardingStep>(initialStep);
   const [accountsReady, setAccountsReady] = useState(isPast("accounts"));
   const [paydayDay, setPaydayDay] = useState(budgetMonthStartDay);
-  const [paydaySaved, setPaydaySaved] = useState(isPast("payday"));
   const [incomeAdded, setIncomeAdded] = useState(isPast("income"));
   const [categoriesReady, setCategoriesReady] = useState(isPast("categories"));
   const [isPending, startTransition] = useTransition();
@@ -110,12 +110,13 @@ export function OnboardingFlow(props: {
       case "household":
       case "style":
         return true;
+      // Only here for the calendar and lists? Then there may be no account to add.
       case "accounts":
-        return accountsReady;
+        return accountsReady || mode === "tracker";
+      // Not everyone in a house has an income, and they may still want a budget.
       case "payday":
-        return paydaySaved;
       case "income":
-        return incomeAdded;
+        return true;
       case "categories":
         return categoriesReady;
       case "budget":
@@ -125,7 +126,7 @@ export function OnboardingFlow(props: {
         return Boolean(_exhaustive);
       }
     }
-  }, [step, accountsReady, paydaySaved, incomeAdded, categoriesReady]);
+  }, [step, mode, accountsReady, categoriesReady]);
 
   const skipSetup = () => {
     startTransition(async () => {
@@ -157,6 +158,14 @@ export function OnboardingFlow(props: {
     if (step === "categories" && categoriesPersistRef.current) {
       const ok = await categoriesPersistRef.current();
       if (!ok) return;
+    }
+
+    if (step === "payday") {
+      const saved = await updateBudgetMonthStartDayAction(paydayDay);
+      if (!saved.success) {
+        toast.error(saved.error);
+        return;
+      }
     }
 
     const next = steps[stepIndex + 1];
@@ -218,11 +227,8 @@ export function OnboardingFlow(props: {
         ) : null}
         {step === "payday" ? (
           <OnboardingPaydayStep
-            budgetMonthStartDay={paydayDay}
-            onSaved={(day) => {
-              setPaydayDay(day);
-              setPaydaySaved(true);
-            }}
+            day={paydayDay}
+            onChange={setPaydayDay}
           />
         ) : null}
         {step === "income" ? (
@@ -264,7 +270,7 @@ export function OnboardingFlow(props: {
             </Button>
           ) : (
             <Button type="button" onClick={() => void goNext()} disabled={isPending || !canGoNext}>
-              Continue
+              {step === "income" && !incomeAdded ? "Continue without income" : "Continue"}
             </Button>
           )}
         </div>

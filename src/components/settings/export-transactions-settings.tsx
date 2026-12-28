@@ -28,9 +28,8 @@ export function ExportTransactionsSettings() {
       <div>
         <h2 className="text-sm font-medium">Export transactions</h2>
         <p className="text-xs text-muted-foreground mt-1">
-          Download all of your income and expense rows as a CSV file (UTF-8, Excel-friendly). Amounts use the same
-          minor units as the app (e.g. cents); the amount_major column is the decimal display value. Only the
-          signed-in user&apos;s entries are included.
+          All your own spending and income as a CSV file, which opens in Excel or Google Sheets. The
+          amount_major column is in rand; the other amount column is in cents.
         </p>
       </div>
       <Button type="button" onClick={handleExport} disabled={pending}>

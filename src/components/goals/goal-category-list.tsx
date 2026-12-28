@@ -50,7 +50,7 @@ export function GoalCategoryList({
           >
             <div className="flex items-baseline justify-between gap-2.5">
               <div className="min-w-0">
-                <span className="text-[15px] font-medium">{r.categoryName}</span>
+                <span className="text-[0.9375rem] font-medium">{r.categoryName}</span>
                 <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
                   {formatRand(r.available)} of {formatRand(r.targetMinor)}
                   {r.monthsLeft != null
@@ -67,7 +67,7 @@ export function GoalCategoryList({
                 >
                   {r.monthlyNeeded === 0 ? "Done" : `${formatRand(r.monthlyNeeded)}/mo`}
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-[0.6875rem] text-muted-foreground">
                   {r.monthlyNeeded === 0
                     ? "target reached"
                     : r.onTrack

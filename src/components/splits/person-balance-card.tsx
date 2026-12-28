@@ -30,10 +30,10 @@ export function PersonBalanceCard({
     <div className="flex items-center gap-3 rounded-xl border bg-card p-3.5">
       <AvatarCircle userId={b.userId} name={b.userName} size={38} />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold">{b.userName}</p>
+        <p className="text-[0.9375rem] font-semibold">{b.userName}</p>
         <p
           className={cn(
-            "text-[13px] font-medium",
+            "text-[0.8125rem] font-medium",
             b.net > 0 ? "text-success" : b.net < 0 ? "text-destructive" : "text-muted-foreground"
           )}
         >
@@ -55,7 +55,7 @@ export function PersonBalanceCard({
         // Only the person who owes can pay it back.
         variant={b.net < 0 ? "default" : "outline"}
         onClick={() => (b.net < 0 ? onSettle(b) : onHistory(b))}
-        className="h-11 shrink-0 rounded-full px-3.5 text-[13px]"
+        className="h-11 shrink-0 rounded-full px-3.5 text-[0.8125rem]"
       >
         {b.net < 0 ? "Settle" : "History"}
       </Button>

@@ -65,7 +65,7 @@ export function ReconConnectionBar({
     return (
       <Card className="flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[15px] font-medium">Connect your mailbox</p>
+          <p className="text-[0.9375rem] font-medium">Connect your mailbox</p>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Your bank&rsquo;s notification emails become transactions you can file.
           </p>
@@ -83,7 +83,7 @@ export function ReconConnectionBar({
   return (
     <Card className="flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="text-[15px] font-medium">
+        <p className="text-[0.9375rem] font-medium">
           Connected{msAccountEmail ? ` as ${msAccountEmail}` : ""}
         </p>
         <p className="mt-0.5 text-sm text-muted-foreground">

@@ -104,6 +104,7 @@ export function AddSheet({
   accounts,
   defaultAccountId,
   defaultDate,
+  showBudget,
   prefill = {},
 }: {
   open: boolean;
@@ -114,6 +115,8 @@ export function AddSheet({
   accounts: { id: number; name: string; ownerUserId: number }[];
   defaultAccountId?: number;
   defaultDate: string;
+  /** Off for someone who only tracks: they have no budget to compare with. */
+  showBudget: boolean;
   prefill?: AddSheetPrefill;
 }) {
   const [tab, setTab] = useState<"spend" | "income">("spend");
@@ -210,14 +213,14 @@ export function AddSheet({
       return {
         tone: "neutral" as const,
         title: "Pick a category",
-        body: "Each pill shows what's left in it.",
+        body: showBudget ? "Each pill shows what's left in it." : "Where did this go?",
       };
     }
     if (amountMinor <= 0) {
       return {
         tone: "neutral" as const,
         title: "Type an amount",
-        body: `${category.name} has ${formatRand(Math.abs(category.available))} ${
+        body: !showBudget ? `It goes under ${category.name}.` : `${category.name} has ${formatRand(Math.abs(category.available))} ${
           category.available < 0 ? "over already" : "left"
         }.`,
       };
@@ -230,6 +233,13 @@ export function AddSheet({
     const tail = others.length
       ? ` ${othersLabel(others, members)} ${others.length > 1 ? "owe" : "owes"} you ${formatRand(owed)}.`
       : "";
+    if (!showBudget) {
+      return {
+        tone: "neutral" as const,
+        title: `${whose} goes under ${category.name}`,
+        body: tail.trim() || "Counted in what you've spent this month.",
+      };
+    }
     return after < 0
       ? {
           tone: "bad" as const,
@@ -241,7 +251,7 @@ export function AddSheet({
           title: `${whose} comes off ${category.name}`,
           body: `${category.name} will have ${formatRand(after)} left.${tail}`,
         };
-  }, [category, amountMinor, myShare, participants, pickedIds.length, me.id, members]);
+  }, [category, amountMinor, myShare, participants, pickedIds.length, me.id, members, showBudget]);
 
   const canSave =
     amountMinor > 0 &&
@@ -381,7 +391,9 @@ export function AddSheet({
       const left = res.budgetRemaining ?? 0;
       toast.success(
         `Saved ${formatRand(res.myShare ?? amountMinor)} to ${res.categoryName}. ` +
-          (res.isOverspent
+          (!showBudget
+            ? ""
+            : res.isOverspent
             ? `It's now ${formatRand(Math.abs(left))} over.`
             : `${formatRand(left)} left.`),
         {
@@ -446,7 +458,7 @@ export function AddSheet({
             <div className="flex flex-wrap gap-2 pb-3">
               {orderedCategories.map((c) => {
                 const isSelected = c.id === categoryId;
-                const isOver = c.available < 0;
+                const isOver = showBudget && c.available < 0;
                 return (
                   <button
                     key={c.id}
@@ -463,9 +475,11 @@ export function AddSheet({
                     )}
                   >
                     <span>{c.name}</span>
-                    <span className="text-[11px] tabular-nums opacity-75">
-                      {isOver ? `${short(c.available)} over` : `${short(c.available)} left`}
-                    </span>
+                    {showBudget ? (
+                      <span className="text-[0.6875rem] tabular-nums opacity-75">
+                        {isOver ? `${short(c.available)} over` : `${short(c.available)} left`}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -496,7 +510,7 @@ export function AddSheet({
                             control depends on. */}
                         <span
                           className={cn(
-                            "flex h-11 w-11 items-center justify-center rounded-full border-2 text-[15px] font-semibold transition-colors",
+                            "flex h-11 w-11 items-center justify-center rounded-full border-2 text-[0.9375rem] font-semibold transition-colors",
                             isPicked
                               ? "border-primary bg-primary/10 text-primary"
                               : "border-border bg-muted text-muted-foreground"
@@ -506,7 +520,7 @@ export function AddSheet({
                         </span>
                         <span
                           className={cn(
-                            "text-[11px]",
+                            "text-[0.6875rem]",
                             isPicked ? "font-semibold text-foreground" : "text-muted-foreground"
                           )}
                         >
@@ -615,7 +629,7 @@ export function AddSheet({
                           {formatRand(p.shareMinor)}
                         </span>
                       )}
-                      <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+                      <span className="w-9 shrink-0 text-right text-[0.6875rem] tabular-nums text-muted-foreground">
                         {Math.round(pct)}%
                       </span>
                     </div>

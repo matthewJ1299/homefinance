@@ -7,6 +7,7 @@ import { AccountService } from "@/lib/services/account.service";
 import { getUserRepository } from "@/lib/repositories";
 import { getDefaultBudgetMonthForUser, getBudgetPeriodForUserMonth } from "@/lib/utils/budget-month-for-user";
 import { pickQuickAddDateForBudgetPeriod } from "@/lib/utils/date";
+import { isTrackerMode } from "@/lib/features/access";
 import type { HouseholdMember } from "@/lib/types/household-member";
 import type { AddSheetCategory } from "./add-sheet";
 
@@ -17,6 +18,7 @@ export interface AddSheetData {
   accounts: { id: number; name: string; ownerUserId: number }[];
   defaultAccountId?: number;
   defaultDate: string;
+  showBudget: boolean;
 }
 
 /**
@@ -58,6 +60,7 @@ export async function loadAddSheetData(userId: number, userName: string): Promis
     defaultAccountId: accountsResult.primaryAccountId ?? undefined,
     // A spend typed on the 2nd belongs to the budget month that is open, not
     // whichever calendar month today happens to fall in.
+    showBudget: !isTrackerMode(),
     defaultDate: pickQuickAddDateForBudgetPeriod(today, period),
   };
 }

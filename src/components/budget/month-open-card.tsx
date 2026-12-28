@@ -129,7 +129,7 @@ export function MonthOpenCard({
 
       {overspent.length > 0 ? (
         <Card className="rounded-2xl border-destructive/40 bg-destructive/[0.06] p-4">
-          <p className="text-[13px] font-semibold text-destructive">
+          <p className="text-[0.8125rem] font-semibold text-destructive">
             Went over · {formatRand(overspentTotal)}
           </p>
           <ul className="mt-2">
@@ -183,7 +183,7 @@ export function MonthOpenCard({
 
       {carrying.length > 0 ? (
         <Card className="rounded-2xl border-success/35 bg-success-surface p-4">
-          <p className="text-[13px] font-semibold text-success">
+          <p className="text-[0.8125rem] font-semibold text-success">
             Carrying over · {formatRand(carryingTotal)}
           </p>
           <ul className="mt-2">
@@ -201,7 +201,7 @@ export function MonthOpenCard({
       ) : null}
 
       <Card className="rounded-2xl p-4">
-        <p className="text-[13px] font-semibold text-muted-foreground">
+        <p className="text-[0.8125rem] font-semibold text-muted-foreground">
           {monthLabel} starts with
         </p>
         <p className={cn("mt-2 text-2xl font-semibold tabular-nums")}>

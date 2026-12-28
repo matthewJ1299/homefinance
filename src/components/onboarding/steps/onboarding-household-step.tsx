@@ -23,7 +23,7 @@ export function OnboardingHouseholdStep({
           financial life into an app their partner installed needs the boundary
           stated before they agree, not buried in Settings afterwards. */}
       <Card className="rounded-2xl border-primary/35 bg-primary/[0.06] p-3.5">
-        <p className="text-sm font-semibold">What they&rsquo;ll see</p>
+        <p className="text-sm font-semibold">{household.isOwner ? "What they\u2019ll see" : "What everyone here can see"}</p>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           The calendar, lists, shared costs, the mortgage, shared account balances and household
           totals.

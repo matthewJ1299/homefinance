@@ -38,7 +38,7 @@ export default async function ListsPage({
       <div className="space-y-4 px-3 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[2rem] font-semibold leading-9 tracking-tight">Lists</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <ScopeTabs scope={scope} />
             <NewListButton scope={scope} />
           </div>
@@ -70,7 +70,7 @@ export default async function ListsPage({
     <div className="space-y-4 px-3 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[2rem] font-semibold leading-9 tracking-tight">Lists</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ScopeTabs scope={scope} />
           <NewListButton scope={scope} />
         </div>

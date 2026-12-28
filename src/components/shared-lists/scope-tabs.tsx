@@ -9,7 +9,7 @@ const TABS: { scope: ListVisibility; label: string }[] = [
 
 export function ScopeTabs({ scope }: { scope: ListVisibility }) {
   return (
-    <nav aria-label="Which lists" className="flex gap-1 rounded-[1.125rem] bg-card p-1">
+    <nav aria-label="Which lists" className="flex flex-wrap gap-1 rounded-[1.125rem] bg-card p-1">
       {TABS.map((tab) => (
         <Link
           key={tab.scope}

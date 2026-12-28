@@ -218,7 +218,7 @@ export function AccountsManage({
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 {/* A shared account has one real bank balance and two people.
                     Two people accepting two gaps would write two adjustment
                     rows for one truth, so the check stays with the owner. */}

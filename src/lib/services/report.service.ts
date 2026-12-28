@@ -131,10 +131,11 @@ export class ReportService {
     const placeholders = [...months].map(() => "?").join(",");
 
     const [assigned, spent] = await Promise.all([
-      all<{ category_id: number; month: string; amount: number }>(
-        `SELECT category_id, month, allocated_amount AS amount
-         FROM budgets
-         WHERE household_id = ? AND user_id = ? AND month IN (${placeholders})`,
+      all<{ category_id: number; name: string; month: string; amount: number }>(
+        `SELECT b.category_id, c.name, b.month, b.allocated_amount AS amount
+         FROM budgets b
+         INNER JOIN categories c ON c.id = b.category_id AND c.household_id = b.household_id
+         WHERE b.household_id = ? AND b.user_id = ? AND b.month IN (${placeholders})`,
         [hid, userId, ...months]
       ),
       all<{ category_id: number; name: string; date: string; amount: number }>(
@@ -158,7 +159,10 @@ export class ReportService {
       }
       return c;
     };
-    for (const a of assigned) cell(a.category_id, a.month).assigned += Number(a.amount);
+    for (const a of assigned) {
+      names.set(a.category_id, a.name);
+      cell(a.category_id, a.month).assigned += Number(a.amount);
+    }
     for (const s of spent) {
       names.set(s.category_id, s.name);
       cell(s.category_id, budgetMonthKeyFromIsoDate(s.date, startDay)).spent += Number(s.amount);
@@ -171,7 +175,7 @@ export class ReportService {
       if (!row) {
         row = {
           categoryId,
-          name: names.get(categoryId) ?? String(categoryId),
+          name: names.get(categoryId) ?? "Unknown",
           assignedMinor: 0,
           spentMinor: 0,
           deltaMinor: 0,

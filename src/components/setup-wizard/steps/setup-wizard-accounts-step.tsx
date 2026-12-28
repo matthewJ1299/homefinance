@@ -130,7 +130,7 @@ export function SetupWizardAccountsStep(props: {
       <div className="space-y-1">
         <p className="font-medium">Accounts</p>
         <p className="text-muted-foreground">
-          Create at least one account. If you have more than one, pick a primary account (used as the default for
+          If you have more than one, pick a primary account (used as the default for
           adding income and expenses).
         </p>
       </div>
@@ -154,7 +154,7 @@ export function SetupWizardAccountsStep(props: {
                     </span>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {showPrimaryControl && !isPrimary && (
                     <Button
                       type="button"

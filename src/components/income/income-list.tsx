@@ -70,7 +70,7 @@ export function IncomeList({
         {entries.map((entry) => {
           const isRepayment = entry.isRepayment === true;
           return (
-            <li key={entry.id} className="py-3 flex items-center justify-between gap-4">
+            <li key={entry.id} className="py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <div className="min-w-0 flex-1">
                 <span className="font-medium capitalize">
                   {isRepayment ? "Repayment" : entry.type.replace("_", " ")}

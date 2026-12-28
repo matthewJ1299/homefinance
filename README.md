@@ -431,6 +431,8 @@ erDiagram
     text type
     text description
     int day_of_month
+    bigint account_id FK
+    text next_date
     timestamptz created_at
   }
 
@@ -441,6 +443,8 @@ erDiagram
     int amount
     text note
     int day_of_month
+    bigint account_id FK
+    text next_date
     timestamptz created_at
   }
 
@@ -532,6 +536,7 @@ erDiagram
     int interest_portion
     boolean is_extra_payment
     text note
+    int expense_id FK
     timestamptz created_at
   }
 

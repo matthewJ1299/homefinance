@@ -59,7 +59,10 @@ function LoginForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>HomeFinance</CardTitle>
+        <CardTitle className="text-2xl">HomeFinance</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          One place for your house&apos;s money, calendar and lists.
+        </p>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -103,6 +106,9 @@ function LoginForm() {
                   required
                   autoComplete="current-password"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Forgotten it? Ask the person who runs HomeFinance to reset it.
+                </p>
               </div>
             </>
           )}

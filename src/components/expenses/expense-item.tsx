@@ -87,11 +87,11 @@ export function ExpenseItem({
     <>
       <div
         className={cn(
-          "flex items-center justify-between gap-3 py-2 border-b border-border/50 last:border-0",
+          "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 border-b border-border/50 last:border-0",
           className
         )}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-3 min-w-[8rem] flex-1">
           <AvatarCircle userId={expense.userId} name={name} />
           <div className="min-w-0 flex-1">
             {showOwner && (
@@ -101,7 +101,7 @@ export function ExpenseItem({
               <span className="font-medium text-sm block truncate">{expense.categoryName}</span>
               {isSplit && (
                 <span
-                  className="shrink-0 text-[10px] font-medium uppercase tracking-wide px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+                  className="shrink-0 text-[0.625rem] font-medium uppercase tracking-wide px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
                   title="Split expense"
                 >
                   Split
@@ -113,7 +113,7 @@ export function ExpenseItem({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="ml-auto flex items-center gap-2">
           <span className="font-medium">{formatRand(expense.amount)}</span>
           <Button
             variant="ghost"

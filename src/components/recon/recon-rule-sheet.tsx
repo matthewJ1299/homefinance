@@ -209,7 +209,7 @@ export function ReconRuleSheet({
                   >
                     <span
                       className={cn(
-                        "flex h-11 w-11 items-center justify-center rounded-full border-2 text-[15px] font-semibold transition-colors",
+                        "flex h-11 w-11 items-center justify-center rounded-full border-2 text-[0.9375rem] font-semibold transition-colors",
                         isPicked
                           ? "border-primary bg-primary/10 text-primary"
                           : "border-border bg-muted text-muted-foreground"
@@ -219,7 +219,7 @@ export function ReconRuleSheet({
                     </span>
                     <span
                       className={cn(
-                        "text-[11px]",
+                        "text-[0.6875rem]",
                         isPicked ? "font-semibold text-foreground" : "text-muted-foreground"
                       )}
                     >

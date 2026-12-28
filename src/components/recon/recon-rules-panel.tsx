@@ -184,7 +184,7 @@ export function ReconRulesPanel({
 
       {totalThisMonth > 0 && unmatchedCount === 0 ? (
         <Card className="rounded-2xl border-success/35 bg-success-surface p-4">
-          <p className="text-[13px] font-semibold text-success">Caught up</p>
+          <p className="text-[0.8125rem] font-semibold text-success">Caught up</p>
           <p className="mt-1 text-sm text-muted-foreground">
             {totalThisMonth} transaction{totalThisMonth === 1 ? "" : "s"} came in this month, and
             your rules placed{" "}

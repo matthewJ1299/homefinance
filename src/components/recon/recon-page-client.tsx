@@ -941,7 +941,7 @@ export function ReconPageClient() {
                               {handled ? (
                                 <span className="inline-flex flex-wrap items-center gap-1.5">
                                   <span className="text-muted-foreground line-through">{outcomeLabel}</span>
-                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                                  <span className="rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
                                     Handled
                                   </span>
                                 </span>
@@ -1099,7 +1099,7 @@ export function ReconPageClient() {
                         </button>
                       </td>
                       <td className="py-3 pr-3 min-w-[7.5rem]">
-                        <p className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <p className="mb-1 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
                           {flowLabel(flowFromStoredAmount(item.amount))}
                         </p>
                         <label htmlFor={`recon-amt-${item.id}`} className="sr-only">

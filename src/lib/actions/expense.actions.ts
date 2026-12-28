@@ -114,10 +114,12 @@ export async function addExpenseWithParticipants(formData: {
     const { id } = await service.create(userId, parsed.data);
 
     const myShare = parsed.data.participants.find((p) => p.userId === userId)!.shareMinor;
-    const overview = await new BudgetService().getOverview(
-      await budgetMonthKeyForUser(userId, parsed.data.date), userId
-    );
-    const row = overview.categories.find((c) => c.categoryId === parsed.data.categoryId);
+    // The spend is saved by now. Failing to describe it must not look like it
+    // was lost, or it gets entered again.
+    const row = await new BudgetService()
+      .getOverview(await budgetMonthKeyForUser(userId, parsed.data.date), userId)
+      .then((o) => o.categories.find((c) => c.categoryId === parsed.data.categoryId))
+      .catch(() => undefined);
 
     for (const path of ["/dashboard", "/expenses", "/budget", "/splits", "/what-i-owe", "/mortgage"]) {
       revalidatePath(path);
@@ -131,16 +133,16 @@ export async function addExpenseWithParticipants(formData: {
       amountMinor: parsed.data.amount,
       note: parsed.data.note,
       participants: parsed.data.participants,
-  });
+    });
 
-  return {
-    success: true,
-    id,
-    myShare,
-    budgetRemaining: row?.available,
-    categoryName: row?.categoryName,
-    isOverspent: (row?.available ?? 0) < 0,
-  };
+    return {
+      success: true,
+      id,
+      myShare,
+      budgetRemaining: row?.available,
+      categoryName: row?.categoryName,
+      isOverspent: (row?.available ?? 0) < 0,
+    };
   }, { onError: "That spend didn't save, so nothing was recorded. Try again." });
 }
 

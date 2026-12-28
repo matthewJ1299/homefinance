@@ -51,7 +51,7 @@ export function HomeModeSettings({ currentMode }: { currentMode: HomeMode }) {
       <div
         role="group"
         aria-label="Budgeting mode"
-        className="inline-flex gap-2"
+        className="flex flex-wrap gap-2"
       >
         <Button
           type="button"

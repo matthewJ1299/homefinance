@@ -2,6 +2,41 @@
 
 ## [Unreleased]
 
+### Fixed — the rest of the review findings
+
+Money:
+
+- **Regular bills and income** are recorded on their day, for everyone. They used to appear only when a budget month was opened, all at once and never against an account. A template can now name an account. See `docs/recurring.md`.
+- **Bond payments** count on the Mortgage page again, one per person for their share, and follow the spend when it is edited or deleted. The Add sheet had stopped recording them. Earlier ones that were missed can be added from the Mortgage page.
+- **Accounts have a starting balance**, when you add them or from Check balance. It never counts as a spend. Checking a new account used to put its whole balance in your budget.
+- **A spend's account** can be changed after saving, and changing the amount of your own spend now changes your budget too.
+- **Goals** measure what a month needs from where the month started, so they no longer say "on track" near the end when they are not. A goal with no date is never late.
+- **A category with the same amount every month** can be set to zero for one month.
+- **Bank emails** are accepted once, however fast you tap.
+
+Setting up:
+
+- People joining a house are no longer asked for the payday or categories, which belong to everyone. Finishing setup used to change both for the whole house.
+- Everyone is asked whether they want to budget. Those who don't skip income and the budget.
+- The first budget is not spread into Splits, Mortgage or Unaccounted.
+
+Everything else:
+
+- "At event time" reminders are sent. Monthly events no longer show before they start. Events can have an expected cost.
+- Super-admins see waiting approvals on Home and in the menu, and can give a reason when they reject or suspend.
+- Passwords can be shown while typing. "Today" is South African time everywhere. Dialogs sit in the middle of a phone screen. Rows wrap at large text sizes. Database errors are no longer shown to people.
+
+From the persona review:
+
+- Home said "You've assigned more than you have" when the truth was overspending, and the Mortgage page said the smaller payer pays more. Both now say what happened.
+- Reports named a category by its number when nothing had been spent in it.
+- Shared costs lists only spends you paid for or have a share in. In a house of three, what the other two share stays between them.
+- With budgeting off, the Add sheet no longer shows what is left in a budget.
+- Setup: Continue saves the payday, income and (without a budget) accounts are optional, the menu bar no longer covers the buttons, and pay already in a stated balance is not added again.
+- A "Skip to content" link for keyboards, text that follows the browser's text size, and in and out in different colours on the Reports chart.
+
+Migrations `0058` to `0060` add columns and work out each template's next date. Nothing is deleted.
+
 ### Fixed — repayments put both budgets out
 
 Paying someone back wrote new income for them **and** a negative spend in one of their categories, though their budget had only ever taken their own share. R 500 repaid made R 1 000 appear. A repayment now returns the money and nothing else: it is listed as "Repayment" and left out of income totals, the budget and reports.

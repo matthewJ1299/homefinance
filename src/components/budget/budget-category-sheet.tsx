@@ -266,7 +266,7 @@ export function BudgetCategorySheet({
         </div>
 
         <div className="mt-5">
-          <p className="pb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          <p className="pb-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
             This month
           </p>
           {transactions.length === 0 ? (

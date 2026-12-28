@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDisplayDate } from "@/lib/utils/date";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -172,9 +173,9 @@ export function ReconDecisionList({ rows }: { rows: DecisionRow[] }) {
             aria-label={`View bank message for ${row.vendor}`}
           >
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-medium">{row.vendor}</span>
+              <span className="block truncate text-[0.9375rem] font-medium">{row.vendor}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                {row.txnDate}
+                {formatDisplayDate(row.txnDate)}
                 {row.suggestedCategoryName ? ` · maybe ${row.suggestedCategoryName}` : ""}
               </span>
             </span>

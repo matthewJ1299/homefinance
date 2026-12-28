@@ -9,7 +9,7 @@ Super-admins (`users.is_super_admin`) approve registrations and manage every hou
 | Route | Purpose |
 |-------|---------|
 | `/admin` | Goes to Approvals |
-| `/admin/approvals` | Houses and people waiting, plus the 20 most recently rejected of each |
+| `/admin/approvals` | Houses and people waiting, plus the 20 most recently rejected of each. The number waiting also shows on Home and beside **Admin** in the menu. Rejecting or suspending can include a reason, which the person sees when they sign in (`access_note`) |
 | `/admin/houses` | All houses; create an empty one |
 | `/admin/houses/[id]` | One house: access, people, name, entitlements, recent activity |
 | `/admin/users` | Everyone; filter by name/email, house and status; create a house with its owner, or add a person |

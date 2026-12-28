@@ -32,7 +32,7 @@ function NavLink({
           // Announced rather than left as decoration: a bare number next to a
           // link tells a screen reader nothing about what it counts.
           aria-label={`${badge} ${badgeLabel}`}
-          className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[11px] font-semibold leading-none text-destructive-foreground tabular-nums"
+          className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 py-0.5 text-[0.6875rem] font-semibold leading-none text-destructive-foreground tabular-nums"
         >
           {badge > 99 ? "99+" : badge}
         </span>

@@ -1,3 +1,6 @@
+/** Errors whose message is written for the person who gets it. */
+const FOR_PEOPLE = new Set(["Error", "FeatureNotEntitledError"]);
+
 /**
  * What to tell someone about a failure.
  *
@@ -6,7 +9,7 @@
  * goes to the log and the person gets the fallback.
  */
 export function readableError(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.name === "Error" && !("code" in err)) return err.message;
+  if (err instanceof Error && FOR_PEOPLE.has(err.name) && !("code" in err)) return err.message;
   console.error("[action]", err);
   return fallback;
 }

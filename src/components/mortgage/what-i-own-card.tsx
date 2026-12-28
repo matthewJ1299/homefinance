@@ -61,7 +61,7 @@ export function WhatIOwnCard({
         <p className="mt-3 text-[2.75rem] leading-none font-semibold tracking-tight tabular-nums">
           {Math.round(mine.shareOfPaidBp / 100)}%
         </p>
-        <p className="mt-1.5 text-[15px]">of what&rsquo;s paid for so far</p>
+        <p className="mt-1.5 text-[0.9375rem]">of what&rsquo;s paid for so far</p>
         <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
           {formatRand(mine.ownedMinor)} of {formatRand(ownership.paidForMinor)}
         </p>
@@ -73,21 +73,21 @@ export function WhatIOwnCard({
           <div className="bg-success" style={{ width: `${paidOffPct}%` }} />
         </div>
         <dl className="mt-3 space-y-1.5 text-sm">
-          <div className="flex justify-between gap-3">
+          <div className="flex flex-wrap justify-between gap-x-3">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
               Your deposit
             </dt>
             <dd className="tabular-nums">{formatRand(mine.depositMinor)}</dd>
           </div>
-          <div className="flex justify-between gap-3">
+          <div className="flex flex-wrap justify-between gap-x-3">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-success" aria-hidden />
               Paid off since
             </dt>
             <dd className="tabular-nums">{formatRand(mine.paidOffMinor)}</dd>
           </div>
-          <div className="flex justify-between gap-3">
+          <div className="flex flex-wrap justify-between gap-x-3">
             <dt className="flex items-center gap-2 text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-muted-foreground/40" aria-hidden />
               Still owed
@@ -132,13 +132,13 @@ export function WhatIOwnCard({
             </div>
           ))}
           <div className="border-t border-border pt-3">
-            <p className="pb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="pb-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
               Everyone&rsquo;s share
             </p>
             {ownership.slices.map((s) => (
               <div
                 key={s.userId}
-                className="flex justify-between border-b border-border/50 py-2.5 text-sm last:border-0"
+                className="flex flex-wrap justify-between gap-x-3 border-b border-border/50 py-2.5 text-sm last:border-0"
               >
                 <span>{s.userName}</span>
                 <span className="tabular-nums">
@@ -168,7 +168,7 @@ function Row({
     <div className="flex items-baseline justify-between gap-3 border-b border-border/50 py-3 last:border-0">
       <div className="min-w-0">
         <span className="text-sm">{label}</span>
-        {note ? <span className="block text-[11px] text-muted-foreground">{note}</span> : null}
+        {note ? <span className="block text-[0.6875rem] text-muted-foreground">{note}</span> : null}
       </div>
       <span
         className={cn(

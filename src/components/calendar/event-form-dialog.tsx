@@ -323,7 +323,7 @@ export function EventFormDialog({
             {...register("isShared")}
           />
           <Label htmlFor="isShared" className="font-normal cursor-pointer">
-            Shared with household (both users see this event)
+            Everyone in the house can see this
           </Label>
         </div>
         <div className="space-y-2">

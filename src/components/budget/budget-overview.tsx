@@ -119,7 +119,7 @@ export function BudgetOverview({
         }}
       />
 
-      <div className="flex justify-between px-1 text-[13px] text-muted-foreground tabular-nums">
+      <div className="flex flex-wrap justify-between gap-x-3 px-1 text-[0.8125rem] text-muted-foreground tabular-nums">
         <span>{formatRand(data.totalIncome)} in</span>
         <span>{formatRand(data.totalAssigned)} assigned</span>
         <span>{formatRand(data.totalExpenses)} spent</span>
@@ -128,7 +128,7 @@ export function BudgetOverview({
       <div className="space-y-4">
         {groups.map(([groupName, rows]) => (
           <section key={groupName} className="space-y-1">
-            <h2 className="px-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+            <h2 className="px-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
               {groupName}
             </h2>
             <Card className="rounded-2xl px-3.5 py-0">
