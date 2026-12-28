@@ -269,6 +269,13 @@ export class UserRepository implements IUserRepository {
     return id;
   }
 
+  async findActiveSuperAdmins(): Promise<{ id: number; householdId: number }[]> {
+    return all<{ id: number; householdId: number }>(
+      `SELECT id, household_id AS "householdId" FROM users
+        WHERE is_super_admin AND account_status = 'active' ORDER BY id`
+    );
+  }
+
   async emailExists(email: string): Promise<boolean> {
     const normalized = email.trim().toLowerCase();
     const row = await get<{ id: number }>(
