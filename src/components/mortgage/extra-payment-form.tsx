@@ -1,5 +1,6 @@
 "use client";
 
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { recordExtraPayment } from "@/lib/actions/mortgage.actions";
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toMinorUnits } from "@/lib/utils/currency";
-import { format } from "date-fns";
 import { toast } from "sonner";
 
 export function ExtraPaymentForm() {
@@ -19,7 +19,7 @@ export function ExtraPaymentForm() {
   const [message, setMessage] = useState<"saved" | "error" | null>(null);
 
   useEffect(() => {
-    setPaymentDate(format(new Date(), "yyyy-MM-dd"));
+    setPaymentDate(nowInAppTz().date);
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {

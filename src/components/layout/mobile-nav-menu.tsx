@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { Menu, X, LogOut } from "lucide-react";
-import { fullNavItems, navItemsForFeatures, navItemsForHomeMode } from "./nav-items";
+import { WaitingBadge } from "./waiting-badge";
+import { adminNavItem, fullNavItems, navItemsForFeatures, navItemsForHomeMode } from "./nav-items";
 import { cn } from "@/lib/utils";
 import { FeedbackMenuItem } from "@/components/feedback/feedback-menu-item";
 import type { FeatureKey } from "@/lib/features/registry";
@@ -15,10 +16,12 @@ import type { HomeMode } from "@/lib/features/home-mode";
 export function MobileNavMenu({
   featureKeys,
   isSuperAdmin,
+  pendingApprovals,
   homeMode,
 }: {
   featureKeys: FeatureKey[];
   isSuperAdmin: boolean;
+  pendingApprovals: number;
   homeMode: HomeMode;
 }) {
   const [open, setOpen] = useState(false);
@@ -82,6 +85,7 @@ export function MobileNavMenu({
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   {label}
+                  {href === adminNavItem.href ? <WaitingBadge count={pendingApprovals} /> : null}
                 </Link>
               );
             })}
@@ -109,11 +113,14 @@ export function MobileNavMenu({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="md:hidden p-2 -mr-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded-md shrink-0"
+        className="relative md:hidden p-2 -mr-2 text-muted-foreground hover:text-foreground hover:bg-accent rounded-md shrink-0"
         aria-label="Open menu"
         aria-expanded={open}
       >
         <Menu className="h-5 w-5" />
+        {pendingApprovals > 0 ? (
+          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" aria-hidden />
+        ) : null}
       </button>
       {mounted && menuContent !== null && createPortal(menuContent, document.body)}
     </>

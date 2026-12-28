@@ -45,5 +45,7 @@ export interface IReconImportItemRepository {
   findPendingByUserId(userId: number): Promise<ReconImportItemRow[]>;
   /** Rows whose txn date falls in `month`, whatever their status. For the caught-up line. */
   countForMonth(userId: number, month: string, startDay: number): Promise<number>;
+  /** Moves a waiting row to `status`. False when it is not waiting any more. */
+  claimPending(id: number, userId: number, status: ReconImportItemStatus): Promise<boolean>;
   updateStatusById(id: number, userId: number, status: ReconImportItemStatus): Promise<void>;
 }

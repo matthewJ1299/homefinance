@@ -277,55 +277,20 @@ export class SplitService {
     return settlement;
   }
 
-  /**
-   * Records a settlement for an expense already created (e.g. from dashboard with category Splits).
-   * Creates income for the recipient and a settlement record so the splits page shows it and reduces "I owe".
-   */
-  async recordSettlementForExpense(
-    expenseId: number,
-    payerUserId: number,
-    amountCents: number,
-    date: string,
-    payerUserName: string,
-    recipientUserName: string,
-    recipientUserId: number
-  ): Promise<void> {
-    const incomeMonth = await budgetMonthKeyForUser(recipientUserId, date);
-
-    let incomeId: number | null = null;
-    try {
-      const income = await this.incomeRepo.create({
-        userId: recipientUserId,
-        amount: amountCents,
-        type: "ad_hoc",
-        description: `Settlement from ${payerUserName}`,
-        date,
-        month: incomeMonth,
-      });
-      incomeId = income.id;
-      const defaultGroup = await this.splitGroupRepo.findDefault();
-      await this.settlementRepo.create({
-        payerUserId,
-        recipientUserId,
-        amount: amountCents,
-        date,
-        expenseId,
-        incomeId,
-        splitExpenseGroupId: defaultGroup?.id ?? null,
-      });
-    } catch (e) {
-      if (incomeId != null) await this.incomeRepo.delete(incomeId);
-      throw e;
-    }
-  }
-
   async getSplitHistory(userId: number, groupId?: number): Promise<SplitHistoryItem[]> {
-    const expenses = await this.expenseRepo.findSplitExpenses(groupId);
+    const allExpenses = await this.expenseRepo.findSplitExpenses(groupId);
     const settlements = await this.settlementRepo.findAllForUser(userId, groupId);
 
     // One query for the whole page rather than one three-table join per row.
     const allocationsByExpense = await this.allocationRepo.findByExpenseIds(
-      expenses.map((e) => e.id)
+      allExpenses.map((e) => e.id)
+    );
+    // Only what this person paid for or has a share of. In a house of three,
+    // what the other two share is between them.
+    const expenses = allExpenses.filter(
+      (e) =>
+        e.userId === userId ||
+        (allocationsByExpense.get(e.id) ?? []).some((a) => a.userId === userId)
     );
 
     const result: SplitHistoryItem[] = [];

@@ -15,6 +15,8 @@ interface AppShellProps {
   children: React.ReactNode;
   featureKeys: FeatureKey[];
   isSuperAdmin: boolean;
+  /** People and houses waiting for a super-admin. Zero for everyone else. */
+  pendingApprovals: number;
   homeMode: HomeMode;
   userId: number;
   /** Everyone in the house, including the reader. Gives each person their colour. */
@@ -27,6 +29,7 @@ export function AppShell({
   children,
   featureKeys,
   isSuperAdmin,
+  pendingApprovals,
   homeMode,
   userId,
   household,
@@ -37,6 +40,12 @@ export function AppShell({
     <AddSheetProvider data={addSheetData}>
     <FeedbackProvider>
     <div className="min-h-screen flex flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-3 focus:font-semibold focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
       {/*
         Each piece of shell chrome is contained on its own. These render from the
         layout, above the page segment, so an uncaught throw here would otherwise
@@ -47,13 +56,23 @@ export function AppShell({
         <PushSubscriptionRepair />
       </ErrorBoundary>
       <ErrorBoundary name="Header">
-        <Header featureKeys={featureKeys} isSuperAdmin={isSuperAdmin} homeMode={homeMode} />
+        <Header
+          featureKeys={featureKeys}
+          isSuperAdmin={isSuperAdmin}
+          pendingApprovals={pendingApprovals}
+          homeMode={homeMode}
+        />
       </ErrorBoundary>
       <div className="flex flex-1">
         <ErrorBoundary name="DesktopSidebar">
-          <DesktopSidebar featureKeys={featureKeys} isSuperAdmin={isSuperAdmin} homeMode={homeMode} />
+          <DesktopSidebar
+            featureKeys={featureKeys}
+            isSuperAdmin={isSuperAdmin}
+            pendingApprovals={pendingApprovals}
+            homeMode={homeMode}
+          />
         </ErrorBoundary>
-        <main className="flex-1 min-w-0 pb-28 md:pb-10">
+        <main id="main" tabIndex={-1} className="outline-none flex-1 min-w-0 pb-28 md:pb-10">
           <div className="mx-auto w-full max-w-6xl px-1 sm:px-4 md:px-6">
             {children}
           </div>

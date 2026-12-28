@@ -269,7 +269,7 @@ export function SharedListItemRow({
                   Cancel
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[0.6875rem] text-muted-foreground">
                 Saving replaces your previous note on this item. Others do not see your note. Links starting
                 with http:// or www. open in a new tab from the preview when not editing.
               </p>

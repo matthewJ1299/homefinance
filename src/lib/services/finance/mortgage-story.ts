@@ -103,7 +103,7 @@ export function buildStory(input: StoryInput): StorySection[] {
       },
       {
         title: "The fix, if you want one",
-        body: `Paying uneven amounts each month would even the shares out${level}. It is only worth doing if the split matters to you -- the house is the same house either way.`,
+        body: `Paying uneven amounts each month would even the shares out${level}. It is only worth doing if the split matters to you. The house is the same house either way.`,
       },
     ];
   }
@@ -132,15 +132,19 @@ export function buildStory(input: StoryInput): StorySection[] {
   return [
     {
       title: "Why the payments are uneven",
-      body: `${first.name} put in ${formatRand(first.depositMinor)} up front, so ${second.name} pays more each month -- ${formatRand(second.monthlyMinor)} against ${formatRand(first.monthlyMinor)} -- to catch up.`,
+      body:
+        second.monthlyMinor > first.monthlyMinor
+          ? `${first.name} put in ${formatRand(first.depositMinor)} up front, so ${second.name} pays more each month to catch up: ${formatRand(second.monthlyMinor)} against ${formatRand(first.monthlyMinor)}.`
+          : `${first.name} put in ${formatRand(first.depositMinor)} up front and also pays more each month: ${formatRand(first.monthlyMinor)} against ${second.name}'s ${formatRand(second.monthlyMinor)}. That is what it takes to reach the shares you agreed.`,
     },
     {
       title: "Where it lands",
       body: `At the end you own ${pct(first.projectedShareBp)} and ${pct(second.projectedShareBp)}${level}. The percentage moves every month, which is why it looks different each time you look.`,
     },
-    {
+    // Only true when the smaller deposit is the one catching up.
+    ...(second.monthlyMinor > first.monthlyMinor ? [{
       title: "The point of it",
       body: `If you'd both paid half and half, ${evenSplitOwner.name} would end up owning ${pct(Math.min(BP, Math.max(0, evenSplitBp)))} because of the deposit. The uneven split is what makes it fair.`,
-    },
+    }] : []),
   ];
 }

@@ -17,6 +17,8 @@ export interface ApprovalHouse {
   registeredAt: string;
   /** Null when the rejection predates the audit log. */
   rejectedAt: string | null;
+  /** What the admin told them, if anything. */
+  note: string | null;
 }
 
 export interface ApprovalPerson {
@@ -30,6 +32,8 @@ export interface ApprovalPerson {
   invitedByName: string | null;
   registeredAt: string;
   rejectedAt: string | null;
+  /** What the admin told them, if anything. */
+  note: string | null;
 }
 
 export type ApprovalQueueStatus = "pending" | "rejected";

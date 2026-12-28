@@ -122,7 +122,9 @@ export class AdminUserService {
   async setStatus(
     actorUserId: number,
     userId: number,
-    to: AccessStatus
+    to: AccessStatus,
+    /** Shown to whoever is shut out. Dropped when they are let in. */
+    note?: string | null
   ): Promise<AccessTransition & { name: string }> {
     return this.change(actorUserId, userId, [], async ({ user, people }) => {
       const transition = requireTransition(user.name, user.accountStatus, to);
@@ -141,7 +143,7 @@ export class AdminUserService {
           ? `This house has no active owner. Make ${user.name} an owner, or reinstate the current owner first.`
           : `${user.name} is the only active owner of this house. Make someone else an owner first, or suspend the whole house.`
       );
-      await this.users.setAccountStatus(userId, to);
+      await this.users.setAccountStatus(userId, to, to === "active" ? null : note?.trim() || null);
       await this.audit.record({
         actorUserId,
         action: "user.status",

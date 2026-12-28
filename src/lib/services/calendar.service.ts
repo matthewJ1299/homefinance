@@ -53,6 +53,7 @@ export interface CreateCalendarEventInput {
   categoryId?: number | null;
   isShared?: boolean;
   priority?: number;
+  expectedCostMinor?: number | null;
 }
 
 export interface UpdateCalendarEventInput {
@@ -71,6 +72,7 @@ export interface UpdateCalendarEventInput {
   categoryId?: number | null;
   isShared?: boolean;
   priority?: number;
+  expectedCostMinor?: number | null;
 }
 
 function segmentDurationDays(event: CalendarEvent): number {
@@ -126,6 +128,7 @@ export class CalendarService {
       categoryId: data.categoryId,
       isShared: data.isShared,
       priority: data.priority,
+      expectedCostMinor: data.expectedCostMinor,
     });
   }
 

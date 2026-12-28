@@ -1,6 +1,7 @@
 import { all, get, run, lastInsertId } from "@/lib/db";
 import { currentUserId, requireHouseholdId } from "@/lib/db/request-context";
 import { coerceBigInt, coerceBigIntOrNull } from "@/lib/db/coerce-bigint";
+import { STARTING_BALANCE_NOTE } from "../interfaces/account-transaction.repository";
 import type {
   IAccountTransactionRepository,
   AccountTransaction,
@@ -151,6 +152,19 @@ export class AccountTransactionRepository
       [hid, ...unique]
     );
     return new Map(rows.map((r) => [coerceBigInt(r.account_id), coerceBigInt(r.balance)]));
+  }
+
+  async withStartingBalance(accountIds: number[]): Promise<Set<number>> {
+    if (accountIds.length === 0) return new Set();
+    const rows = await all<{ account_id: number | string }>(
+      `SELECT DISTINCT at.account_id
+         FROM account_transactions at
+         JOIN accounts a ON a.id = at.account_id
+        WHERE a.household_id = ? AND at.transaction_type = 'adjustment' AND at.note = ?
+          AND at.account_id IN (${accountIds.map(() => "?").join(", ")})`,
+      [requireHouseholdId(), STARTING_BALANCE_NOTE, ...accountIds]
+    );
+    return new Set(rows.map((r) => coerceBigInt(r.account_id)));
   }
 
   async findById(id: number): Promise<AccountTransaction | null> {

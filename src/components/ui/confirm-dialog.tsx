@@ -13,6 +13,7 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   isPending?: boolean;
   onConfirm: () => void;
+  children?: React.ReactNode;
 }
 
 export function ConfirmDialog({
@@ -25,11 +26,13 @@ export function ConfirmDialog({
   destructive = false,
   isPending = false,
   onConfirm,
+  children,
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>{title}</DialogHeader>
       {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      {children}
       <DialogFooter>
         <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isPending}>
           {cancelLabel}

@@ -79,9 +79,9 @@ Add `drizzle/00XX_description_pg.sql` (statements separated by `--> statement-br
 
 ### Startup side effects
 
-`src/instrumentation.ts` runs on server boot (nodejs runtime only): `initDb()`, `startPersistLoop(60s)`, and `NotificationScheduler` (daily 9am calendar summary + per-event reminders, `node-cron`). `server.js` does the equivalent for the custom-server path.
+`src/instrumentation.ts` runs on server boot (nodejs runtime only): `initDb()`, `startPersistLoop(60s)`, and `NotificationScheduler` (daily 9am calendar summary, per-event reminders, and hourly recording of regular bills and income, `node-cron`). `server.js` does the equivalent for the custom-server path.
 
-Every replica runs that scheduler, so both jobs take a Postgres advisory lock per tick (`src/lib/db/advisory-lock.ts`) and the loser skips. `db:push` takes a blocking one for the same reason. `GET /api/health` is the readiness probe.
+Every replica runs that scheduler, so every job takes a Postgres advisory lock per tick (`src/lib/db/advisory-lock.ts`) and the loser skips. `db:push` takes a blocking one for the same reason. `GET /api/health` is the readiness probe.
 
 ### PWA
 

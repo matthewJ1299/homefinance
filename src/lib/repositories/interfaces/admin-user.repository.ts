@@ -37,7 +37,7 @@ export interface IAdminUserRepository {
     /** Defaults to member. */
     householdRole?: HouseholdRole;
   }): Promise<number>;
-  setAccountStatus(userId: number, status: AccessStatus): Promise<void>;
+  setAccountStatus(userId: number, status: AccessStatus, note: string | null): Promise<void>;
   setHouseholdRole(userId: number, role: HouseholdRole): Promise<void>;
   setUserSuperAdmin(userId: number, isSuperAdmin: boolean): Promise<void>;
   /**

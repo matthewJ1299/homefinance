@@ -154,7 +154,7 @@ test.describe("Redesign flows", () => {
     // Several budget rows fold into one; open it so ours is on screen.
     const group = page.getByRole("button", { name: /need you/ });
     if (await group.isVisible()) await group.click();
-    await expect(page.getByText(/Dining Out is .* over/)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(/Dining Out is .* over/).last()).toBeVisible({ timeout: 20_000 });
     const cover = page.getByRole("link", { name: "Cover it" }).first();
     await expect(cover).toBeVisible();
     await cover.click();

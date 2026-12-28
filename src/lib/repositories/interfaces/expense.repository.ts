@@ -68,7 +68,6 @@ export interface IExpenseRepository {
   /** Ids of every expense in a split group, oldest first. */
   findIdsBySplitGroupId(splitGroupId: string): Promise<number[]>;
   findSplitExpenses(groupId?: number): Promise<ExpenseWithDetails[]>;
-  hasExpenseFromRecurring(recurringExpenseId: number, month: string): Promise<boolean>;
   /** Same calendar day and exact amount (minor units). Used for recon duplicate detection. */
   findByUserDateAndAmount(userId: number, date: string, amount: number): Promise<ExpenseWithDetails[]>;
 }

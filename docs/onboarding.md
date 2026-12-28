@@ -4,16 +4,19 @@ Related: [Settings](./design-system.md), [feature-access](./feature-access.md), 
 
 ## Model
 
-New users land on a full-page **six-step setup guide** at `/welcome` instead of a modal wizard.
+New users land on a full-page setup guide at `/welcome`. `onboardingStepsFor` decides which steps each person gets.
 
-| Step | Heading | Purpose |
-|------|---------|---------|
-| 1 | Who's in the house? | Owners name the house and invite people; members see who is in it |
-| 2 | Where does your money sit? | Create accounts; primary is set when there is more than one |
-| 3 | When do you get paid? | Sets the household's budget month start day (payday framing) |
-| 4 | What comes in each month? | Adds income and optional recurring salary |
-| 5 | What do you spend on? | Activates/deactivates seeded categories; optional “same every month” amounts |
-| 6 | Give every rand a job | Runs `BudgetService.autoAllocate` for the current budget month |
+| Heading | Purpose | Who |
+|---------|---------|-----|
+| Who's in the house? | Owners name the house and invite people; members see who is in it | Everyone |
+| Do you want to budget? | Sets `users.home_mode` for this person only | Everyone |
+| Where does your money sit? | Create accounts, with what is in them now | Everyone |
+| When do you get paid? | Sets the household's budget month start day | Owners |
+| What comes in each month? | Adds income and an optional monthly repeat | Budgeting on |
+| What do you spend on? | Turns the household's categories on and off | Owners |
+| Give every rand a job | Runs `BudgetService.autoAllocate` for the current month | Budgeting on |
+
+Payday and categories belong to the whole house, so a member finishing setup never changes them.
 
 State is stored on `users`:
 
@@ -34,7 +37,7 @@ Catalogue of step keys: `src/lib/onboarding/steps.ts`.
 
 ## Bootstrap defaults
 
-`bootstrapHouseholdDefaults` seeds categories with `defaultAmount = null` so step 5 is where real amounts are chosen. Dev seed (`db:seed`) keeps realistic amounts separately.
+`bootstrapHouseholdDefaults` seeds categories with `defaultAmount = null` so the categories step is where real amounts are chosen. Dev seed (`db:seed`) keeps realistic amounts separately.
 
 Plumbing categories **Splits** and **Mortgage** are hidden from the categories checklist.
 

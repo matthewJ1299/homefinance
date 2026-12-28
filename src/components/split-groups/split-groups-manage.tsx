@@ -208,7 +208,7 @@ export function SplitGroupsManage({ groups }: SplitGroupsManageProps) {
             {groupsState.map((g, index) => (
               <li
                 key={g.id}
-                className="flex items-center gap-2 rounded-lg border bg-card p-3 text-sm"
+                className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3 text-sm"
               >
                 {editingId === g.id ? (
                   <>

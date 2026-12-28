@@ -24,7 +24,7 @@ export interface GoalCategoryRow extends GoalCategoryInput {
   monthsLeft: number | null;
   /** What has to go in each month from here to land on the target in time. */
   monthlyNeeded: number;
-  /** Whether this month's assignment covers that. */
+  /** Whether this month's assignment covers that. A goal with no date is never late. */
   onTrack: boolean;
   /** Positive when this month is short of `monthlyNeeded`. */
   shortfall: number;
@@ -48,19 +48,23 @@ export function buildGoalRows(
     .filter((c): c is GoalCategoryInput & { targetMinor: number } => c.targetMinor != null)
     .map((c) => {
       const remaining = Math.max(0, c.targetMinor - c.available);
+      // The month's need is measured from where the month started. Measuring it
+      // after this month's assignment counts that money twice, and near the end
+      // of a goal calls half the needed amount "on track".
+      const neededFromStart = Math.max(0, c.targetMinor - (c.available - c.assigned));
       // Inclusive of this month: a target dated this month still has one month
       // to be met in, not zero.
       const monthsLeft = c.targetDate ? monthsBetween(currentMonth, c.targetDate) + 1 : null;
       const monthlyNeeded =
         monthsLeft != null && monthsLeft > 0
-          ? Math.ceil(remaining / monthsLeft)
+          ? Math.ceil(neededFromStart / monthsLeft)
           : remaining;
       return {
         ...c,
         monthsLeft,
-        monthlyNeeded,
-        onTrack: remaining === 0 || c.assigned >= monthlyNeeded,
-        shortfall: Math.max(0, monthlyNeeded - c.assigned),
+        monthlyNeeded: remaining === 0 ? 0 : monthlyNeeded,
+        onTrack: remaining === 0 || monthsLeft == null || c.assigned >= monthlyNeeded,
+        shortfall: remaining === 0 || monthsLeft == null ? 0 : Math.max(0, monthlyNeeded - c.assigned),
         progress:
           c.targetMinor > 0 ? Math.min(1, Math.max(0, c.available / c.targetMinor)) : 0,
       };

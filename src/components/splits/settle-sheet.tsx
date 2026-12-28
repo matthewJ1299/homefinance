@@ -1,5 +1,6 @@
 "use client";
 
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -35,7 +36,7 @@ export function SettleSheet({
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => nowInAppTz().date);
   const [accountId, setAccountId] = useState<number | null>(defaultAccountId);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -43,7 +44,7 @@ export function SettleSheet({
   useEffect(() => {
     if (!open || !recipient) return;
     setAmount((recipient.iOwe / 100).toFixed(2));
-    setDate(new Date().toISOString().slice(0, 10));
+    setDate(nowInAppTz().date);
     setAccountId(defaultAccountId);
     setError(null);
   }, [open, recipient, defaultAccountId]);

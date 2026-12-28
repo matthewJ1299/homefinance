@@ -115,10 +115,13 @@ export function eventStartInstant(eventDate: string, eventTime: string | null): 
   return appWallClockToInstant(eventDate, time);
 }
 
+/** The tick runs just after the minute, so "at event time" is always a little late. */
+export const REMINDER_GRACE_MS = 5 * 60_000;
+
 /**
  * Whether a reminder should be pushed on this tick. It becomes eligible once its
- * due instant has arrived and stays eligible until the event itself starts --
- * after the event has started it is too late to be a reminder. `notBefore` is a
+ * due instant has arrived and stays eligible until the event itself starts, or
+ * for `REMINDER_GRACE_MS` after it was due if that is later. `notBefore` is a
  * floor for catch-up: a reminder due before it is treated as history and skipped,
  * which is what stops the switch to instant-based matching from replaying old
  * reminders on first deploy. Duplicate suppression is the caller's `sent_reminders`
@@ -135,5 +138,5 @@ export function shouldSendReminderNow(input: {
   const due = input.dueInstant.getTime();
   if (input.notBefore && due < input.notBefore.getTime()) return false;
   const now = input.now.getTime();
-  return due <= now && now <= input.eventStartInstant.getTime();
+  return due <= now && now <= Math.max(input.eventStartInstant.getTime(), due + REMINDER_GRACE_MS);
 }

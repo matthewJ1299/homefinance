@@ -75,6 +75,6 @@ test.describe("Onboarding skip + banner", () => {
     await expect(page).toHaveURL(/\/welcome/);
     await page.getByRole("button", { name: "Skip for now" }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByText("Finish setting up your budget")).toBeVisible();
+    await expect(page.getByText("Finish setting up")).toBeVisible();
   });
 });

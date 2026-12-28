@@ -49,7 +49,7 @@ export function expandRecurrence(
       const monthStr = format(monthStart, "yyyy-MM");
       const d = dateForMonthAndDay(monthStr, day);
       const dDate = parseISO(d);
-      if (dDate >= start && dDate <= end) out.push(d);
+      if (dDate >= first && dDate >= start && dDate <= end) out.push(d);
       monthStart = addMonths(monthStart, 1);
     }
     return out;

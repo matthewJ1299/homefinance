@@ -1,5 +1,6 @@
 import { authAnyStatus, signOut } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { getUserRepository } from "@/lib/repositories";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CheckAgainButton } from "./check-again-button";
@@ -16,7 +17,12 @@ export default async function PendingApprovalPage() {
     redirect("/dashboard");
   }
 
-  const copy = statusCopy(status, session.user.accessBlockedByAccount === true);
+  const byAccount = session.user.accessBlockedByAccount === true;
+  const copy = statusCopy(status, byAccount);
+  const note = await getUserRepository().getAccessNote(
+    Number(session.user.id),
+    byAccount ? "account" : "household"
+  );
 
   return (
     <Card className="w-full max-w-md">
@@ -24,6 +30,7 @@ export default async function PendingApprovalPage() {
         <CardTitle className="leading-snug">{copy.title}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4 text-sm text-muted-foreground">
+        {note ? <p className="text-foreground">They said: “{note}”</p> : null}
         {copy.body.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}

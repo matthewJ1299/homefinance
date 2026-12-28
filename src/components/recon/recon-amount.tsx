@@ -25,7 +25,7 @@ export function ReconAmount({
   const flow = flowFromStoredAmount(amountMinor);
   return (
     <span className={cn("shrink-0 text-right tabular-nums", className)}>
-      <span className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="block text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
         {flowLabel(flow)}
       </span>
       <span

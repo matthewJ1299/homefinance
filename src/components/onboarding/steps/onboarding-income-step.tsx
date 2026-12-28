@@ -6,6 +6,7 @@ import { createRecurringIncome } from "@/lib/actions/recurring-income.actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { toMinorUnits } from "@/lib/utils/currency";
 import { parseAccountsApiPayload } from "@/lib/utils/accounts-api";
 import { toast } from "sonner";
@@ -21,6 +22,8 @@ export function OnboardingIncomeStep(props: {
   const [makeRecurring, setMakeRecurring] = useState(true);
   const [hasIncome, setHasIncome] = useState(false);
   const [accountId, setAccountId] = useState<number | null>(null);
+  /** Said what was in the account, which already includes pay that has arrived. */
+  const [balanceStated, setBalanceStated] = useState(false);
   const [accountsReady, setAccountsReady] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -33,7 +36,9 @@ export function OnboardingIncomeStep(props: {
       .then((res) => (res.ok ? res.json() : {}))
       .then((data) => {
         const { accounts: list, primaryAccountId: primary } = parseAccountsApiPayload(data);
-        setAccountId(primary ?? list[0]?.id ?? null);
+        const id = primary ?? list[0]?.id ?? null;
+        setAccountId(id);
+        setBalanceStated(list.find((a) => a.id === id)?.hasStartingBalance === true);
       })
       .finally(() => setAccountsReady(true));
   }, []);
@@ -53,7 +58,7 @@ export function OnboardingIncomeStep(props: {
         type: "salary",
         description: "Monthly income",
         date,
-        accountId: accountId ?? undefined,
+        accountId: balanceStated && date <= nowInAppTz().date ? undefined : (accountId ?? undefined),
       });
       if (!result.success) {
         toast.error(result.error);
@@ -65,7 +70,10 @@ export function OnboardingIncomeStep(props: {
           amount: cents,
           type: "salary",
           description: "Monthly income",
-          dayOfMonth: paydayDay,
+          dayOfMonth: Number(date.slice(8, 10)) || paydayDay,
+          accountId,
+          // This month's is the one just added.
+          recordedOn: date,
         });
         if (!recurring.success) {
           toast.error(recurring.error);

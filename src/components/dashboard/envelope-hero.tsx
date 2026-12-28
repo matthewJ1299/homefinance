@@ -30,14 +30,20 @@ export function EnvelopeHero({
   const perDay = daysLeft > 0 ? Math.round(envelopeLeft / daysLeft) : envelopeLeft;
   const usedPct = envelopeTotal > 0 ? Math.min(100, (spent / envelopeTotal) * 100) : 0;
   const isNegative = envelopeLeft < 0;
+  const figure = formatRand(envelopeLeft);
 
   return (
     <section className="relative overflow-hidden rounded-3xl bg-hero p-5 text-hero-foreground">
       <MoneyPlant className="absolute right-1.5 top-2.5 h-28 w-28" />
       <h2 className="font-sans text-base font-medium">Left to spend</h2>
 
-      <p className="mt-1.5 pr-24 font-display text-[clamp(2.25rem,11vw,3.25rem)] font-semibold leading-none tracking-tight tabular-nums">
-        {formatRand(envelopeLeft)}
+      <p
+        className={cn(
+          "mt-1.5 whitespace-nowrap pr-24 font-display font-semibold leading-none tracking-tight tabular-nums",
+          figure.length > 11 ? "text-[clamp(1.75rem,8.5vw,3.25rem)]" : "text-[clamp(2.25rem,11vw,3.25rem)]"
+        )}
+      >
+        {figure}
       </p>
 
       {/* A negative figure changes the sentence, not just the colour: "R -1 200 a
@@ -45,7 +51,10 @@ export function EnvelopeHero({
       <p className="mt-3 pr-24 text-[0.95rem] leading-snug">
         {isNegative ? (
           <>
-            You&apos;ve assigned more than you have. <strong>Fix it below.</strong>
+            {envelopeTotal > 0
+              ? "You've spent more than you budgeted. "
+              : "You've spent this much without a budget for it. "}
+            <strong>Fix it below.</strong>
           </>
         ) : (
           <>

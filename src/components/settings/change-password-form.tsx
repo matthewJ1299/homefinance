@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { changePasswordAction } from "@/lib/actions/password.actions";
 import { toast } from "sonner";
@@ -55,16 +55,16 @@ export function ChangePasswordForm({
       {!mustChangePassword && (
         <div className="space-y-2">
           <Label htmlFor="currentPassword">Current password</Label>
-          <Input id="currentPassword" name="currentPassword" type="password" required />
+          <PasswordInput id="currentPassword" name="currentPassword" required />
         </div>
       )}
       <div className="space-y-2">
         <Label htmlFor="newPassword">New password</Label>
-        <Input id="newPassword" name="newPassword" type="password" required minLength={10} />
+        <PasswordInput id="newPassword" name="newPassword" required minLength={10} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirmPassword">Confirm new password</Label>
-        <Input id="confirmPassword" name="confirmPassword" type="password" required minLength={10} />
+        <PasswordInput id="confirmPassword" name="confirmPassword" required minLength={10} />
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={loading}>

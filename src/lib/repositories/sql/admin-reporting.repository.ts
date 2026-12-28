@@ -54,7 +54,7 @@ export class AdminReportingRepository implements IAdminReportingRepository {
   async listHousesForApproval(status: ApprovalQueueStatus): Promise<ApprovalHouse[]> {
     return all<ApprovalHouse>(
       `SELECT h.id, h.name, o.name AS "ownerName", o.email AS "ownerEmail",
-              h.created_at AS "registeredAt",
+              h.created_at AS "registeredAt", h.access_note AS "note",
               (SELECT MAX(l.created_at) FROM admin_audit_log l
                 WHERE l.household_id = h.id AND l.action = 'household.status') AS "rejectedAt"
          FROM households h
@@ -77,7 +77,7 @@ export class AdminReportingRepository implements IAdminReportingRepository {
                  JOIN users c ON c.id = i.created_by_user_id
                 WHERE i.accepted_by_user_id = u.id
                 ORDER BY i.accepted_at DESC LIMIT 1) AS "invitedByName",
-              u.created_at AS "registeredAt",
+              u.created_at AS "registeredAt", u.access_note AS "note",
               (SELECT MAX(l.created_at) FROM admin_audit_log l
                 WHERE l.target_user_id = u.id AND l.action = 'user.status') AS "rejectedAt"
          FROM users u

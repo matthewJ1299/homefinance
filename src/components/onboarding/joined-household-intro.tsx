@@ -47,7 +47,8 @@ export function JoinedHouseholdIntro({
       </dl>
 
       <p className="mt-3 text-sm leading-relaxed">
-        Your own budget is private, and empty. Let&rsquo;s set it up — about two minutes.
+        What you earn, spend and budget stays yours. Let&rsquo;s get you set up; it takes about two
+        minutes.
       </p>
     </Card>
   );

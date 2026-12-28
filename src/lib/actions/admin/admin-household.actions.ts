@@ -29,8 +29,8 @@ export async function adminRenameHousehold(
 export async function adminSetHouseholdStatus(
   input: z.input<typeof householdStatusSchema>
 ): Promise<AdminActionResult> {
-  return adminAction(householdStatusSchema, input, async ({ householdId, status }, actor) => {
-    await new AdminHouseholdService().setStatus(actor, householdId, status);
+  return adminAction(householdStatusSchema, input, async ({ householdId, status, note }, actor) => {
+    await new AdminHouseholdService().setStatus(actor, householdId, status, note);
   });
 }
 

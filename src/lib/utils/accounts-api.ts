@@ -1,6 +1,6 @@
 import type { AccountType } from "@/lib/types";
 
-export type AccountOption = { id: number; name: string; type: AccountType };
+export type AccountOption = { id: number; name: string; type: AccountType; hasStartingBalance?: boolean };
 
 export function normalizeNumericId(raw: unknown): number | null {
   if (raw == null || raw === "") return null;
@@ -19,14 +19,14 @@ export function parseAccountsApiPayload(data: unknown): {
   const rawList = d.accounts;
   const accounts: AccountOption[] = Array.isArray(rawList)
     ? rawList
-        .map((item) => {
+        .map((item): AccountOption | null => {
           if (!item || typeof item !== "object") return null;
           const o = item as Record<string, unknown>;
           const id = normalizeNumericId(o.id);
           const name = typeof o.name === "string" ? o.name : "";
           const type = o.type as AccountType;
           if (id == null || !name || typeof type !== "string") return null;
-          return { id, name, type };
+          return { id, name, type, hasStartingBalance: o.hasStartingBalance === true };
         })
         .filter((x): x is AccountOption => x != null)
     : [];

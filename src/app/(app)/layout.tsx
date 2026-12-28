@@ -10,7 +10,7 @@ import { BudgetMonthStartDayProvider } from "@/components/settings/budget-month-
 
 
 import { loadAddSheetData } from "@/components/add/load-add-sheet-data";
-import { getUserRepository } from "@/lib/repositories";
+import { getAdminReportingRepository, getUserRepository } from "@/lib/repositories";
 import { budgetMonthStartDayForUser } from "@/lib/utils/budget-month-for-user";
 
 
@@ -94,6 +94,10 @@ export default async function AppLayout({
 
   const household = await getUserRepository().findAll();
 
+  const pendingApprovals = isSuperAdmin
+    ? await getAdminReportingRepository().countPendingApprovals()
+    : 0;
+
   const addSheetData = onBypassPath
 
     ? null
@@ -109,6 +113,7 @@ export default async function AppLayout({
       <AppShell
         featureKeys={featureKeys}
         isSuperAdmin={isSuperAdmin}
+        pendingApprovals={pendingApprovals}
         homeMode={homeMode}
         userId={userId}
         household={household}

@@ -36,6 +36,17 @@ describe("mortgage story", () => {
     expect(why.body).toContain("R\u00a01\u00a0519,80");
   });
 
+  it("does not say the smaller payer pays more", () => {
+    const [why, ...rest] = buildStory({
+      people: [
+        { userId: 1, name: "Matt", depositMinor: 55_000_000, monthlyMinor: 1_175_230, projectedShareBp: 5_500 },
+        { userId: 2, name: "Sydney", depositMinor: 45_000_000, monthlyMinor: 961_551, projectedShareBp: 4_500 },
+      ],
+    });
+    expect(why.body).toContain("and also pays more each month");
+    expect(rest.map((s) => s.title)).toEqual(["Where it lands"]);
+  });
+
   it("closes on the sentence that explains the fairness", () => {
     const sections = buildStory({ people: unequalToTarget });
     expect(sections.at(-1)!.body).toContain("The uneven split is what makes it fair.");

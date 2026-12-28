@@ -1,5 +1,6 @@
 "use client";
 
+import { format, parseISO } from "date-fns";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
@@ -45,12 +46,12 @@ function InOutBars({ months, currentMonth }: { months: MonthlyInOutRow[]; curren
                   style={{ height: `${(m.incomeMinor / max) * 120}px` }}
                 />
                 <div
-                  className="w-[7px] rounded-t-sm bg-primary"
+                  className="w-[7px] rounded-t-sm bg-sun"
                   style={{ height: `${(m.spentMinor / max) * 120}px` }}
                 />
               </div>
-              <span className="text-[9px] font-semibold text-muted-foreground">
-                {m.month.slice(5)}
+              <span className="text-[0.5625rem] font-semibold text-muted-foreground">
+                {format(parseISO(`${m.month}-01`), "MMM")}
               </span>
             </div>
           );
@@ -145,7 +146,7 @@ export function ReportsPageClient({
       {tab === "overview" ? (
         <section className="space-y-3">
           <Card className="rounded-2xl p-4">
-            <div className="flex justify-between pb-3 text-sm tabular-nums">
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-3 text-sm tabular-nums">
               <span>
                 <span className="text-muted-foreground">In </span>
                 <span className="font-semibold text-success">{formatRand(totalIn)}</span>
@@ -174,7 +175,7 @@ export function ReportsPageClient({
                 <span className="h-2 w-2 rounded-sm bg-success" /> Money in
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-sm bg-primary" /> Money out
+                <span className="h-2 w-2 rounded-sm bg-sun" /> Money out
               </span>
               <span>The faded month is still running.</span>
             </div>
@@ -182,7 +183,7 @@ export function ReportsPageClient({
 
           {observations.length > 0 ? (
             <Card className="rounded-2xl border-success/35 bg-success-surface p-4">
-              <p className="text-[13px] font-semibold text-success">Worth doing</p>
+              <p className="text-[0.8125rem] font-semibold text-success">Worth doing</p>
               <ul className="mt-1.5 space-y-1 text-sm">
                 {observations.map((o) => (
                   <li key={o}>{o}</li>
@@ -243,7 +244,7 @@ export function ReportsPageClient({
                   <div className="flex items-baseline justify-between gap-2.5">
                     <div className="min-w-0">
                       <span className="text-sm font-medium">{r.name}</span>
-                      <span className="block text-[11px] text-muted-foreground tabular-nums">
+                      <span className="block text-[0.6875rem] text-muted-foreground tabular-nums">
                         {formatRand(r.spentMinor)} spent of {formatRand(r.assignedMinor)} assigned
                       </span>
                     </div>

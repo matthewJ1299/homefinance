@@ -1,5 +1,6 @@
 "use server";
 
+import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -77,7 +78,7 @@ export async function addIncome(formData: {
       type: formData.type ?? legacyTypeForKind(kind),
     });
     if (!parsed.success) {
-      return { success: false, error: parsed.error.message };
+      return { success: false, error: firstIssue(parsed.error) };
     }
     const service = new IncomeService();
     const { id } = await service.create(userId, parsed.data);
@@ -102,7 +103,7 @@ export async function updateIncome(
   return authedAction<IncomeActionResult>(async ({ userId }) => {
     const parsed = updateIncomeSchema.safeParse(formData);
     if (!parsed.success) {
-      return { success: false, error: parsed.error.message };
+      return { success: false, error: firstIssue(parsed.error) };
     }
     const check = await assertIncomeEditable(id, userId);
     if ("error" in check) {

@@ -1,3 +1,4 @@
+import { withTransaction } from "@/lib/db";
 import {
   getExpenseRepository,
   getReconGraphConnectionRepository,
@@ -385,15 +386,17 @@ export class ReconService {
       if (split) {
         throw new Error("Split is not supported for income");
       }
-      const { id } = await this.incomeService.create(userId, {
-        amount: amountMinor,
-        type: incomeType,
-        description: note,
-        date: item.txnDate,
-        accountId: accountId ?? undefined,
+      return withTransaction(async () => {
+        await this.claimForAdd(itemId, userId);
+        const { id } = await this.incomeService.create(userId, {
+          amount: amountMinor,
+          type: incomeType,
+          description: note,
+          date: item.txnDate,
+          accountId: accountId ?? undefined,
+        });
+        return { incomeId: id };
       });
-      await this.importRepo.updateStatusById(itemId, userId, "accepted_add");
-      return { incomeId: id };
     }
 
     if (categoryId == null || !Number.isFinite(categoryId) || categoryId <= 0) {
@@ -419,17 +422,26 @@ export class ReconService {
       const even = divideEqually(amountMinor, picked);
       participants = picked.map((id) => ({ userId: id, shareMinor: even[id] ?? 0 }));
     }
-    const { id } = await this.expenseService.create(userId, {
-      categoryId,
-      amount: amountMinor,
-      note,
-      date: item.txnDate,
-      accountId: accountId ?? null,
-      participants,
+    return withTransaction(async () => {
+      await this.claimForAdd(itemId, userId);
+      const { id } = await this.expenseService.create(userId, {
+        categoryId,
+        amount: amountMinor,
+        note,
+        date: item.txnDate,
+        accountId: accountId ?? null,
+        participants,
+      });
+      await this.vendorMapRepo.upsertIncrement(userId, item.merchantKeyNormalized, categoryId);
+      return { expenseId: id };
     });
-    await this.vendorMapRepo.upsertIncrement(userId, item.merchantKeyNormalized, categoryId);
-    await this.importRepo.updateStatusById(itemId, userId, "accepted_add");
-    return { expenseId: id };
+  }
+
+  /** Takes the row before anything is written, so tapping twice records it once. */
+  private async claimForAdd(itemId: number, userId: number): Promise<void> {
+    if (!(await this.importRepo.claimPending(itemId, userId, "accepted_add"))) {
+      throw new Error("Item is not awaiting action");
+    }
   }
 
   private async getValidAccessToken(userId: number): Promise<string> {

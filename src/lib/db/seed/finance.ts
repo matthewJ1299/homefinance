@@ -1,3 +1,5 @@
+import { nowInAppTz } from "@/lib/utils/app-timezone";
+import { dateForMonthAndDay, nextMonth } from "@/lib/utils/date";
 import { randomUUID } from "crypto";
 import { subMonths, format } from "date-fns";
 import { all, lastInsertId, run } from "../index";
@@ -40,29 +42,34 @@ export async function seedFinance(ctx: SeedContext): Promise<void> {
   await seedNotes(ctx);
 }
 
+/** This month's are seeded as ordinary rows below, so the templates start next month. */
+function nextMonthOn(day: number): string {
+  return dateForMonthAndDay(nextMonth(nowInAppTz().date.slice(0, 7)), day);
+}
+
 async function seedRecurring(ctx: SeedContext): Promise<void> {
   const { householdId, mattId, sydneyId, categoryIds } = ctx;
 
   await run(
-    "INSERT INTO recurring_income (user_id, household_id, amount, type, description, day_of_month) VALUES (?, ?, ?, 'salary', ?, 25)",
-    [mattId, householdId, SEED_INCOME_CENTS.mattSalary, "Monthly salary"]
+    "INSERT INTO recurring_income (user_id, household_id, amount, type, description, day_of_month, next_date) VALUES (?, ?, ?, 'salary', ?, 25, ?)",
+    [mattId, householdId, SEED_INCOME_CENTS.mattSalary, "Monthly salary", nextMonthOn(25)]
   );
   await run(
-    "INSERT INTO recurring_income (user_id, household_id, amount, type, description, day_of_month) VALUES (?, ?, ?, 'salary', ?, 28)",
-    [sydneyId, householdId, SEED_INCOME_CENTS.sydneySalary, "Monthly salary"]
+    "INSERT INTO recurring_income (user_id, household_id, amount, type, description, day_of_month, next_date) VALUES (?, ?, ?, 'salary', ?, 28, ?)",
+    [sydneyId, householdId, SEED_INCOME_CENTS.sydneySalary, "Monthly salary", nextMonthOn(28)]
   );
 
   await run(
-    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month) VALUES (?, ?, ?, ?, ?, ?)",
-    [mattId, householdId, categoryIds["Entertainment"]!, 15_900, "Netflix + Spotify", 1]
+    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month, next_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [mattId, householdId, categoryIds["Entertainment"]!, 15_900, "Netflix + Spotify", 1, nextMonthOn(1)]
   );
   await run(
-    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month) VALUES (?, ?, ?, ?, ?, ?)",
-    [sydneyId, householdId, categoryIds["Healthcare"]!, 89_000, "Gym membership", 5]
+    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month, next_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [sydneyId, householdId, categoryIds["Healthcare"]!, 89_000, "Gym membership", 5, nextMonthOn(5)]
   );
   await run(
-    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month) VALUES (?, ?, ?, ?, ?, ?)",
-    [mattId, householdId, categoryIds["Insurance"]!, 58_000, "Car insurance debit order", 15]
+    "INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month, next_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    [mattId, householdId, categoryIds["Insurance"]!, 58_000, "Car insurance debit order", 15, nextMonthOn(15)]
   );
 
   console.log("Created recurring income and expenses.");

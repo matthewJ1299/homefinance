@@ -57,12 +57,14 @@ export class AdminHouseholdService {
   async setStatus(
     actorUserId: number,
     householdId: number,
-    to: AccessStatus
+    to: AccessStatus,
+    /** Shown to whoever is shut out. Dropped when they are let in. */
+    note?: string | null
   ): Promise<AccessTransition & { name: string }> {
     return withTransaction(async () => {
       const house = await this.lock(householdId);
       const transition = requireTransition(house.name, house.approvalStatus, to);
-      await this.households.setApprovalStatus(householdId, to);
+      await this.households.setApprovalStatus(householdId, to, to === "active" ? null : note?.trim() || null);
       // First approval only. A reinstated house keeps what the admin had chosen,
       // and so does a pending one whose features were set before approving it.
       const firstApproval = to === "active" && house.approvalStatus !== "suspended";

@@ -40,18 +40,23 @@ export function BalanceCheckSheet({
   })();
   const diff = statedMinor == null ? null : statedMinor - account.balance;
 
-  function accept() {
+  // Until someone says what it started with, a gap is most likely exactly that.
+  const canStart = !account.hasStartingBalance;
+
+  function accept(as: "unaccounted" | "starting") {
     if (statedMinor == null) return;
     startTransition(async () => {
-      const res = await reconcileAccount(account!.id, statedMinor!);
+      const res = await reconcileAccount(account!.id, statedMinor!, as);
       if (!res.success) {
         toast.error(res.error);
         return;
       }
       toast.success(
-        res.adjusted === 0
-          ? "Already matches your bank."
-          : `Recorded ${formatRand(Math.abs(res.adjusted))} as Unaccounted.`
+        as === "starting"
+          ? "Starting balance set."
+          : res.adjusted === 0
+            ? "Already matches your bank."
+            : `Recorded ${formatRand(Math.abs(res.adjusted))} as Unaccounted.`
       );
       onOpenChange(false);
       router.refresh();
@@ -91,17 +96,35 @@ export function BalanceCheckSheet({
 
         {diff != null && diff !== 0 ? (
           <p className="text-sm leading-relaxed text-muted-foreground">
+            {canStart ? (
+              <>
+                If that&rsquo;s what was in the account before you started using HomeFinance, set it
+                as the starting balance. Your budget won&rsquo;t change. If not, it&rsquo;s probably{" "}
+              </>
+            ) : (
+              "Probably "
+            )}
             {diff < 0
-              ? "Probably a spend you haven't logged."
-              : "Probably money in that hasn't been logged."}{" "}
+              ? "a spend you haven't logged."
+              : "money in that hasn't been logged."}{" "}
             You can go and find it, or accept the difference — we&rsquo;ll record it as one{" "}
             {formatRand(Math.abs(diff))} line called Unaccounted so the number stays honest.
           </p>
         ) : null}
 
         <div className="space-y-2">
+          {canStart && diff != null && diff !== 0 ? (
+            <Button
+              onClick={() => accept("starting")}
+              disabled={pending}
+              className="h-12 w-full rounded-xl text-base"
+            >
+              Set as the starting balance
+            </Button>
+          ) : null}
           <Button
-            onClick={accept}
+            onClick={() => accept("unaccounted")}
+            variant={canStart && diff != null && diff !== 0 ? "outline" : "default"}
             disabled={pending || statedMinor == null}
             className="h-12 w-full rounded-xl text-base"
           >

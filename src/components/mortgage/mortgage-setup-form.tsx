@@ -1,5 +1,6 @@
 "use client";
 
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { useState, useTransition, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { saveMortgageConfig } from "@/lib/actions/mortgage.actions";
@@ -169,7 +170,7 @@ export function MortgageSetupForm({ users, initialValues, submitLabel }: Mortgag
         loanAmount: toMinorUnits(loan),
         annualInterestRate: rate,
         loanTermMonths: years * 12,
-        startDate: startDate || new Date().toISOString().slice(0, 10),
+        startDate: startDate || nowInAppTz().date,
         targetEquityUserAPct: targetEquity,
         users: [
           { userId: users[0].id, initialDeposit: toMinorUnits(u1d), baseSplitPct: u1s, monthlyCap: u1c ? toMinorUnits(u1c) : undefined },

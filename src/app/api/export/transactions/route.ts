@@ -1,3 +1,4 @@
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -12,7 +13,7 @@ export async function GET() {
   const userId = Number(session.user.id);
   const service = new TransactionExportService();
   const csv = await service.buildCsvForUser(userId);
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = nowInAppTz().date;
   const filename = `homefinance-transactions-${stamp}.csv`;
   return new NextResponse(csv, {
     status: 200,

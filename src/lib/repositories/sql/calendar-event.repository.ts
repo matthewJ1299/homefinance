@@ -201,8 +201,8 @@ export class CalendarEventRepository implements ICalendarEventRepository {
       `INSERT INTO calendar_events (
         created_by_user_id, household_id, name, location, date, end_date, time, end_time, notes,
         recurrence_type, recurrence_day_of_month, reminder_minutes,
-        category_id, is_shared, priority
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        category_id, is_shared, priority, expected_cost_minor
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.createdByUserId,
         hid,
@@ -219,6 +219,7 @@ export class CalendarEventRepository implements ICalendarEventRepository {
         data.categoryId ?? null,
         data.isShared !== false,
         data.priority ?? 2,
+        data.expectedCostMinor ?? null,
       ]
     );
     const id = await lastInsertId();
@@ -279,6 +280,10 @@ export class CalendarEventRepository implements ICalendarEventRepository {
     if (data.priority !== undefined) {
       updates.push("priority = ?");
       params.push(data.priority);
+    }
+    if (data.expectedCostMinor !== undefined) {
+      updates.push("expected_cost_minor = ?");
+      params.push(data.expectedCostMinor);
     }
     if (updates.length > 0) {
       const hid = requireHouseholdId();

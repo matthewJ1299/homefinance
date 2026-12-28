@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import type { AccessStatus } from "@/lib/access/account-access";
@@ -41,19 +43,22 @@ export function AccessActions({
   onSettled?: () => void;
 }) {
   const [confirming, setConfirming] = useState<AccessTransition | null>(null);
+  const noteId = useId();
+  const [note, setNote] = useState("");
   const { isPending, run } = useAdminAction();
 
   function apply({ to, past }: AccessTransition) {
     run(
       () =>
         target.kind === "house"
-          ? adminSetHouseholdStatus({ householdId: target.id, status: to })
-          : adminSetUserStatus({ userId: target.id, status: to }),
+          ? adminSetHouseholdStatus({ householdId: target.id, status: to, note })
+          : adminSetUserStatus({ userId: target.id, status: to, note }),
       {
         success: `${past} ${target.name}.`,
         optimistic: onOptimistic,
         onSettled: () => {
           setConfirming(null);
+          setNote("");
           onSettled?.();
         },
       }
@@ -90,7 +95,21 @@ export function AccessActions({
         destructive
         isPending={isPending}
         onConfirm={() => confirming && apply(confirming)}
-      />
+      >
+        <div className="mt-3 space-y-1">
+          <Label htmlFor={noteId}>Reason (optional)</Label>
+          <Input
+            id={noteId}
+            value={note}
+            maxLength={300}
+            onChange={(e) => setNote(e.target.value)}
+            aria-describedby={`${noteId}-hint`}
+          />
+          <p id={`${noteId}-hint`} className="text-xs text-muted-foreground">
+            {target.kind === "house" ? "Everyone in the house sees" : "They see"} this when they sign in.
+          </p>
+        </div>
+      </ConfirmDialog>
     </>
   );
 }

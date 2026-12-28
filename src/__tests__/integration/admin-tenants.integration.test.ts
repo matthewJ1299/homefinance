@@ -143,7 +143,10 @@ describe.runIf(HAS_DB)("admin tenants", () => {
 
   it("can approve a house that was rejected by mistake", async () => {
     const id = await house("pending");
-    await houseSvc.setStatus(actor, id, "rejected");
+    await houseSvc.setStatus(actor, id, "rejected", "  We only take family.  ");
+    const { getAdminReportingRepository } = await import("@/lib/repositories");
+    const rejected = await getAdminReportingRepository().listHousesForApproval("rejected");
+    expect(rejected.find((h) => h.id === id)?.note).toBe("We only take family.");
     await houseSvc.setStatus(actor, id, "active");
     expect(await readStatus(id)).toBe("active");
     expect(await enabledKeys(id)).toEqual(["goals", "mortgage"]);

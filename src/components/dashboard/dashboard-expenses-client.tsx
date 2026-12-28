@@ -17,7 +17,6 @@ import { formatRand } from "@/lib/utils/currency";
 export function DashboardExpensesClient({
   userId,
   month,
-  monthLabelPretty,
   categories,
   otherUserName,
   primaryAccountId,
@@ -27,7 +26,6 @@ export function DashboardExpensesClient({
 }: {
   userId: number;
   month: string;
-  monthLabelPretty: string;
   categories: Category[];
   otherUserName?: string;
   primaryAccountId?: number | null;
@@ -96,9 +94,6 @@ export function DashboardExpensesClient({
               </Link>
             }
           />
-          <p className="mb-3 text-sm tabular-nums text-muted-foreground">
-            {monthLabelPretty}: {formatRand(merged.incomeSumMinor)} in, {formatRand(merged.expenseSumMinor)} out
-          </p>
           <DashboardRecentTransactionsList
             byDate={merged.byDate}
             dates={merged.dates}

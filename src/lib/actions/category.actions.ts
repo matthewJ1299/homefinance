@@ -1,5 +1,7 @@
 "use server";
 
+import { isUniqueViolation, readableError } from "@/lib/utils/readable-error";
+import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -20,7 +22,7 @@ export async function createCategory(formData: {
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = createCategorySchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const repo = getCategoryRepository();
   try {
     const category = await repo.create(parsed.data);
@@ -31,8 +33,8 @@ export async function createCategory(formData: {
     revalidatePath("/budget");
     return { success: true, id: category.id };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to create category";
-    if (message.includes("UNIQUE") || message.includes("unique")) {
+    const message = readableError(e, "Failed to create category. Try again.");
+    if (isUniqueViolation(e)) {
       return { success: false, error: "A category with this name already exists." };
     }
     return { success: false, error: message };
@@ -57,7 +59,7 @@ export async function updateCategory(
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = updateCategorySchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const updates = parsed.data;
   if (Object.keys(updates).length === 0) return { success: true };
   const repo = getCategoryRepository();
@@ -70,8 +72,8 @@ export async function updateCategory(
     revalidatePath("/budget");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to update category";
-    if (message.includes("UNIQUE") || message.includes("unique")) {
+    const message = readableError(e, "Failed to update category. Try again.");
+    if (isUniqueViolation(e)) {
       return { success: false, error: "A category with this name already exists." };
     }
     return { success: false, error: message };
@@ -103,7 +105,7 @@ export async function reorderCategory(
     revalidatePath("/budget");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to reorder";
+    const message = readableError(e, "Failed to reorder. Try again.");
     return { success: false, error: message };
   }
 }
@@ -140,7 +142,7 @@ export async function reorderCategories(
     revalidatePath("/budget");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to reorder categories";
+    const message = readableError(e, "Failed to reorder categories. Try again.");
     return { success: false, error: message };
   }
 }
@@ -173,7 +175,7 @@ export async function deleteCategory(id: number): Promise<CategoryActionResult> 
     revalidatePath("/budget");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to delete category";
+    const message = readableError(e, "Failed to delete category. Try again.");
     return { success: false, error: message };
   }
 }

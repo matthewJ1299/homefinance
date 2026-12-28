@@ -122,15 +122,6 @@ export class IncomeRepository implements IIncomeRepository {
     return { id: await lastInsertId() };
   }
 
-  async hasIncomeFromRecurring(recurringIncomeId: number, month: string): Promise<boolean> {
-    const hid = requireHouseholdId();
-    const row = await get<{ id: number }>(
-      "SELECT id FROM income WHERE household_id = ? AND recurring_income_id = ? AND month = ? LIMIT 1",
-      [hid, recurringIncomeId, month]
-    );
-    return !!row;
-  }
-
   async update(id: number, data: UpdateIncomeInput): Promise<void> {
     const updates: string[] = [];
     const params: (string | number | null)[] = [];

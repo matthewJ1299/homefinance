@@ -8,8 +8,6 @@ export type MergedDayRow =
 export interface RecentMergedByDateResult {
   byDate: Record<string, MergedDayRow[]>;
   dates: string[];
-  incomeSumMinor: number;
-  expenseSumMinor: number;
 }
 
 /**
@@ -42,14 +40,10 @@ export function buildRecentMergedByDate(
   merged.sort((a, b) => b.date.localeCompare(a.date) || b.sortKey - a.sortKey);
   const slice = merged.slice(0, Math.max(0, limit));
 
-  let incomeSumMinor = 0;
-  let expenseSumMinor = 0;
   const byDate: Record<string, MergedDayRow[]> = {};
   for (const x of slice) {
-    if (x.row.kind === "income") incomeSumMinor += x.row.income.amount;
-    else expenseSumMinor += x.row.expense.amount;
     (byDate[x.date] ??= []).push(x.row);
   }
   const dates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-  return { byDate, dates, incomeSumMinor, expenseSumMinor };
+  return { byDate, dates };
 }

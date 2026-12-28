@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { SetupWizardAccountsStep } from "@/components/setup-wizard/steps/setup-wizard-accounts-step";
+import { OnboardingStyleStep } from "@/components/onboarding/steps/onboarding-style-step";
+import type { HomeMode } from "@/lib/features/home-mode";
 import { OnboardingPaydayStep } from "@/components/onboarding/steps/onboarding-payday-step";
 import { OnboardingIncomeStep } from "@/components/onboarding/steps/onboarding-income-step";
 import { OnboardingCategoriesStep } from "@/components/onboarding/steps/onboarding-categories-step";
@@ -12,14 +14,15 @@ import { OnboardingBudgetStep } from "@/components/onboarding/steps/onboarding-b
 import { OnboardingHouseholdStep } from "@/components/onboarding/steps/onboarding-household-step";
 import type { HouseholdPanelData } from "@/components/household/load-household-panel-data";
 import {
-  ONBOARDING_STEPS,
   ONBOARDING_STEP_DESCRIPTIONS,
   ONBOARDING_STEP_HEADINGS,
-  onboardingStepIndex,
+  onboardingStepsFor,
   resolveOnboardingStep,
   type OnboardingStep,
 } from "@/lib/onboarding/steps";
 import {
+  updateBudgetMonthStartDayAction,
+  updateHomeModeAction,
   updateSetupWizardStatusAction,
   updateSetupWizardStepAction,
 } from "@/lib/actions/user-preferences.actions";
@@ -41,6 +44,7 @@ export function OnboardingFlow(props: {
   budgetOverview: BudgetOverviewResult;
   household: HouseholdPanelData;
   meUserId: number;
+  homeMode: HomeMode;
 }) {
   const {
     setupStatus,
@@ -52,22 +56,26 @@ export function OnboardingFlow(props: {
     budgetOverview,
     household,
     meUserId,
+    homeMode,
   } = props;
 
   const router = useRouter();
-  const initialStep = resolveOnboardingStep(storedStep);
-  const initialStepIndex = onboardingStepIndex(initialStep);
+  const [mode, setMode] = useState<HomeMode>(homeMode);
+  const isOwner = household.isOwner;
+  const steps = useMemo(() => onboardingStepsFor({ isOwner, homeMode: mode }), [isOwner, mode]);
+  const initialStep = resolveOnboardingStep(storedStep, steps);
+  const isPast = (s: OnboardingStep) => steps.indexOf(s) >= 0 && steps.indexOf(s) < steps.indexOf(initialStep);
   const [step, setStep] = useState<OnboardingStep>(initialStep);
-  const [accountsReady, setAccountsReady] = useState(initialStepIndex > 1);
+  const [accountsReady, setAccountsReady] = useState(isPast("accounts"));
   const [paydayDay, setPaydayDay] = useState(budgetMonthStartDay);
-  const [paydaySaved, setPaydaySaved] = useState(initialStepIndex > 2);
-  const [incomeAdded, setIncomeAdded] = useState(initialStepIndex > 3);
-  const [categoriesReady, setCategoriesReady] = useState(initialStepIndex > 4);
+  const [incomeAdded, setIncomeAdded] = useState(isPast("income"));
+  const [categoriesReady, setCategoriesReady] = useState(isPast("categories"));
   const [isPending, startTransition] = useTransition();
   const categoriesPersistRef = useRef<(() => Promise<boolean>) | null>(null);
   const startedRef = useRef(false);
 
-  const stepIndex = onboardingStepIndex(step);
+  const stepIndex = steps.indexOf(step);
+  const isLastStep = stepIndex === steps.length - 1;
   const progressValue = stepIndex + 1;
   // The default wording asks you to add people, which only an owner can do.
   const description =
@@ -83,7 +91,6 @@ export function OnboardingFlow(props: {
       startTransition(async () => {
         const result = await updateSetupWizardStatusAction("in_progress");
         if (!result.success) toast.error(result.error);
-        else await updateSetupWizardStepAction("accounts");
       });
     }
   }, [setupStatus]);
@@ -101,13 +108,15 @@ export function OnboardingFlow(props: {
     switch (step) {
       // Naming the house and inviting someone are both optional.
       case "household":
+      case "style":
         return true;
+      // Only here for the calendar and lists? Then there may be no account to add.
       case "accounts":
-        return accountsReady;
+        return accountsReady || mode === "tracker";
+      // Not everyone in a house has an income, and they may still want a budget.
       case "payday":
-        return paydaySaved;
       case "income":
-        return incomeAdded;
+        return true;
       case "categories":
         return categoriesReady;
       case "budget":
@@ -117,7 +126,7 @@ export function OnboardingFlow(props: {
         return Boolean(_exhaustive);
       }
     }
-  }, [step, accountsReady, paydaySaved, incomeAdded, categoriesReady]);
+  }, [step, mode, accountsReady, categoriesReady]);
 
   const skipSetup = () => {
     startTransition(async () => {
@@ -151,8 +160,15 @@ export function OnboardingFlow(props: {
       if (!ok) return;
     }
 
-    const idx = onboardingStepIndex(step);
-    const next = ONBOARDING_STEPS[idx + 1];
+    if (step === "payday") {
+      const saved = await updateBudgetMonthStartDayAction(paydayDay);
+      if (!saved.success) {
+        toast.error(saved.error);
+        return;
+      }
+    }
+
+    const next = steps[stepIndex + 1];
     if (!next) {
       finishSetup();
       return;
@@ -161,9 +177,20 @@ export function OnboardingFlow(props: {
     persistStep(next);
   };
 
+  const chooseMode = (next: HomeMode) => {
+    const previous = mode;
+    setMode(next);
+    startTransition(async () => {
+      const result = await updateHomeModeAction(next);
+      if (!result.success) {
+        setMode(previous);
+        toast.error(result.error);
+      }
+    });
+  };
+
   const goBack = () => {
-    const idx = onboardingStepIndex(step);
-    const prev = ONBOARDING_STEPS[idx - 1];
+    const prev = steps[stepIndex - 1];
     if (!prev) return;
     setStep(prev);
     persistStep(prev);
@@ -175,10 +202,10 @@ export function OnboardingFlow(props: {
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">Getting started</p>
           <span className="text-xs text-muted-foreground">
-            Step {stepIndex + 1} of {ONBOARDING_STEPS.length}
+            Step {stepIndex + 1} of {steps.length}
           </span>
         </div>
-        <Progress value={progressValue} max={ONBOARDING_STEPS.length} />
+        <Progress value={progressValue} max={steps.length} />
         <div className="space-y-1">
           <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{ONBOARDING_STEP_HEADINGS[step]}</h1>
           <p className="text-sm text-muted-foreground">{description}</p>
@@ -192,16 +219,16 @@ export function OnboardingFlow(props: {
             meUserId={meUserId}
           />
         ) : null}
+        {step === "style" ? (
+          <OnboardingStyleStep mode={mode} onChange={chooseMode} disabled={isPending} />
+        ) : null}
         {step === "accounts" ? (
           <SetupWizardAccountsStep onReadyChange={setAccountsReady} />
         ) : null}
         {step === "payday" ? (
           <OnboardingPaydayStep
-            budgetMonthStartDay={paydayDay}
-            onSaved={(day) => {
-              setPaydayDay(day);
-              setPaydaySaved(true);
-            }}
+            day={paydayDay}
+            onChange={setPaydayDay}
           />
         ) : null}
         {step === "income" ? (
@@ -214,6 +241,7 @@ export function OnboardingFlow(props: {
         {step === "categories" ? (
           <OnboardingCategoriesStep
             categories={categories}
+            suggestUsual={setupStatus !== "completed"}
             onReadyChange={setCategoriesReady}
             onPersistRef={categoriesPersistRef}
           />
@@ -236,13 +264,13 @@ export function OnboardingFlow(props: {
           >
             Back
           </Button>
-          {step === "budget" ? (
-            <Button type="button" onClick={finishSetup} disabled={isPending}>
+          {isLastStep ? (
+            <Button type="button" onClick={() => void goNext()} disabled={isPending || !canGoNext}>
               Finish
             </Button>
           ) : (
             <Button type="button" onClick={() => void goNext()} disabled={isPending || !canGoNext}>
-              Continue
+              {step === "income" && !incomeAdded ? "Continue without income" : "Continue"}
             </Button>
           )}
         </div>

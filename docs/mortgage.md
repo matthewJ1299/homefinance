@@ -24,6 +24,12 @@ Loan months are numbered from `start_date` (month 1 = first payment month).
 
 On `/mortgage`, open **Interest rate changes** to add rows such as “from loan month 6 → 11%”. Saving recalculates the projected schedule and upcoming payment amounts.
 
+### Payments from spending
+
+A spend in the Mortgage category (`semantic_key = 'mortgage'`) is a bond payment. `ExpenseService` calls `MortgageService.syncExpensePayments` whenever one is created or changed, which writes one `mortgage_payments` row per person for their share, linked by `expense_id`. Deleting the spend removes them by cascade.
+
+Spends from before the loan was set up, or from before they counted here, are offered on `/mortgage` rather than added, because the loan amount may already allow for them.
+
 ### "What I owe" page
 
 `/what-i-owe` is a statement for the signed-in user, gated by `users.owed_to_me_enabled`

@@ -1,5 +1,6 @@
 "use client";
 
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -63,7 +64,7 @@ function useCalendarView(): [CalendarView, (view: CalendarView) => void] {
   ];
 }
 
-const getTodayDateStr = () => format(new Date(), "yyyy-MM-dd");
+const getTodayDateStr = () => nowInAppTz().date;
 
 function getMonthRange(date: Date): { start: string; end: string } {
   const y = date.getFullYear();
@@ -195,6 +196,7 @@ export function CalendarClientCustom() {
             categoryId: number | null;
             isShared: boolean;
             priority: number;
+            expectedCostMinor: number | null;
           }) => {
             setInitialFormValues({
               name: data.name,
@@ -210,6 +212,7 @@ export function CalendarClientCustom() {
               categoryId: data.categoryId ?? null,
               isShared: data.isShared !== false,
               priority: typeof data.priority === "number" ? data.priority : 2,
+              expectedCostMinor: data.expectedCostMinor ?? null,
             });
             setFormOpen(true);
           }
@@ -229,6 +232,7 @@ export function CalendarClientCustom() {
             categoryId: occurrence.categoryId ?? null,
             isShared: occurrence.isShared,
             priority: occurrence.priority ?? 2,
+            expectedCostMinor: occurrence.expectedCostMinor,
           });
           setFormOpen(true);
         });
@@ -267,7 +271,7 @@ export function CalendarClientCustom() {
         recurrenceType: String(body.recurrenceType ?? "none"),
         reminderMinutes: null,
         reminders: [],
-        expectedCostMinor: null,
+        expectedCostMinor: (body.expectedCostMinor as number | null | undefined) ?? null,
         expenseCategoryId: null,
         loggedExpenseId: null,
         categoryId: (body.categoryId as number | null | undefined) ?? null,

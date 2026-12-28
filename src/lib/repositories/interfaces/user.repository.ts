@@ -100,6 +100,8 @@ export interface IUserRepository {
    * Active super-admins across every household. System use only: it needs no
    * tenant context and must not back anything a member can see.
    */
+  /** What an admin told someone they shut out, from their own account or the whole house. */
+  getAccessNote(userId: number, from: "account" | "household"): Promise<string | null>;
   findActiveSuperAdmins(): Promise<{ id: number; householdId: number }[]>;
   /** True if any row uses this email (case-insensitive trim). */
   emailExists(email: string): Promise<boolean>;

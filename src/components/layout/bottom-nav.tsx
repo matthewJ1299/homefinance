@@ -51,6 +51,9 @@ export function BottomNav({
   const pathname = usePathname();
   const addActive = pathname === "/add" || pathname.startsWith("/add/");
 
+  // Setup has its own Continue button in the same place.
+  if (pathname === "/welcome") return null;
+
   const items = bottomNavItemsFor(homeMode);
   const mobileLeftItems = items.slice(0, 2);
   const mobileRightItems = items.slice(2, 4);

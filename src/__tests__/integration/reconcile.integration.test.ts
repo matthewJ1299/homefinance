@@ -70,11 +70,11 @@ describe.runIf(HAS_DB).each([
       // construction and PopulationService cannot quietly drop them again.
       const { all, run } = await import("@/lib/db");
       await run(
-        `INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [users[0].id, householdId, categories[0].id, 15_900, "Streaming", 5]
+        `INSERT INTO recurring_expenses (user_id, household_id, category_id, amount, note, day_of_month, next_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [users[0].id, householdId, categories[0].id, 15_900, "Streaming", 5, `${month}-05`]
       );
-      const populated = await new PopulationService().populateMonth(month, users[0].id);
+      const populated = await new PopulationService().recordDue(`${month}-28`, users[0].id);
       expect(populated.expensesCreated).toBeGreaterThan(0);
       const mismatched = await all<{ id: number; note: string | null }>(
         `SELECT e.id, e.note

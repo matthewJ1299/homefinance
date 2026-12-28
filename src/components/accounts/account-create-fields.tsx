@@ -11,8 +11,11 @@ export function AccountCreateFields(props: {
   onTypeChange: (type: AccountType) => void;
   creditLimitInput: string;
   onCreditLimitInputChange: (creditLimitInput: string) => void;
+  balanceInput: string;
+  onBalanceInputChange: (balanceInput: string) => void;
 }) {
-  const { name, onNameChange, type, onTypeChange, creditLimitInput, onCreditLimitInputChange } = props;
+  const { name, onNameChange, type, onTypeChange, creditLimitInput, onCreditLimitInputChange, balanceInput, onBalanceInputChange } =
+    props;
 
   return (
     <div className="space-y-3">
@@ -42,8 +45,9 @@ export function AccountCreateFields(props: {
 
       {type === "credit" && (
         <div>
-          <Label>Credit limit (R)</Label>
+          <Label htmlFor="account-create-limit">Credit limit (R)</Label>
           <Input
+            id="account-create-limit"
             type="text"
             inputMode="decimal"
             placeholder="0.00"
@@ -52,6 +56,23 @@ export function AccountCreateFields(props: {
           />
         </div>
       )}
+
+      <div>
+        <Label htmlFor="account-create-balance">
+          {type === "credit" ? "What you owe on it now (R)" : "What's in it now (R)"}
+        </Label>
+        <Input
+          id="account-create-balance"
+          type="text"
+          inputMode="decimal"
+          placeholder="0.00"
+          value={balanceInput}
+          onChange={(e) => onBalanceInputChange(e.target.value)}
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          Optional. It sets the balance and doesn&rsquo;t change your budget.
+        </p>
+      </div>
     </div>
   );
 }

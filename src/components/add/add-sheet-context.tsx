@@ -1,19 +1,10 @@
 "use client";
 
+import type { AddSheetData } from "./load-add-sheet-data";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import type { HouseholdMember } from "@/lib/types/household-member";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
 import { AddSheet, type AddSheetCategory, type AddSheetPrefill } from "./add-sheet";
-
-interface AddSheetData {
-  me: HouseholdMember;
-  members: HouseholdMember[];
-  categories: AddSheetCategory[];
-  accounts: { id: number; name: string; ownerUserId: number }[];
-  defaultAccountId?: number;
-  /** The date the sheet opens on, inside the current budget period. */
-  defaultDate: string;
-}
 
 interface AddSheetContextValue {
   /** Opens the sheet, optionally prefilled -- a list's shop, a calendar event. */
@@ -60,6 +51,7 @@ export function AddSheetProvider({
             accounts={data.accounts}
             defaultAccountId={data.defaultAccountId}
             defaultDate={data.defaultDate}
+            showBudget={data.showBudget}
             prefill={prefill ?? {}}
           />
         </ErrorBoundary>

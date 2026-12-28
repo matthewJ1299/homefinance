@@ -117,15 +117,31 @@ describe.runIf(HAS_DB)("Mortgage interest recalc (integration)", () => {
     }
   });
 
+  async function recordPayment(userId: number, amount: number, paymentDate: string) {
+    const [sy, sm] = TEST_MORTGAGE.startDate.split("-").map(Number);
+    const [y, m] = paymentDate.split("-").map(Number);
+    const { getMortgageRepository } = await import("@/lib/repositories");
+    await getMortgageRepository().insertPayment({
+      mortgageId: backup!.config.id,
+      userId,
+      paymentDate,
+      monthNumber: (y - sy) * 12 + (m - sm) + 1,
+      amount,
+      principalPortion: amount,
+      interestPortion: 0,
+      isExtraPayment: false,
+    });
+    await service.getSchedule();
+  }
+
   it("recalculates each payment's interest from prior principal after 48 monthly payments", async () => {
     for (let month = 1; month <= 48; month++) {
       const userId = month % 2 === 1 ? userIds[0] : userIds[1];
-      const ok = await service.recordPaymentFromExpense(
+      await recordPayment(
         userId,
         monthlyPayment,
         paymentDateForMonth(TEST_MORTGAGE.startDate, month)
       );
-      expect(ok).toBe(true);
     }
 
     const { getMortgageRepository } = await import("@/lib/repositories");
@@ -156,7 +172,7 @@ describe.runIf(HAS_DB)("Mortgage interest recalc (integration)", () => {
 
   it("keeps interest declining over 100 sequential DB round-trips", async () => {
     for (let month = 1; month <= 100; month++) {
-      await service.recordPaymentFromExpense(
+      await recordPayment(
         userIds[month % 2]!,
         monthlyPayment,
         paymentDateForMonth(TEST_MORTGAGE.startDate, month)
@@ -184,7 +200,7 @@ describe.runIf(HAS_DB)("Mortgage interest recalc (integration)", () => {
 
   it("matches schedule actual rows after getSchedule recalculates stored payments", async () => {
     for (let month = 1; month <= 36; month++) {
-      await service.recordPaymentFromExpense(
+      await recordPayment(
         userIds[0]!,
         monthlyPayment,
         paymentDateForMonth(TEST_MORTGAGE.startDate, month)
@@ -212,19 +228,19 @@ describe.runIf(HAS_DB)("Mortgage interest recalc (integration)", () => {
     const splitB = monthlyPayment - splitA;
 
     for (let priorMonth = 1; priorMonth < month; priorMonth++) {
-      await service.recordPaymentFromExpense(
+      await recordPayment(
         userIds[priorMonth % 2]!,
         monthlyPayment,
         paymentDateForMonth(TEST_MORTGAGE.startDate, priorMonth)
       );
     }
 
-    await service.recordPaymentFromExpense(
+    await recordPayment(
       userIds[0]!,
       splitA,
       paymentDateForMonth(TEST_MORTGAGE.startDate, month)
     );
-    await service.recordPaymentFromExpense(
+    await recordPayment(
       userIds[1]!,
       splitB,
       paymentDateForMonth(TEST_MORTGAGE.startDate, month)
@@ -259,7 +275,7 @@ describe.runIf(HAS_DB)("Mortgage interest recalc (integration)", () => {
 
   it("recalculates upcoming payment when a new rate period starts", async () => {
     for (let month = 1; month <= 5; month++) {
-      await service.recordPaymentFromExpense(
+      await recordPayment(
         userIds[month % 2]!,
         monthlyPayment,
         paymentDateForMonth(TEST_MORTGAGE.startDate, month)

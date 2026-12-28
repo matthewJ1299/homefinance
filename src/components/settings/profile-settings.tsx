@@ -16,7 +16,7 @@ export function ProfileSettings({ name, email, twoFactor }: ProfileSettingsProps
           Your sign-in identity. Contact an administrator to change your email or household.
         </p>
       </div>
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      <dl className="grid grid-cols-[minmax(0,1fr)] gap-3 text-sm [overflow-wrap:anywhere] sm:grid-cols-2">
         <div>
           <dt className="text-muted-foreground">Name</dt>
           <dd className="font-medium">{name}</dd>

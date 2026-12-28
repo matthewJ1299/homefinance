@@ -1,5 +1,6 @@
 "use server";
 
+import { readableError } from "@/lib/utils/readable-error";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -72,7 +73,7 @@ export async function updateHomeModeAction(mode: HomeMode): Promise<UpdateHomeMo
   try {
     await getUserRepository().setHomeMode(userId, mode);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update home mode.";
+    const message = readableError(err, "Failed to update home mode. Try again.");
     return { success: false, error: message };
   }
 
@@ -108,7 +109,7 @@ export async function updateSetupWizardStatusAction(
     }
     await repo.setSetupWizardStatus(userId, status);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update setup wizard state.";
+    const message = readableError(err, "Failed to update setup wizard state. Try again.");
     return { success: false, error: message };
   }
 
@@ -135,7 +136,7 @@ export async function updateSetupWizardStepAction(
   try {
     await getUserRepository().setSetupWizardStep(userId, step);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to update onboarding step.";
+    const message = readableError(err, "Failed to update onboarding step. Try again.");
     return { success: false, error: message };
   }
 

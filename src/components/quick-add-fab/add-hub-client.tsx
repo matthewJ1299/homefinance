@@ -1,5 +1,6 @@
 "use client";
 
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -179,7 +180,7 @@ export function AddHubClient(props: AddHubProps) {
         <EventFormDialog
           open={modal === "calendar"}
           onOpenChange={(open) => !open && setModal(null)}
-          defaultDate={new Date().toISOString().slice(0, 10)}
+          defaultDate={nowInAppTz().date}
           defaultTime={null}
           onSubmit={async (values) => {
             const res = await fetch("/api/calendar/events", {

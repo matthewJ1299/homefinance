@@ -163,6 +163,16 @@ export class ReconImportItemRepository implements IReconImportItemRepository {
     return row?.n ?? 0;
   }
 
+  async claimPending(id: number, userId: number, status: ReconImportItemStatus): Promise<boolean> {
+    const row = await get<{ id: number }>(
+      `UPDATE recon_import_items SET status = ?, updated_at = NOW()
+        WHERE id = ? AND user_id = ? AND household_id = ?
+          AND status IN ('pending_add', 'pending_duplicate') RETURNING id`,
+      [status, id, userId, requireHouseholdId()]
+    );
+    return row != null;
+  }
+
   async updateStatusById(id: number, userId: number, status: ReconImportItemStatus): Promise<void> {
     const hid = requireHouseholdId();
     await run(

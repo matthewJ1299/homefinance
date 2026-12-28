@@ -65,7 +65,12 @@ export interface IMortgageRepository {
     interestPortion: number;
     isExtraPayment: boolean;
     note?: string | null;
+    expenseId?: number | null;
   }): Promise<number>;
+  /** Removes the payments one spend raised. */
+  deletePaymentsForExpense(expenseId: number): Promise<void>;
+  /** Bond spends since `fromDate` with no payment recorded for them, oldest first. */
+  findUnrecordedBondExpenses(fromDate: string): Promise<Array<{ id: number; amount: number }>>;
   updatePaymentPrincipalInterest(
     paymentId: number,
     principalPortion: number,

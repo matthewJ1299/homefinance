@@ -54,7 +54,7 @@ export function Dialog({ open, onOpenChange, children, className }: DialogProps)
       ref={ref}
       onClick={handleBackdropClick}
       className={cn(
-        "fixed inset-0 z-50 max-h-[100dvh] w-full max-w-lg mx-auto rounded-lg border bg-background p-4 shadow-lg backdrop:bg-black/50",
+        "fixed inset-0 z-50 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border bg-background p-4 shadow-lg backdrop:bg-black/50",
         className
       )}
     >
