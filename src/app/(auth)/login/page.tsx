@@ -8,11 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { safeCallbackPath } from "@/lib/access/safe-callback-path";
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const callbackUrl = safeCallbackPath(searchParams.get("callbackUrl"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -76,9 +77,9 @@ function LoginForm() {
             {loading ? "Signing in..." : "Sign in"}
           </Button>
           <p className="text-sm text-muted-foreground text-center">
-            Need a household?{" "}
+            New here?{" "}
             <Link href="/register" className="text-primary hover:underline">
-              Register
+              Create an account
             </Link>
           </p>
         </form>
