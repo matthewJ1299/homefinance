@@ -1,10 +1,9 @@
-import { AdminReportingRepository } from "@/lib/repositories/sql/admin-reporting.repository";
+import { getAdminReportingRepository } from "@/lib/repositories";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminQueriesPage() {
-  const repo = new AdminReportingRepository();
-  const counts = await repo.getOverviewCounts();
+  const counts = await getAdminReportingRepository().getOverviewCounts();
 
   return (
     <div className="space-y-6">

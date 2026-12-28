@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
 
   // Iterate households and bind tenant request context per household so the
   // calendar/push repositories (which require household scope) resolve correctly.
-  const householdIds = await getHouseholdRepository().listAllHouseholdIds();
+  const householdIds = await getHouseholdRepository().listActiveHouseholdIds();
   for (const householdId of householdIds) {
     setRequestContext({ householdId });
     const users = await getUserRepository().findAll();

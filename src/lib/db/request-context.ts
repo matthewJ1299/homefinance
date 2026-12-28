@@ -3,8 +3,7 @@ import { AsyncLocalStorage } from "async_hooks";
 import type pg from "pg";
 import type { FeatureKey } from "@/lib/features/registry";
 import type { HomeMode } from "@/lib/features/home-mode";
-
-export type HouseholdApprovalStatus = "pending" | "active" | "rejected";
+import type { HouseholdRole } from "@/lib/access/account-access";
 
 export interface RequestContext {
   userId?: string;
@@ -32,8 +31,8 @@ export interface RequestContext {
    * toggle takes effect on the next request. Absent means `budget`.
    */
   homeMode?: HomeMode;
-  /** Self-registration approval gate; defaults to active when column is absent. */
-  householdApprovalStatus?: HouseholdApprovalStatus;
+  /** Role within the household, read fresh each request. Absent means member. */
+  householdRole?: HouseholdRole;
   /** When true, user must change password before using the app. */
   mustChangePassword?: boolean;
   /**
@@ -112,7 +111,7 @@ const IDENTITY_KEYS = [
   "featureKeys",
   "aiTier",
   "homeMode",
-  "householdApprovalStatus",
+  "householdRole",
   "mustChangePassword",
   "budgetMonthStartDay",
 ] as const;

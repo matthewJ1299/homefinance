@@ -49,7 +49,7 @@ test.describe("Transactions + income mutations", () => {
     // The whole point of the sheet: the budget effect is on screen before save.
     await expect(sheet.getByText(/comes off Groceries/)).toBeVisible();
     await expect(sheet.getByText(/will have|goes .* over/)).toBeVisible();
-    await expect(sheet.getByRole("button", { name: /^Save R/ })).toBeEnabled();
+    await expect(sheet.getByRole("button", { name: /^Spend R/ })).toBeEnabled();
 
     await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1280, height: 800 });

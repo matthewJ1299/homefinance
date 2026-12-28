@@ -20,7 +20,7 @@ export function setRequestContextFromSession(session: Session | null): void {
     featureKeys: session.user.featureKeys,
     aiTier: session.user.aiTier ?? "free",
     homeMode: session.user.homeMode ?? "budget",
-    householdApprovalStatus: session.user.householdApprovalStatus ?? "active",
+    householdRole: session.user.householdRole ?? "member",
     mustChangePassword: session.user.mustChangePassword === true,
   });
 }

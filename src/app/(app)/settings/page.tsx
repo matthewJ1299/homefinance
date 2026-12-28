@@ -5,8 +5,6 @@ import {
   getRecurringIncomeRepository,
   getRecurringExpenseRepository,
   getSharedListRepository,
-  getHouseholdRepository,
-  getUserRepository,
 } from "@/lib/repositories";
 import { formatBudgetMonthLabel } from "@/lib/utils/date";
 import {
@@ -24,6 +22,7 @@ import { DashboardTilesSettings } from "@/components/settings/dashboard-tiles-se
 import { HomeModeSettings } from "@/components/settings/home-mode-settings";
 import { AccountsManage } from "@/components/accounts/accounts-manage";
 import { BudgetMonthRangeSettings } from "@/components/settings/budget-month-range-settings";
+import { loadHouseholdPanelData } from "@/components/household/load-household-panel-data";
 import { HouseholdMembersPanel } from "@/components/household/household-members-panel";
 import { ExportTransactionsSettings } from "@/components/settings/export-transactions-settings";
 import { ExportHouseholdSettings } from "@/components/settings/export-household-settings";
@@ -46,11 +45,7 @@ export default async function SettingsPage() {
     getSharedListRepository().findAll(),
   ]);
   const categoriesForRecurring = await getCategoryRepository().findAll();
-  const [household, allMembers] = await Promise.all([
-    getHouseholdRepository().getCurrent(),
-    getUserRepository().findAll(),
-  ]);
-  const householdMembers = allMembers.map((m) => ({ id: m.id, name: m.name }));
+  const household = await loadHouseholdPanelData();
 
   // The day the *household* runs on -- which is what the settings action
   // writes. Showing the reader's own stale column here let one member edit a
@@ -85,11 +80,7 @@ export default async function SettingsPage() {
         title="Household"
         description="Your house, who is in it, and the settings everyone shares."
       >
-        <HouseholdMembersPanel
-          householdName={household?.name ?? "Your house"}
-          members={householdMembers}
-          meUserId={userId}
-        />
+        <HouseholdMembersPanel {...household} meUserId={userId} />
         <BudgetMonthRangeSettings
           currentStartDay={budgetMonthStartDay}
           description="This is when the month starts for everyone in the house."

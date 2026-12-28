@@ -18,7 +18,8 @@ test.describe("Onboarding /welcome", () => {
     await page.getByLabel("Household name").fill(householdName);
     await page.getByLabel("Your name").fill(uniqueName("Onboard Owner"));
     await page.getByLabel("Email").fill(ownerEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Register" }).click();
     await expect(page).toHaveURL(/\/pending-approval/);
     await signOut(page);
@@ -59,7 +60,8 @@ test.describe("Onboarding skip + banner", () => {
     await page.getByLabel("Household name").fill(householdName);
     await page.getByLabel("Your name").fill(uniqueName("Skip Owner"));
     await page.getByLabel("Email").fill(ownerEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByLabel("Confirm password").fill(password);
     await page.getByRole("button", { name: "Register" }).click();
     await expect(page).toHaveURL(/\/pending-approval/);
     await signOut(page);

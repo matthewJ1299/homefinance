@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed — opening a list or an admin house sometimes did nothing
+
+In production builds about one click in eight was dropped: the server answered, but the page never changed. Both item pages sat inside a loading boundary that was already on screen, so the router had to hold the old page until the new one was ready and sometimes never switched. Each now has its own `loading.tsx`. Give any new `[id]` page under an index page the same.
+
+### Fixed — unapproved accounts could use the API
+
+Approval was checked only in the app layout. A pending or rejected account was redirected away from pages, but could still read and write its own household through API routes and server actions. `auth()` now returns no session for anyone who is not active, so every entry point is closed, and a suspension applies on the next request. Sign-in also ignores the case an email address is typed in.
+
+### Added — invites, approvals queue and tenant management
+
+House owners can invite people with a link that works once and lasts 7 days. Everyone new still waits for a super-admin, whether they start a house or join one. `/admin` opens on an approvals queue; houses and people can be suspended and reinstated, generated passwords are shown once, and every admin change is recorded. The last active super-admin and a house's last active owner cannot be removed. Migration `0055` makes the longest-standing member of each existing house its owner. See `docs/registration.md`, `docs/multi-household.md` and `docs/admin-portal.md`.
+
 ### Added — recon Out vs In, and the bank message on a decision row
 
 **Need a decision** treated every bank line as a spend and opened the Add sheet immediately, so you could not see the email and you could not tell a deposit from a purchase. A tap now opens the same **Fetched mail detail** dialog as the Description cell on the pending table (from, subject, received, full body). **File it** is on that dialog; it opens the Add sheet on **Spend** or **Income** according to the sign.

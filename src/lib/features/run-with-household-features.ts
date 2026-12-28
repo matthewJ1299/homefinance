@@ -22,7 +22,6 @@ export async function runWithHouseholdFeatures<T>(
       householdId,
       featureKeys: keys,
       aiTier,
-      householdApprovalStatus: "active",
     },
     () => fn()
   );

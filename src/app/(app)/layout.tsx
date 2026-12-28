@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { authAnyStatus } from "@/lib/auth";
 
 import { headers } from "next/headers";
 
@@ -38,7 +38,7 @@ export default async function AppLayout({
 
 }) {
 
-  const session = await auth();
+  const session = await authAnyStatus();
 
   if (!session?.user) {
 
@@ -48,25 +48,17 @@ export default async function AppLayout({
 
 
 
-  if (session.user.mustChangePassword === true) {
-
-    redirect("/change-password");
-
+  // Before the password check: /change-password is closed to a blocked account,
+  // so sending one there first would loop.
+  if (session.user.accessStatus !== "active") {
+    redirect("/pending-approval");
   }
 
-
-
-  const approval = session.user.householdApprovalStatus ?? "active";
+  if (session.user.mustChangePassword === true) {
+    redirect("/change-password");
+  }
 
   const isSuperAdmin = session.user.isSuperAdmin === true;
-
-  if (!isSuperAdmin && approval !== "active") {
-
-    redirect("/pending-approval");
-
-  }
-
-
 
   const userId = Number(session.user.id);
 

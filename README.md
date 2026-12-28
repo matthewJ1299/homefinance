@@ -276,6 +276,31 @@ erDiagram
     boolean ai_enabled
     boolean ai_feature_allowed
     boolean recon_feature_allowed
+    text account_status
+    text household_role
+  }
+
+  household_invites {
+    serial id PK
+    int household_id FK
+    text token_hash UK
+    text email
+    int created_by_user_id FK
+    int accepted_by_user_id FK
+    timestamptz created_at
+    timestamptz expires_at
+    timestamptz accepted_at
+    timestamptz revoked_at
+  }
+
+  admin_audit_log {
+    serial id PK
+    int actor_user_id FK
+    text action
+    int household_id FK
+    int target_user_id FK
+    text detail
+    timestamptz created_at
   }
 
   categories {
@@ -678,6 +703,8 @@ erDiagram
   }
 
   households ||--o{ users : members
+  households ||--o{ household_invites : invites
+  households ||--o{ admin_audit_log : changes
   households ||--o{ categories : tenant_categories
   households ||--o{ split_groups : tenant_split_groups
 
