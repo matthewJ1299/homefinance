@@ -8,12 +8,17 @@ import { AddSheetProvider } from "@/components/add/add-sheet-context";
 import type { AddSheetData } from "@/components/add/load-add-sheet-data";
 import type { FeatureKey } from "@/lib/features/registry";
 import type { HomeMode } from "@/lib/features/home-mode";
+import type { HouseholdMember } from "@/lib/types/household-member";
+import { PeopleProvider } from "@/components/people/people-context";
 
 interface AppShellProps {
   children: React.ReactNode;
   featureKeys: FeatureKey[];
   isSuperAdmin: boolean;
   homeMode: HomeMode;
+  userId: number;
+  /** Everyone in the house, including the reader. Gives each person their colour. */
+  household: HouseholdMember[];
   /** Null while the household has no budget yet; the centre button then routes. */
   addSheetData: AddSheetData | null;
 }
@@ -23,9 +28,12 @@ export function AppShell({
   featureKeys,
   isSuperAdmin,
   homeMode,
+  userId,
+  household,
   addSheetData,
 }: AppShellProps) {
   return (
+    <PeopleProvider me={household.find((m) => m.id === userId) ?? null} household={household}>
     <AddSheetProvider data={addSheetData}>
     <FeedbackProvider>
     <div className="min-h-screen flex flex-col">
@@ -45,8 +53,8 @@ export function AppShell({
         <ErrorBoundary name="DesktopSidebar">
           <DesktopSidebar featureKeys={featureKeys} isSuperAdmin={isSuperAdmin} homeMode={homeMode} />
         </ErrorBoundary>
-        <main className="flex-1 min-w-0 pb-24 md:pb-8">
-          <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 md:max-w-none md:mx-0 md:px-8">
+        <main className="flex-1 min-w-0 pb-28 md:pb-10">
+          <div className="mx-auto w-full max-w-6xl px-1 sm:px-4 md:px-6">
             {children}
           </div>
         </main>
@@ -57,5 +65,6 @@ export function AppShell({
     </div>
     </FeedbackProvider>
     </AddSheetProvider>
+    </PeopleProvider>
   );
 }

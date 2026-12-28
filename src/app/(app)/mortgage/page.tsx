@@ -31,7 +31,7 @@ export default async function MortgagePage() {
   if (!config) {
     return (
       <div className="p-4 space-y-6">
-        <h1 className="text-xl font-semibold">Mortgage</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Mortgage</h1>
         <p className="text-muted-foreground">Set up your mortgage to track equity and payments.</p>
         <MortgageSetupForm users={usersForForm} />
       </div>
@@ -46,7 +46,7 @@ export default async function MortgagePage() {
   if (!schedule) {
     return (
       <div className="p-4">
-        <h1 className="text-xl font-semibold">Mortgage</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Mortgage</h1>
         <p className="text-muted-foreground">Unable to load schedule. Check that two users are configured.</p>
       </div>
     );
@@ -141,7 +141,7 @@ export default async function MortgagePage() {
 
   return (
     <div className="p-4 space-y-6 pb-24 md:pb-6">
-      <h1 className="text-xl font-semibold">Mortgage</h1>
+      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Mortgage</h1>
 
       <WhatIOwnCard
         ownership={ownership}

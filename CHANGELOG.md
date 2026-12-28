@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed — new look, and a Home that fits how you use it
+
+New colours, fonts, navigation and small illustrations, in light and dark, on phone and desktop. With budgeting on, Home opens on what is left to spend. With it off, Home opens on today's events and your busiest list, with money below. The calendar has List and Month views, each person has their own colour, and lists can be ticked and added to from the overview. No feature was added or removed, and there is no migration. Screens other than Home, Calendar and Lists keep their layout. See `docs/design-system.md`.
+
+### Fixed — custom border colours were ignored
+
+A global border rule sat outside any CSS layer, so it overrode every border colour set on a component. It is now in the base layer.
+
 ### Added — two-step sign-in, sign-in limits and alerts
 
 Sign-in can ask for a code from an authenticator app. It is required for super-admins and optional for everyone else. Five failed sign-ins for an email from one IP address block it there for up to 15 minutes, note it in `/admin/sign-ins` and push to super-admins. Passwords are never recorded. `npm run auth:reset-2fa -- <email>` is the way back in when no admin can help. Sign-in previously had no limit at all. See `docs/two-factor.md`.

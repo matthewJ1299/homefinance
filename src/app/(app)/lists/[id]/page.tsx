@@ -5,6 +5,9 @@ import {
 } from "@/lib/repositories";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import { ListArt } from "@/components/illustrations";
+import { listPictureFor } from "@/lib/illustrations/match";
 import { ListDetail } from "@/components/shared-lists/list-detail";
 import { ListSwitcher } from "@/components/shared-lists/list-switcher";
 import { notesByItemIdForUser } from "@/lib/shared-lists/load-item-notes";
@@ -44,44 +47,21 @@ export default async function ListDetailPage({ params }: ListPageProps) {
     }
   }
   return (
-    <div className="p-4 space-y-6">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/lists?scope=${list.visibility}`}
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
-            Lists
-          </Link>
-          <span className="text-muted-foreground">/</span>
-          <h1 className="text-xl font-semibold">{list.name}</h1>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <Link
-            href="/lists?scope=shared"
-            className={[
-              "text-sm font-medium rounded-md px-2 py-1 hover:bg-accent",
-              list.visibility === "shared"
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "text-muted-foreground hover:text-foreground",
-            ].join(" ")}
-          >
-            Shared
-          </Link>
-          <Link
-            href="/lists?scope=personal"
-            className={[
-              "text-sm font-medium rounded-md px-2 py-1 hover:bg-accent",
-              list.visibility === "personal"
-                ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                : "text-muted-foreground hover:text-foreground",
-            ].join(" ")}
-          >
-            Personal
-          </Link>
-        </div>
-        <ListSwitcher lists={lists} currentList={list} />
+    <div className="mx-auto max-w-3xl space-y-4 px-3 pt-1">
+      <div className="flex items-center gap-2">
+        <Link
+          href={`/lists?scope=${list.visibility}`}
+          aria-label="All lists"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-card"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-[2rem] font-semibold leading-9 tracking-tight">
+          {list.name}
+        </h1>
+        <ListArt picture={listPictureFor(list.name)} className="h-14 w-14" />
       </div>
+      <ListSwitcher lists={lists} currentList={list} />
       <ListDetail
         list={list}
         items={items}

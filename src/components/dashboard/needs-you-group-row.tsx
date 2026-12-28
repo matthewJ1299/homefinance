@@ -36,7 +36,7 @@ export function NeedsYouGroupRow({
       onClick={onToggle}
       aria-expanded={expanded}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl border p-3 text-left",
+        "flex w-full items-center gap-3 rounded-[1.375rem] border p-3 pl-4 text-left",
         "transition-opacity hover:opacity-90 active:scale-[0.99] touch-manipulation",
         t.card
       )}
@@ -47,7 +47,7 @@ export function NeedsYouGroupRow({
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold">
+        <p className="truncate text-[0.95rem] font-semibold">
           {label} · {count} need you
         </p>
         <p className="truncate text-xs text-muted-foreground">{topTitle}</p>

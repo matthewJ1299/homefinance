@@ -11,9 +11,12 @@ import { useFeedback } from "./feedback-context";
  */
 export function FeedbackMenuItem({
   collapsed = false,
+  className,
   onOpened,
 }: {
   collapsed?: boolean;
+  /** The desktop sidebar is dark in both themes, so it brings its own colours. */
+  className?: string;
   /** Lets the mobile menu close itself as the form opens. */
   onOpened?: () => void;
 }) {
@@ -29,8 +32,9 @@ export function FeedbackMenuItem({
       }}
       title="Send feedback"
       className={cn(
-        "flex items-center gap-3 w-full rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer",
-        collapsed && "justify-center px-2"
+        "flex items-center gap-3 w-full rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent cursor-pointer",
+        collapsed && "justify-center px-2",
+        className
       )}
     >
       <MessageSquarePlus className="h-5 w-5 shrink-0" />

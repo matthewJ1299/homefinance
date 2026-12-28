@@ -15,7 +15,7 @@ export function SectionHeader({ title, action, className }: SectionHeaderProps) 
         className ?? ""
       )}
     >
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <h2 className="text-lg font-semibold tracking-tight text-foreground">{title}</h2>
       {action ? <div>{action}</div> : null}
     </div>
   );

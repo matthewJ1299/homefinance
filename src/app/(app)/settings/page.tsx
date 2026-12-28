@@ -65,7 +65,7 @@ export default async function SettingsPage() {
   return (
     <div className="p-4 space-y-8">
       <div>
-        <h1 className="text-xl font-semibold">Settings</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Profile, preferences, household data, and exports — grouped so you can find things quickly.
         </p>

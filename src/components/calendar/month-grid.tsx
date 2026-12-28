@@ -1,33 +1,32 @@
 "use client";
 
 import { useMemo } from "react";
-import { addDays, format, isSameMonth, startOfMonth, startOfWeek } from "date-fns";
+import {
+  addDays,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  isSameMonth,
+  startOfMonth,
+  startOfWeek,
+} from "date-fns";
 import type { CalendarEventOccurrence } from "@/lib/services/calendar.service";
-import { occurrenceCoversDate, occurrenceSegmentEnd } from "@/lib/utils/calendar-occurrence";
+import { occurrenceSegmentEnd } from "@/lib/utils/calendar-occurrence";
 import { cn } from "@/lib/utils";
-import { AvatarCircle } from "@/components/ui/avatar-circle";
+import { usePersonTone } from "@/components/people/people-context";
 
 const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/**
- * Whose day it is, at a glance.
- *
- * Initials rather than colour dots: a dot says "something is on", which the
- * cell already implies. A name says who, which is the question a shared
- * calendar actually gets asked. Category colour stays as the secondary cue.
- */
-function uniqueAttendees(occurrences: CalendarEventOccurrence[]): string[] {
-  const names: string[] = [];
-  const seen = new Set<string>();
+/** Up to three people, one bar each. More than that is unreadable at this size. */
+function uniqueOwners(occurrences: CalendarEventOccurrence[]) {
+  const owners = new Map<string, { id: number; name: string }>();
   for (const o of occurrences) {
-    const name = o.createdByName?.trim();
-    if (name && !seen.has(name)) {
-      seen.add(name);
-      names.push(name);
-    }
-    if (names.length >= 3) break;
+    owners.set(`${o.createdByUserId}:${o.createdByName}`, {
+      id: o.createdByUserId,
+      name: o.createdByName,
+    });
   }
-  return names;
+  return [...owners.values()].slice(0, 3);
 }
 
 function isSingleDayOccurrence(o: CalendarEventOccurrence): boolean {
@@ -122,9 +121,13 @@ export function MonthGrid({
   onSelectDate: (dateStr: string) => void;
   onSelectSpanningOccurrence?: (occurrence: CalendarEventOccurrence) => void;
 }) {
+  const toneOf = usePersonTone();
   const monthStart = startOfMonth(currentDate);
   const gridStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+  const weeksNeeded = Math.ceil(
+    (differenceInCalendarDays(endOfMonth(monthStart), gridStart) + 1) / 7
+  );
+  const days = Array.from({ length: weeksNeeded * 7 }, (_, i) => addDays(gridStart, i));
   const singlesByDate = useMemo(() => singleDayEventsByDate(occurrences), [occurrences]);
   const multi = useMemo(() => multiDayOccurrences(occurrences), [occurrences]);
 
@@ -135,7 +138,7 @@ export function MonthGrid({
 
   return (
     <div className="w-full space-y-2">
-      <div className="grid w-full grid-cols-7 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="grid w-full grid-cols-7 text-[0.8125rem] text-muted-foreground">
         {weekDays.map((d) => (
           <div key={d} className="min-w-0 text-center py-0.5">
             {d}
@@ -149,7 +152,7 @@ export function MonthGrid({
           const { pills, rowCount } = packSpanningPills(weekDateStrs, multi);
           const pillRowStyle =
             rowCount > 0
-              ? ({ gridTemplateRows: `repeat(${rowCount}, 14px)` } as const)
+              ? ({ gridTemplateRows: `repeat(${rowCount}, 18px)` } as const)
               : undefined;
 
           return (
@@ -161,10 +164,7 @@ export function MonthGrid({
                   const isSelected = dateStr === selectedDate;
                   const isToday = dateStr === todayDate;
                   const dayEvents = singlesByDate.get(dateStr) ?? [];
-                  const attendees = uniqueAttendees(dayEvents);
-                  const coveredByMulti = occurrences.some(
-                    (o) => !isSingleDayOccurrence(o) && occurrenceCoversDate(o, dateStr)
-                  );
+                  const owners = uniqueOwners(dayEvents);
 
                   return (
                     <button
@@ -172,33 +172,31 @@ export function MonthGrid({
                       type="button"
                       onClick={() => onSelectDate(dateStr)}
                       className={cn(
-                        "w-full min-w-0 h-[3.25rem] sm:h-14 flex flex-col items-center justify-center transition-colors rounded-xl sm:rounded-2xl cursor-pointer touch-manipulation bg-transparent",
-                        inMonth && "hover:bg-muted/15",
-                        !inMonth && "text-muted-foreground/45 hover:bg-muted/20",
-                        isSelected && inMonth && "hover:bg-muted/20"
+                        "flex h-[3.625rem] w-full min-w-0 cursor-pointer touch-manipulation flex-col items-center gap-[3px] rounded-2xl pt-1.5 transition-colors sm:h-[4.25rem] sm:pt-2",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        isSelected ? "bg-muted" : "hover:bg-muted/50",
+                        !inMonth && "text-muted-foreground"
                       )}
-                      aria-label={`Select ${dateStr}`}
+                      aria-label={`${format(d, "EEEE d MMMM")}, ${dayEvents.length} ${
+                        dayEvents.length === 1 ? "event" : "events"
+                      }`}
                       aria-pressed={isSelected}
                     >
                       <span
                         className={cn(
-                          "flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center text-sm font-semibold rounded-full transition-colors",
-                          isSelected && "bg-primary text-primary-foreground shadow-sm",
-                          !isSelected && isToday && inMonth && "text-primary",
-                          !inMonth && "font-medium"
+                          "flex h-7 min-w-7 items-center justify-center rounded-lg px-1 tabular-nums",
+                          inMonth && "font-medium",
+                          isToday && "bg-primary font-semibold text-primary-foreground"
                         )}
                       >
                         {format(d, "d")}
                       </span>
-                      <div className="mt-0.5 flex h-[17px] items-center justify-center gap-0.5">
-                        {!coveredByMulti && attendees.length === 0 && dayEvents.length > 0 ? (
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-                        ) : !coveredByMulti ? (
-                          attendees.map((name) => (
-                            <AvatarCircle key={`${dateStr}-${name}`} name={name} size={17} />
-                          ))
-                        ) : null}
-                      </div>
+                      {owners.map((o) => (
+                        <span
+                          key={`${o.id}-${o.name}`}
+                          className={cn("h-[5px] w-6 rounded-full bg-person-mark", toneOf(o))}
+                        />
+                      ))}
                     </button>
                   );
                 })}
@@ -210,27 +208,23 @@ export function MonthGrid({
                   style={pillRowStyle}
                 >
                   {pills.map((p) => {
-                    const hex = p.occurrence.categoryColor?.trim();
+                    const o = p.occurrence;
                     return (
                       <button
-                        key={`${weekIdx}-${p.occurrence.eventId}-${p.occurrence.date}-r${p.row}`}
+                        key={`${weekIdx}-${o.eventId}-${o.date}-r${p.row}`}
                         type="button"
                         style={{
                           gridColumn: `${p.colStart + 1} / ${p.colEnd + 2}`,
                           gridRow: p.row + 1,
-                          ...(hex ? { backgroundColor: `${hex}D9` } : {}),
                         }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectSpanningOccurrence?.(p.occurrence);
-                        }}
+                        onClick={() => onSelectSpanningOccurrence?.(o)}
                         className={cn(
-                          "min-h-3 rounded-full px-1.5 text-left text-[10px] font-medium leading-3 truncate cursor-pointer touch-manipulation transition-opacity hover:opacity-90 text-foreground",
-                          !hex && "bg-primary/85 text-primary-foreground"
+                          "cursor-pointer touch-manipulation truncate rounded-md bg-person-surface px-2 text-left text-xs font-semibold leading-[18px] text-person-text",
+                          toneOf({ id: o.createdByUserId, name: o.createdByName })
                         )}
-                        title={p.occurrence.name}
+                        title={o.name}
                       >
-                        {p.occurrence.name}
+                        {o.name}
                       </button>
                     );
                   })}

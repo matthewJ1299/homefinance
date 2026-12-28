@@ -10,13 +10,14 @@ import {
 } from "@/lib/repositories";
 import { BudgetService } from "@/lib/services/budget.service";
 import { resolveAiInteractiveEnabled } from "@/lib/services/feature-access.service";
-import { CalendarService } from "@/lib/services/calendar.service";
+import { CalendarService, type CalendarEventOccurrence } from "@/lib/services/calendar.service";
 import { occurrenceCoversDate } from "@/lib/utils/calendar-occurrence";
 import { AccountService } from "@/lib/services/account.service";
 import { ExpenseService } from "@/lib/services/expense.service";
 import { IncomeService } from "@/lib/services/income.service";
 import { SplitService } from "@/lib/services/split.service";
 import { buildGoalRows, goalsBehind } from "@/lib/services/finance/goal-categories";
+import { formatRand } from "@/lib/utils/currency";
 import { formatBudgetMonthLabel } from "@/lib/utils/date";
 import {
   budgetMonthStartDayForUser,
@@ -28,7 +29,9 @@ import { AiAnalysisButton } from "@/components/dashboard/ai-analysis-button";
 import { WhenDashboardTileEnabled } from "@/components/dashboard/when-dashboard-tile-enabled";
 import { HomeGreetingBar } from "@/components/dashboard/home-greeting-bar";
 import { EnvelopeHeroSection } from "@/components/dashboard/envelope-hero-section";
-import { TrackerHero } from "@/components/dashboard/tracker-hero";
+import { TodayCard, NextEventRow, type HomeEvent } from "@/components/dashboard/today-card";
+import { HomeListCard, HomeListRow, type HomeList } from "@/components/dashboard/home-list-card";
+import { SharedCostsCard } from "@/components/dashboard/shared-costs-card";
 import { NeedsYouStream } from "@/components/dashboard/needs-you-stream";
 import { buildNeedsYou } from "@/components/dashboard/needs-you-list";
 import { CategoryRemaining } from "@/components/dashboard/category-remaining";
@@ -41,21 +44,36 @@ import { BudgetMonthNotice } from "@/components/dashboard/budget-month-notice";
 const DASHBOARD_TRANSACTIONS_EXPENSE_FETCH = 28;
 const DASHBOARD_TRANSACTIONS_DISPLAY_LIMIT = 8;
 
-async function loadOpenTasks(): Promise<{ count: number; listName: string }> {
+const HOME_LIST_ITEMS = 4;
+
+/** The list with the most still to do, or null when every list is finished. */
+async function loadBusiestList(): Promise<HomeList | null> {
   const lists = await getSharedListRepository().findAll();
-  if (lists.length === 0) return { count: 0, listName: "" };
-  const counts = await getSharedListItemRepository().countOpenItemsByListIds(
-    lists.map((l) => l.id)
-  );
-  let bestId: number | null = null;
-  let total = 0;
-  for (const [listId, n] of counts) {
-    total += n;
-    if (bestId == null || n > (counts.get(bestId) ?? 0)) bestId = listId;
-  }
+  if (lists.length === 0) return null;
+  const itemRepo = getSharedListItemRepository();
+  const counts = await itemRepo.countOpenItemsByListIds(lists.map((l) => l.id));
+  const openOn = (id: number) => counts.get(id) ?? 0;
+  const [busiest] = [...lists].sort((a, b) => openOn(b.id) - openOn(a.id));
+  if (openOn(busiest.id) === 0) return null;
+  const open = (await itemRepo.findByListId(busiest.id)).filter((i) => !i.completed);
   return {
-    count: total,
-    listName: lists.find((l) => l.id === bestId)?.name ?? lists[0].name,
+    id: busiest.id,
+    name: busiest.name,
+    openCount: open.length,
+    items: open
+      .slice(0, HOME_LIST_ITEMS)
+      .map(({ id, label, quantity }) => ({ id, label, quantity })),
+  };
+}
+
+function toHomeEvent(o: CalendarEventOccurrence): HomeEvent {
+  return {
+    id: o.eventId,
+    name: o.name,
+    date: o.date,
+    time: o.time,
+    ownerId: o.createdByUserId,
+    ownerName: o.createdByName,
   };
 }
 
@@ -122,7 +140,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     balances,
     calendarOccurrences,
     budgetOverview,
-    openTasks,
+    busiestList,
     accountsResult,
   ] = await Promise.all([
     getCategoryRepository().findAll(),
@@ -143,7 +161,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     new SplitService().getBalances(userId),
     new CalendarService().getByDateRange(today, nextRangeEnd, userId),
     new BudgetService().getOverview(month, userId),
-    loadOpenTasks(),
+    loadBusiestList(),
     accountService.listAccountsForUser(userId),
   ]);
   const household = await getHouseholdRepository().getCurrent();
@@ -160,68 +178,56 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   const owedToYou = balances.reduce((s, b) => s + Math.max(0, b.net), 0);
   const owedByNames = balances.filter((b) => b.net > 0).map((b) => b.userName);
-  // Signed overall position for the tracker hero tile: positive means others owe
-  // you on net, negative means you owe. `owedToYou` above stays the gross
-  // others-owe-you figure the envelope hero and breakdown sheet already show.
-  const owedNet = balances.reduce((s, b) => s + b.net, 0);
-  const youOweNames = balances.filter((b) => b.net < 0).map((b) => b.userName);
   const cashOnHand = accountsResult.accounts.reduce((s, a) => s + a.balance, 0);
-  const accountsCount = accountsResult.accounts.length;
   // Only the negative case is a row: your share of a shared shop has already
   // left the envelope, so cash sitting *above* the envelopes is not news.
   const cashShortfall = Math.max(0, budgetOverview.envelopeLeft - cashOnHand);
 
-  const todayOccurrences = calendarOccurrences.filter((o) => occurrenceCoversDate(o, today));
+  const todayEvents = calendarOccurrences
+    .filter((o) => occurrenceCoversDate(o, today))
+    .map(toHomeEvent)
+    .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  const nextOccurrence = [...calendarOccurrences]
+    .filter((o) => o.date > today)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""))[0];
+  const nextEvent = nextOccurrence ? toHomeEvent(nextOccurrence) : null;
 
-  // Tracker mode omits every budget-derived row (overspend, unassigned, cash
-  // shortfall, goals behind); the non-budget rows -- owed, today's events, open
-  // tasks -- stay. buildNeedsYou is untouched: we just feed it empties.
+  // Only the budget's own rows. What is owed, on today and still to do each have
+  // a card on both versions of Home, so repeating them here would say it twice.
   const needsYou = buildNeedsYou({
-    overspentCategories: isTracker
-      ? []
-      : overspent.map((c) => ({
-          categoryId: c.categoryId,
-          categoryName: c.categoryName,
-          available: c.available,
-        })),
-    spareCategory:
-      isTracker || !spare
-        ? undefined
-        : { categoryName: spare.categoryName, available: spare.available },
-    unassigned: isTracker ? 0 : budgetOverview.unassigned,
-    carriedOverspend: isTracker ? 0 : budgetOverview.carriedOverspend,
-    owedToYou: balances.map((b) => ({ userName: b.userName, net: b.net })),
-    todayEvents: todayOccurrences.map((o) => ({
-      id: o.eventId,
-      title: o.name,
-      time: o.time ?? "",
-      ownerName: o.createdByName,
+    overspentCategories: overspent.map((c) => ({
+      categoryId: c.categoryId,
+      categoryName: c.categoryName,
+      available: c.available,
     })),
-    openTasks,
+    spareCategory: spare && { categoryName: spare.categoryName, available: spare.available },
+    unassigned: budgetOverview.unassigned,
+    carriedOverspend: budgetOverview.carriedOverspend,
+    owedToYou: [],
+    todayEvents: [],
+    openTasks: { count: 0, listName: "" },
     // Balance checks land in Phase 8; until an account carries a checked-at
     // date there is nothing honest to say here.
     uncheckedAccounts: [],
     // Derived from the same figures /goals shows, not from a separate table.
     // Two sources for one number is how they end up disagreeing.
-    goalsBehind: isTracker
-      ? []
-      : goalsBehind(
-          buildGoalRows(
-            budgetOverview.categories.map((c) => {
-              const meta = categories.find((x) => x.id === c.categoryId);
-              return {
-                categoryId: c.categoryId,
-                categoryName: c.categoryName,
-                available: c.available,
-                assigned: c.assigned,
-                targetMinor: meta?.targetMinor ?? null,
-                targetDate: meta?.targetDate ?? null,
-              };
-            }),
-            month
-          )
-        ),
-    cashShortfall: isTracker ? 0 : cashShortfall,
+    goalsBehind: goalsBehind(
+      buildGoalRows(
+        budgetOverview.categories.map((c) => {
+          const meta = categories.find((x) => x.id === c.categoryId);
+          return {
+            categoryId: c.categoryId,
+            categoryName: c.categoryName,
+            available: c.available,
+            assigned: c.assigned,
+            targetMinor: meta?.targetMinor ?? null,
+            targetDate: meta?.targetDate ?? null,
+          };
+        }),
+        month
+      )
+    ),
+    cashShortfall,
   });
 
   const daysLeft = Math.max(
@@ -229,8 +235,21 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     differenceInCalendarDays(parseISO(period.end), parseISO(today)) + 1
   );
 
+  const recent = (
+    <DashboardExpensesClient
+      userId={userId}
+      month={month}
+      monthLabelPretty={monthLabelPretty}
+      categories={categories}
+      otherUserName={otherUserName}
+      initialExpenses={expensePage.expenses}
+      incomeEntries={incomeResult.entries}
+      mergedTransactionsDisplayLimit={DASHBOARD_TRANSACTIONS_DISPLAY_LIMIT}
+    />
+  );
+
   return (
-    <div className="p-3 sm:p-4 space-y-5 sm:space-y-6 pb-24 md:pb-6">
+    <div className="space-y-4 px-3 pt-1">
       <SetupProgressBanner status={setup.status} storedStep={setup.step} />
 
       {household?.budgetMonthNoticePending && !isTracker ? (
@@ -238,83 +257,94 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       ) : null}
 
       <HomeGreetingBar
-        month={month}
-        budgetMonthStartDay={budgetMonthStartDay}
-        userName={String(session.user.name ?? session.user.email ?? "")}
+        me={{ id: userId, name: String(session.user.name ?? session.user.email ?? "") }}
         members={members}
         nowIso={new Date().toISOString()}
       />
 
-      {isTracker ? (
-        <TrackerHero
-          cashOnHand={cashOnHand}
-          accountsCount={accountsCount}
-          owedNet={owedNet}
-          owedByNames={owedByNames}
-          owedToNames={youOweNames}
-        />
-      ) : (
-        <EnvelopeHeroSection
-          envelopeLeft={budgetOverview.envelopeLeft}
-          envelopeTotal={budgetOverview.envelopeTotal}
-          spent={budgetOverview.totalExpenses}
-          daysLeft={daysLeft}
-          periodLabel={monthLabelPretty}
-          elapsedPct={elapsedPctFor(period, today)}
-          figures={{
-            totalAssigned: budgetOverview.totalAssigned,
-            totalCarriedIn: budgetOverview.categories.reduce((s, c) => s + c.carriedIn, 0),
-            envelopeTotal: budgetOverview.envelopeTotal,
-            spent: budgetOverview.totalExpenses,
-            envelopeLeft: budgetOverview.envelopeLeft,
-            owedToYou,
-            unassigned: budgetOverview.unassigned,
-            owedByNames,
-          }}
-        />
-      )}
-
-      <NeedsYouStream items={needsYou} />
-
-      {isTracker ? (
-        <CategorySpend
-          categories={budgetOverview.categories.map((c) => ({
-            categoryId: c.categoryId,
-            categoryName: c.categoryName,
-            spent: c.spent,
-          }))}
-        />
-      ) : (
-        <CategoryRemaining
-          categories={budgetOverview.categories.map((c) => ({
-            categoryId: c.categoryId,
-            categoryName: c.categoryName,
-            available: c.available,
-            assigned: c.assigned,
-            carriedIn: c.carriedIn,
-            spent: c.spent,
-            rollover: c.rollover,
-            groupName: c.groupName,
-          }))}
-        />
-      )}
-
-      <DashboardExpensesClient
-        userId={userId}
-        month={month}
-        monthLabelPretty={monthLabelPretty}
-        categories={categories}
-        otherUserName={otherUserName}
-        initialExpenses={expensePage.expenses}
-        incomeEntries={incomeResult.entries}
-        mergedTransactionsDisplayLimit={DASHBOARD_TRANSACTIONS_DISPLAY_LIMIT}
-      />
-
-      {!isTracker ? (
-        <WhenDashboardTileEnabled tile="aiAnalysis">
-          <AiAnalysisButton month={month} enabled={resolveAiInteractiveEnabled()} />
-        </WhenDashboardTileEnabled>
-      ) : null}
+      {/* One column on a phone, in reading order. On a wide screen the family Home's
+          second block sits beside its first and third rather than between them. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        {isTracker ? (
+          <>
+            <WhenDashboardTileEnabled tile="today">
+              <TodayCard today={todayEvents} next={nextEvent} />
+            </WhenDashboardTileEnabled>
+            <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+              {busiestList ? <HomeListCard list={busiestList} /> : null}
+              <SharedCostsCard
+                balances={balances}
+                showSettled
+                facts={[
+                  {
+                    label: "Spent this month",
+                    value: formatRand(budgetOverview.totalExpenses),
+                    href: "/expenses",
+                  },
+                  { label: "In accounts", value: formatRand(cashOnHand), href: "/accounts" },
+                ]}
+              />
+            </div>
+            <div className="space-y-4 lg:col-start-1">
+              <CategorySpend
+                categories={budgetOverview.categories.map((c) => ({
+                  categoryId: c.categoryId,
+                  categoryName: c.categoryName,
+                  spent: c.spent,
+                }))}
+              />
+              {recent}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="space-y-4">
+              <EnvelopeHeroSection
+                envelopeLeft={budgetOverview.envelopeLeft}
+                envelopeTotal={budgetOverview.envelopeTotal}
+                spent={budgetOverview.totalExpenses}
+                daysLeft={daysLeft}
+                periodLabel={monthLabelPretty}
+                elapsedPct={elapsedPctFor(period, today)}
+                figures={{
+                  totalAssigned: budgetOverview.totalAssigned,
+                  totalCarriedIn: budgetOverview.categories.reduce((s, c) => s + c.carriedIn, 0),
+                  envelopeTotal: budgetOverview.envelopeTotal,
+                  spent: budgetOverview.totalExpenses,
+                  envelopeLeft: budgetOverview.envelopeLeft,
+                  owedToYou,
+                  unassigned: budgetOverview.unassigned,
+                  owedByNames,
+                }}
+              />
+              <NeedsYouStream items={needsYou} />
+              <CategoryRemaining
+                categories={budgetOverview.categories.map((c) => ({
+                  categoryId: c.categoryId,
+                  categoryName: c.categoryName,
+                  available: c.available,
+                  assigned: c.assigned,
+                  carriedIn: c.carriedIn,
+                  spent: c.spent,
+                  rollover: c.rollover,
+                  groupName: c.groupName,
+                }))}
+              />
+            </div>
+            <div className="space-y-4">
+              <SharedCostsCard balances={balances} />
+              <WhenDashboardTileEnabled tile="today">
+                <NextEventRow today={todayEvents} next={nextEvent} />
+              </WhenDashboardTileEnabled>
+              {busiestList ? <HomeListRow list={busiestList} /> : null}
+              {recent}
+              <WhenDashboardTileEnabled tile="aiAnalysis">
+                <AiAnalysisButton month={month} enabled={resolveAiInteractiveEnabled()} />
+              </WhenDashboardTileEnabled>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

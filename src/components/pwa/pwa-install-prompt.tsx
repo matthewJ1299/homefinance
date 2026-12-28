@@ -71,7 +71,7 @@ export function PwaInstallPrompt() {
   }
 
   const containerClass =
-    "fixed bottom-20 left-4 right-4 z-40 md:bottom-4 md:left-auto md:right-4 md:max-w-sm rounded-lg border border-border bg-background p-3 shadow-lg";
+    "fixed bottom-28 left-4 right-4 z-40 md:bottom-4 md:left-auto md:right-4 md:max-w-sm rounded-lg border border-border bg-background p-3 shadow-lg";
 
   return (
     <div role="region" aria-label="Install app" className={containerClass}>

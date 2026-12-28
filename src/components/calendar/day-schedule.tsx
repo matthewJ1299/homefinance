@@ -1,10 +1,13 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { MapPin, User, Users } from "lucide-react";
+import { Lock, MapPin } from "lucide-react";
 import { formatTime24 } from "@/lib/utils/format-time";
 import { formatRand } from "@/lib/utils/currency";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EventArt } from "@/components/illustrations";
+import { usePersonTone } from "@/components/people/people-context";
+import { eventPictureFor } from "@/lib/illustrations/match";
+import { cn } from "@/lib/utils";
 import type { CalendarEventOccurrence } from "@/lib/services/calendar.service";
 import { occurrenceSegmentEnd } from "@/lib/utils/calendar-occurrence";
 
@@ -14,12 +17,6 @@ const PRIORITY_LABELS: Record<number, string> = {
   3: "High",
   4: "Urgent",
 };
-
-function priorityClass(p: number): string {
-  if (p >= 4) return "bg-destructive/20 text-destructive";
-  if (p === 3) return "bg-warning-surface text-warning";
-  return "bg-muted text-muted-foreground";
-}
 
 export function DaySchedule({
   occurrences,
@@ -31,14 +28,8 @@ export function DaySchedule({
   /** Opens the Add sheet prefilled from the event's expected cost. */
   onLogCost?: (occurrence: CalendarEventOccurrence) => void;
 }) {
-  if (occurrences.length === 0) {
-    return (
-      <EmptyState
-        title="Nothing on"
-        message="No events for this day. Tap a date to add one."
-      />
-    );
-  }
+  const toneOf = usePersonTone();
+  if (occurrences.length === 0) return null;
 
   const sorted = [...occurrences].sort((a, b) => {
     const tA = a.time ?? "";
@@ -49,114 +40,72 @@ export function DaySchedule({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {sorted.map((o, idx) => {
-        const barHex = o.categoryColor?.trim();
         const segEnd = occurrenceSegmentEnd(o);
-        const multiDay = segEnd > o.date;
-        const dateRangeLabel = multiDay
-          ? `${format(parseISO(o.date), "MMM d")} – ${format(parseISO(segEnd), "MMM d")}`
-          : null;
-        const startLabel = formatTime24(o.time) || "All day";
-        const endLabel = formatTime24(o.endTime);
+        const start = formatTime24(o.time);
+        const end = formatTime24(o.endTime);
+        const when = !start ? "All day" : end ? `${start} to ${end}` : start;
+        const picture = eventPictureFor(o.name);
+        const priority = o.priority ?? 2;
 
         return (
-          <button
-            key={`${o.eventId}-${o.date}-${o.endDate ?? ""}-${o.time ?? "all"}-${idx}`}
-            type="button"
-            onClick={() => onSelectOccurrence?.(o)}
-            className="flex w-full gap-0 text-left rounded-2xl border border-border/60 bg-card/80 overflow-hidden shadow-sm hover:bg-accent/15 transition-colors duration-200 cursor-pointer touch-manipulation"
+          <div
+            key={`${o.eventId}-${o.date}-${o.time ?? "all"}-${idx}`}
+            className={cn(
+              "relative rounded-[1.25rem] bg-person-surface px-4 py-3 text-person-text",
+              toneOf({ id: o.createdByUserId, name: o.createdByName })
+            )}
           >
-            <div className="flex w-[56px] shrink-0 flex-col items-end justify-center gap-0.5 py-3.5 pl-2 pr-1.5 text-[11px] tabular-nums text-muted-foreground">
-              <span className="leading-tight">{startLabel}</span>
-              {endLabel ? (
-                <span className="leading-tight opacity-80">{endLabel}</span>
-              ) : o.time ? (
-                <span className="leading-tight opacity-0 select-none" aria-hidden>
-                  --
+            <button
+              type="button"
+              onClick={() => onSelectOccurrence?.(o)}
+              className="flex w-full cursor-pointer touch-manipulation items-center gap-3 text-left after:absolute after:inset-0 after:rounded-[1.25rem] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-snug [overflow-wrap:anywhere]">{o.name}</span>
+                <span className="flex flex-wrap items-center gap-x-1.5 text-sm">
+                  {o.createdByName.split(" ")[0]}
+                  {!o.isShared ? <Lock className="h-3 w-3" aria-label="Only you can see this" /> : null}
+                  {segEnd > o.date
+                    ? `· ${format(parseISO(o.date), "d MMM")} to ${format(parseISO(segEnd), "d MMM")}`
+                    : null}
+                  {priority !== 2 ? `· ${PRIORITY_LABELS[priority] ?? "Normal"} priority` : null}
                 </span>
-              ) : null}
-            </div>
-            <div
-              className={`w-1 shrink-0 self-stretch min-h-[4.5rem] ${barHex ? "" : "bg-primary"}`}
-              style={barHex ? { backgroundColor: barHex } : undefined}
-              aria-hidden
-            />
-            <div className="min-w-0 flex-1 p-3.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-foreground truncate block max-w-full">
-                      {o.name}
-                    </span>
-                    {dateRangeLabel ? (
-                      <span className="text-[10px] font-medium text-muted-foreground whitespace-nowrap">
-                        {dateRangeLabel}
-                      </span>
-                    ) : null}
-                    {(o.priority ?? 2) !== 2 ? (
-                      <span
-                        className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${priorityClass(o.priority ?? 2)}`}
-                      >
-                        {PRIORITY_LABELS[o.priority ?? 2] ?? "Normal"}
-                      </span>
-                    ) : null}
-                  </div>
-                  {o.notes ? (
-                    <p className="text-xs text-muted-foreground line-clamp-2 leading-snug">
-                      {o.notes}
-                    </p>
-                  ) : null}
-                  {o.location ? (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1 truncate">
-                      <MapPin className="h-3 w-3 shrink-0 opacity-70" aria-hidden />
-                      <span className="truncate">{o.location}</span>
-                    </p>
-                  ) : null}
-                  {/* An expected cost is a spend waiting to happen; logging it
-                      from here beats remembering it later. loggedExpenseId is
-                      what stops this firing twice. */}
-                  {o.expectedCostMinor != null ? (
-                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span>
-                        Expected {formatRand(o.expectedCostMinor)}
-                        {o.categoryName ? ` · ${o.categoryName}` : ""}
-                      </span>
-                      {o.loggedExpenseId != null ? (
-                        <span className="font-semibold text-success">Logged</span>
-                      ) : onLogCost ? (
-                        <span
-                          role="button"
-                          tabIndex={0}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            onLogCost(o);
-                          }}
-                          onKeyDown={(ev) => {
-                            if (ev.key === "Enter" || ev.key === " ") {
-                              ev.stopPropagation();
-                              ev.preventDefault();
-                              onLogCost(o);
-                            }
-                          }}
-                          className="cursor-pointer font-semibold text-primary"
-                        >
-                          Log it
-                        </span>
-                      ) : null}
-                    </p>
-                  ) : null}
-                </div>
-                <div className="shrink-0 text-muted-foreground" title={o.isShared ? "Shared" : "Personal"}>
-                  {o.isShared ? (
-                    <Users className="h-4 w-4" aria-label="Shared with household" />
-                  ) : (
-                    <User className="h-4 w-4" aria-label="Personal event" />
-                  )}
-                </div>
-              </div>
-            </div>
-          </button>
+              </span>
+              {picture ? <EventArt picture={picture} className="h-9 w-9" /> : null}
+              <span className="shrink-0 text-sm tabular-nums">{when}</span>
+            </button>
+            {o.notes ? <p className="mt-1.5 line-clamp-2 text-sm leading-snug">{o.notes}</p> : null}
+            {o.location ? (
+              <p className="mt-1.5 flex items-center gap-1 text-sm">
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{o.location}</span>
+              </p>
+            ) : null}
+            {/* An expected cost is a spend waiting to happen; logging it from here
+                beats remembering it later. loggedExpenseId stops it firing twice. */}
+            {o.expectedCostMinor != null ? (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-3 text-sm">
+                <span>
+                  Expected {formatRand(o.expectedCostMinor)}
+                  {o.categoryName ? ` · ${o.categoryName}` : ""}
+                </span>
+                {o.loggedExpenseId != null ? (
+                  <span className="font-semibold">Logged</span>
+                ) : onLogCost ? (
+                  // Above the button that covers the block.
+                  <button
+                    type="button"
+                    onClick={() => onLogCost(o)}
+                    className="relative z-10 -my-2 min-h-11 cursor-pointer px-1 font-semibold underline underline-offset-4"
+                  >
+                    Log it
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
+          </div>
         );
       })}
     </div>

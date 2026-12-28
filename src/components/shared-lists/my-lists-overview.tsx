@@ -2,11 +2,15 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { format } from "date-fns";
-import type { ListVisibility, SharedList } from "@/lib/repositories/interfaces/shared-list.repository";
+import type { SharedList } from "@/lib/repositories/interfaces/shared-list.repository";
 import type { SharedListItem } from "@/lib/repositories/interfaces/shared-list-item.repository";
 import type { Note } from "@/lib/types/note";
+import { ChevronDown } from "lucide-react";
+import { ListArt } from "@/components/illustrations";
+import { Card } from "@/components/ui/card";
+import { listPictureFor } from "@/lib/illustrations/match";
 import { cn } from "@/lib/utils";
+import { AddItemForm } from "./add-item-form";
 import { SharedListItemRow } from "./shared-list-item-row";
 import { usePropSyncedState } from "@/hooks/use-prop-synced-state";
 
@@ -16,14 +20,11 @@ export function MyListsOverview({
   lists,
   itemsByListId,
   notesByItemId,
-  scope,
 }: {
   lists: SharedList[];
   itemsByListId: Record<number, SharedListItem[]>;
   notesByItemId: Record<number, Note[]>;
-  scope: ListVisibility;
 }) {
-  const [filterId, setFilterId] = useState<number | "all">("all");
   const [itemsState, setItemsState] = usePropSyncedState(itemsByListId);
   const [notesState] = usePropSyncedState(notesByItemId);
 
@@ -32,10 +33,14 @@ export function MyListsOverview({
     [lists]
   );
 
-  const visibleLists = useMemo(() => {
-    if (filterId === "all") return sortedLists;
-    return sortedLists.filter((l) => l.id === filterId);
-  }, [filterId, sortedLists]);
+  // The first list starts open; the rest are one tap away.
+  const [openIds, setOpenIds] = useState(() => new Set(sortedLists.slice(0, 1).map((l) => l.id)));
+  const toggle = (id: number) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   const optimisticUpsertItem = useCallback(
     (next: SharedListItem) => {
@@ -67,99 +72,107 @@ export function MyListsOverview({
   );
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+      {sortedLists.map((list) => {
+        const items = itemsState[list.id] ?? [];
+        return (
+          <ListCard
+            key={list.id}
+            list={list}
+            items={items}
+            notes={notesState}
+            open={openIds.has(list.id)}
+            onToggle={() => toggle(list.id)}
+            onUpsert={optimisticUpsertItem}
+            onRemove={optimisticRemoveItem}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function ListCard({
+  list,
+  items,
+  notes,
+  open,
+  onToggle,
+  onUpsert,
+  onRemove,
+}: {
+  list: SharedList;
+  items: SharedListItem[];
+  notes: Record<number, Note[]>;
+  open: boolean;
+  onToggle: () => void;
+  onUpsert: (item: SharedListItem) => () => void;
+  onRemove: (item: SharedListItem) => () => void;
+}) {
+  const [showDone, setShowDone] = useState(false);
+  const todo = items.filter((i) => !i.completed);
+  const done = items.filter((i) => i.completed);
+  const row = (item: SharedListItem) => (
+    <SharedListItemRow
+      key={item.id}
+      item={item}
+      notes={notes[item.id] ?? NO_NOTES}
+      onOptimisticUpsertItem={onUpsert}
+      onOptimisticRemoveItem={onRemove}
+    />
+  );
+
+  return (
+    <Card className="rounded-3xl px-[1.125rem] py-2.5">
+      <h2>
         <button
           type="button"
-          onClick={() => setFilterId("all")}
-          className={cn(
-            "rounded-full px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer",
-            filterId === "all"
-              ? "bg-primary text-primary-foreground"
-              : "bg-muted/60 text-muted-foreground hover:bg-muted"
-          )}
+          onClick={onToggle}
+          aria-expanded={open}
+          className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          All
-        </button>
-        {sortedLists.map((list) => (
-          <button
-            key={list.id}
-            type="button"
-            onClick={() => setFilterId(list.id)}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer max-w-[160px] truncate",
-              filterId === list.id
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted/60 text-muted-foreground hover:bg-muted"
-            )}
-            title={list.name}
-          >
+          <ListArt picture={listPictureFor(list.name)} className="h-12 w-12" />
+          <span className="min-w-0 flex-1 truncate text-[1.375rem] font-semibold tracking-tight">
             {list.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="space-y-4">
-        {visibleLists.map((list) => {
-          const items = itemsState[list.id] ?? [];
-          const done = items.filter((i) => i.completed).length;
-          const total = items.length;
-          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-
-          return (
-            <section
-              key={list.id}
-              className="rounded-2xl border border-border/60 bg-card/90 p-4 shadow-sm space-y-3"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-base font-semibold tracking-tight truncate">{list.name}</h2>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {done}/{total} done
-                  </p>
-                </div>
-                <Link
-                  href={`/lists/${list.id}`}
-                  className="text-xs font-medium text-primary shrink-0 cursor-pointer hover:underline"
-                >
-                  Open
-                </Link>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${pct}%` }}
+          </span>
+          <span className="shrink-0 font-sans text-[0.95rem] font-semibold text-primary">
+            {todo.length > 0 ? `${todo.length} left` : done.length > 0 ? "All done" : "Empty"}
+          </span>
+          <ChevronDown
+            className={cn("h-5 w-5 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+            aria-hidden
+          />
+        </button>
+      </h2>
+      {open ? (
+        <div className="pt-2">
+          <AddItemForm listId={list.id} listName={list.name} onOptimisticAdd={onUpsert} />
+          <ul className="mt-1 divide-y">{todo.map(row)}</ul>
+          {done.length > 0 ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowDone((v) => !v)}
+                aria-expanded={showDone}
+                className="flex min-h-12 w-full cursor-pointer items-center justify-between border-t text-[0.95rem] text-muted-foreground"
+              >
+                {done.length} done
+                <ChevronDown
+                  className={cn("h-5 w-5 transition-transform", showDone && "rotate-180")}
+                  aria-hidden
                 />
-              </div>
-              {items.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-2">No items yet.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {items.map((item) => (
-                    <SharedListItemRow
-                      key={item.id}
-                      item={item}
-                      notes={notesState[item.id] ?? NO_NOTES}
-                      listId={list.id}
-                      dateLabel={format(new Date(item.createdAt), "MMM d")}
-                      onOptimisticUpsertItem={optimisticUpsertItem}
-                      onOptimisticRemoveItem={optimisticRemoveItem}
-                    />
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
-      </div>
-
-      <p className="text-xs text-muted-foreground">
-        Scope: {scope === "shared" ? "Shared lists" : "Personal lists"}. Switch above or in{" "}
-        <Link href="/settings" className="text-primary underline hover:no-underline cursor-pointer">
-          Settings
-        </Link>{" "}
-        to manage lists.
-      </p>
-    </div>
+              </button>
+              {showDone ? <ul className="divide-y">{done.map(row)}</ul> : null}
+            </>
+          ) : null}
+          <Link
+            href={`/lists/${list.id}`}
+            className="flex min-h-11 items-center border-t text-[0.95rem] font-semibold text-primary"
+          >
+            Open list
+          </Link>
+        </div>
+      ) : null}
+    </Card>
   );
 }

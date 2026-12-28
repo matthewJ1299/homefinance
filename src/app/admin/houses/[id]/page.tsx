@@ -57,7 +57,7 @@ export default async function AdminHouseDetailPage({
           Back to houses
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight">{household.name}</h1>
+          <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{household.name}</h1>
           <StatusBadge status={household.approvalStatus} />
         </div>
         <p className="text-sm text-muted-foreground">

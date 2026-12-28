@@ -26,47 +26,35 @@ export function CategorySpend({
   const withSpend = categories.filter((c) => c.spent > 0).sort((a, b) => b.spent - a.spent);
   const max = withSpend[0]?.spent ?? 0;
 
-  if (withSpend.length === 0) {
-    return (
-      <section className="space-y-2.5">
-        <SectionHeader title="Spent this month" />
-        <Card className="rounded-2xl px-4 py-6">
-          <p className="text-sm text-muted-foreground">
-            Nothing spent yet this month. Add a transaction to see it here.
-          </p>
-        </Card>
-      </section>
-    );
-  }
+  if (withSpend.length === 0) return null;
 
   return (
-    <section className="space-y-2.5">
+    <Card className="rounded-3xl px-[1.125rem] pb-2 pt-4">
       <SectionHeader
-        title="Spent this month"
+        title="Where it went this month"
+        className="mb-1"
         action={
-          <Link href="/expenses" className="text-xs font-semibold text-primary">
+          <Link href="/expenses" className="text-sm font-semibold text-primary">
             All {withSpend.length}
           </Link>
         }
       />
-      <Card className="rounded-2xl px-3.5 py-1.5">
+      <ul className="divide-y">
         {withSpend.slice(0, showCount).map((c) => (
-          <div key={c.categoryId} className="space-y-1.5 border-b border-border/50 py-3 last:border-0">
-            <div className="flex items-baseline justify-between gap-2.5">
-              <span className="min-w-0 truncate text-sm font-medium">{c.categoryName}</span>
-              <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                {formatRand(c.spent)}
-              </span>
+          <li key={c.categoryId} className="space-y-2 py-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="min-w-0 truncate">{c.categoryName}</span>
+              <span className="shrink-0 font-semibold tabular-nums">{formatRand(c.spent)}</span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-primary transition-all"
+                className="h-full rounded-full bg-primary"
                 style={{ width: `${max > 0 ? Math.min(100, (c.spent / max) * 100) : 0}%` }}
               />
             </div>
-          </div>
+          </li>
         ))}
-      </Card>
-    </section>
+      </ul>
+    </Card>
   );
 }

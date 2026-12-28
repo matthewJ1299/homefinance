@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAddSheet } from "@/components/add/add-sheet-context";
@@ -69,16 +70,13 @@ export function BottomNavAddButton({
       onContextMenu={(e) => e.preventDefault()}
       onClick={activate}
       className={cn(
-        "flex flex-col items-center justify-center -mt-5 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-xl text-xl font-medium",
+        "flex h-[3.125rem] w-[3.125rem] items-center justify-center justify-self-center rounded-[1.125rem] bg-sun text-sun-foreground",
         "cursor-pointer transition-transform duration-200 hover:opacity-95 active:scale-95 touch-manipulation select-none",
-        active && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background"
+        active && "ring-2 ring-sun/50 ring-offset-2 ring-offset-nav"
       )}
       aria-label={canOpenSheet ? "Add a spend" : "Create new"}
     >
-      <span className="leading-none" aria-hidden>
-        +
-      </span>
-      <span className="text-[10px] font-medium mt-0.5 leading-none">Add</span>
+      <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden />
     </button>
   );
 }
