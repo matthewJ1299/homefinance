@@ -1,3 +1,5 @@
+import type { AccessStatus, HouseholdRole } from "@/lib/access/account-access";
+
 /**
  * A household member as the UI needs them: an id to attribute a share to and a
  * name to show. Passed wherever the old code passed a single `otherUserName`,
@@ -6,6 +8,12 @@
 export interface HouseholdMember {
   id: number;
   name: string;
+}
+
+/** A member with their standing in the house, for the screens that manage it. */
+export interface HouseholdMemberDetail extends HouseholdMember {
+  role: HouseholdRole;
+  accountStatus: AccessStatus;
 }
 
 /**

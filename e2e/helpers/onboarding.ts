@@ -11,6 +11,8 @@ export async function completeOnboarding(page: Page): Promise<void> {
   // The copy uses a typographic apostrophe, so match around it.
   await expect(page.getByText(/What they.ll see/)).toBeVisible();
   await expect(page.getByText(/Your budget or what you earn/)).toBeVisible();
+  // Whoever registered the house owns it, so they can invite from here.
+  await expect(page.getByRole("button", { name: "Invite someone" })).toBeVisible();
   await page.getByLabel("House name").fill("E2E House");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();

@@ -10,7 +10,7 @@ import { OnboardingIncomeStep } from "@/components/onboarding/steps/onboarding-i
 import { OnboardingCategoriesStep } from "@/components/onboarding/steps/onboarding-categories-step";
 import { OnboardingBudgetStep } from "@/components/onboarding/steps/onboarding-budget-step";
 import { OnboardingHouseholdStep } from "@/components/onboarding/steps/onboarding-household-step";
-import type { HouseholdMember } from "@/lib/types/household-member";
+import type { HouseholdPanelData } from "@/components/household/load-household-panel-data";
 import {
   ONBOARDING_STEPS,
   ONBOARDING_STEP_DESCRIPTIONS,
@@ -28,6 +28,9 @@ import type { CategoryWithActive } from "@/lib/types";
 import type { BudgetOverviewResult } from "@/lib/services/budget.service";
 import { toast } from "sonner";
 
+const MEMBER_HOUSEHOLD_DESCRIPTION =
+  "These are the people you share costs, the calendar and lists with.";
+
 export function OnboardingFlow(props: {
   setupStatus: SetupWizardStatus;
   storedStep: string | null;
@@ -36,8 +39,7 @@ export function OnboardingFlow(props: {
   categories: CategoryWithActive[];
   budgetMonth: string;
   budgetOverview: BudgetOverviewResult;
-  householdName: string;
-  members: HouseholdMember[];
+  household: HouseholdPanelData;
   meUserId: number;
 }) {
   const {
@@ -48,8 +50,7 @@ export function OnboardingFlow(props: {
     categories,
     budgetMonth,
     budgetOverview,
-    householdName,
-    members,
+    household,
     meUserId,
   } = props;
 
@@ -68,6 +69,11 @@ export function OnboardingFlow(props: {
 
   const stepIndex = onboardingStepIndex(step);
   const progressValue = stepIndex + 1;
+  // The default wording asks you to add people, which only an owner can do.
+  const description =
+    step === "household" && !household.isOwner
+      ? MEMBER_HOUSEHOLD_DESCRIPTION
+      : ONBOARDING_STEP_DESCRIPTIONS[step];
 
   useEffect(() => {
     if (startedRef.current) return;
@@ -93,8 +99,7 @@ export function OnboardingFlow(props: {
 
   const canGoNext = useMemo(() => {
     switch (step) {
-      // Naming the house is optional and inviting is not yet possible from
-      // here, so this step never blocks the flow.
+      // Naming the house and inviting someone are both optional.
       case "household":
         return true;
       case "accounts":
@@ -176,15 +181,14 @@ export function OnboardingFlow(props: {
         <Progress value={progressValue} max={ONBOARDING_STEPS.length} />
         <div className="space-y-1">
           <h1 className="text-xl font-semibold tracking-tight">{ONBOARDING_STEP_HEADINGS[step]}</h1>
-          <p className="text-sm text-muted-foreground">{ONBOARDING_STEP_DESCRIPTIONS[step]}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
       </header>
 
       <div className="rounded-xl border bg-card p-4 sm:p-6">
         {step === "household" ? (
           <OnboardingHouseholdStep
-            householdName={householdName}
-            members={members}
+            household={household}
             meUserId={meUserId}
           />
         ) : null}

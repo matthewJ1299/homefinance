@@ -20,6 +20,14 @@ test.describe("Settings", () => {
     await expect(page.getByLabel("Current password")).toBeVisible();
   });
 
+  test("household section shows who is in it and lets an owner invite", async ({ page }) => {
+    await page.goto("/settings");
+    const members = page.getByRole("region", { name: /Who.s in it/ });
+    await expect(members.getByRole("listitem").filter({ hasText: "You · Owner" })).toBeVisible();
+    await expect(page.getByLabel("House name")).toBeEditable();
+    await expect(page.getByRole("button", { name: "Invite someone" })).toBeVisible();
+  });
+
   test("no dead AI/Recon entitlement toggles", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByText(/Enable AI analysis/i)).toHaveCount(0);

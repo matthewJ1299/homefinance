@@ -1,3 +1,5 @@
+import type { HouseholdMemberDetail } from "@/lib/types/household-member";
+
 export interface HouseholdSummary {
   id: number;
   name: string;
@@ -10,6 +12,12 @@ export interface IHouseholdRepository {
   createHousehold(name: string): Promise<number>;
   getCurrent(): Promise<HouseholdSummary | null>;
   rename(name: string): Promise<void>;
+  /**
+   * Everyone attached to the current household whatever their account status,
+   * so callers must filter. For who counts as living here, use
+   * `IUserRepository.findAll`.
+   */
+  listMembers(): Promise<HouseholdMemberDetail[]>;
   /**
    * The household's budget month start day. Two people looking at different
    * budget months is the bug this replaced.

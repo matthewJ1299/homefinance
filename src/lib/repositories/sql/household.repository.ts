@@ -1,6 +1,8 @@
+import { toAccessStatus, toHouseholdRole } from "@/lib/access/account-access";
 import { all, get, lastInsertId, run } from "@/lib/db";
 import { requireHouseholdId } from "@/lib/db/request-context";
 import { normalizeBudgetMonthStartDay } from "@/lib/utils/date";
+import type { HouseholdMemberDetail } from "@/lib/types/household-member";
 import type {
   IHouseholdRepository,
   HouseholdSummary,
@@ -39,6 +41,25 @@ export class HouseholdRepository implements IHouseholdRepository {
   async rename(name: string): Promise<void> {
     const hid = requireHouseholdId();
     await run("UPDATE households SET name = ? WHERE id = ?", [name, hid]);
+  }
+
+  async listMembers(): Promise<HouseholdMemberDetail[]> {
+    const hid = requireHouseholdId();
+    const rows = await all<{
+      id: number;
+      name: string;
+      household_role: string;
+      account_status: string;
+    }>(
+      "SELECT id, name, household_role, account_status FROM users WHERE household_id = ? ORDER BY id",
+      [hid]
+    );
+    return rows.map((r) => ({
+      id: Number(r.id),
+      name: r.name,
+      role: toHouseholdRole(r.household_role),
+      accountStatus: toAccessStatus(r.account_status),
+    }));
   }
 
   async getBudgetMonthStartDay(): Promise<number> {
