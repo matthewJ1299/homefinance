@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Security — Next.js, next-auth and the image endpoint
+
+Next.js moves from 15.5.12 to 15.5.31 and next-auth from 5.0.0-beta.30 to beta.32, which clears the critical advisories against both. `package.json` now sets those as the lowest versions allowed. The app does not use `next/image`, so its public `/_next/image` endpoint is switched off. Remove `images.unoptimized` from `next.config.ts` if you ever need it, and update `sharp` first.
+
 ### Changed — new look, and a Home that fits how you use it
 
 New colours, fonts, navigation and small illustrations, in light and dark, on phone and desktop. With budgeting on, Home opens on what is left to spend. With it off, Home opens on today's events and your busiest list, with money below. The calendar has List and Month views, each person has their own colour, and lists can be ticked and added to from the overview. No feature was added or removed, and there is no migration. Screens other than Home, Calendar and Lists keep their layout. See `docs/design-system.md`.
