@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
+import { useEffect, useRef, useState } from "react";
+import { fromMinorUnits, toMinorUnits } from "@/lib/utils/currency";
+import { Controller, useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery } from "@tanstack/react-query";
@@ -64,6 +66,7 @@ export function buildCalendarEventApiBody(values: FormValues): Record<string, un
     categoryId: values.categoryId ?? null,
     isShared: values.isShared,
     priority: values.priority ?? 2,
+    expectedCostMinor: values.expectedCostMinor ?? null,
   };
 }
 
@@ -81,6 +84,7 @@ export interface CalendarEventFormValues {
   categoryId: number | null;
   isShared: boolean;
   priority: number;
+  expectedCostMinor: number | null;
 }
 
 interface EventFormDialogProps {
@@ -92,6 +96,43 @@ interface EventFormDialogProps {
   eventId?: number | null;
   onSubmit: (values: FormValues) => Promise<void>;
   onDelete?: (eventId: number) => Promise<void>;
+}
+
+/** Keeps what was typed, commas and all, and reports it in cents. */
+function ExpectedCostInput({
+  value,
+  onChange,
+}: {
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) {
+  const show = (v: number | null) =>
+    v == null || Number.isNaN(v) ? "" : fromMinorUnits(v).toFixed(2);
+  const [text, setText] = useState(() => show(value));
+  const reported = useRef(value);
+
+  useEffect(() => {
+    if (Object.is(value, reported.current)) return;
+    reported.current = value;
+    setText(show(value));
+  }, [value]);
+
+  return (
+    <Input
+      id="expectedCost"
+      type="text"
+      inputMode="decimal"
+      placeholder="0.00"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const typed = e.target.value.replace(/\s/g, "").replace(",", ".");
+        // Not a number stays NaN, which the form refuses rather than saving as nothing.
+        reported.current = typed === "" ? null : toMinorUnits(Number(typed));
+        onChange(reported.current);
+      }}
+    />
+  );
 }
 
 export function EventFormDialog({
@@ -129,7 +170,7 @@ export function EventFormDialog({
     defaultValues: {
       name: "",
       location: null,
-      date: defaultDate ?? new Date().toISOString().slice(0, 10),
+      date: defaultDate ?? nowInAppTz().date,
       endDate: null,
       time: defaultTime ?? null,
       endTime: null,
@@ -140,6 +181,7 @@ export function EventFormDialog({
       categoryId: null,
       isShared: true,
       priority: 2,
+      expectedCostMinor: null,
     },
   });
 
@@ -166,12 +208,13 @@ export function EventFormDialog({
           categoryId: initialValues.categoryId ?? null,
           isShared: initialValues.isShared !== false,
           priority: initialValues.priority ?? 2,
+          expectedCostMinor: initialValues.expectedCostMinor ?? null,
         });
       } else {
         reset({
           name: "",
           location: null,
-          date: defaultDate ?? new Date().toISOString().slice(0, 10),
+          date: defaultDate ?? nowInAppTz().date,
           endDate: null,
           time: defaultTime ?? null,
           endTime: null,
@@ -182,6 +225,7 @@ export function EventFormDialog({
           categoryId: null,
           isShared: true,
           priority: 2,
+          expectedCostMinor: null,
         });
       }
     }
@@ -295,6 +339,22 @@ export function EventFormDialog({
               </option>
             ))}
           </select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="expectedCost">Expected cost (R)</Label>
+          <Controller
+            control={control}
+            name="expectedCostMinor"
+            render={({ field }) => (
+              <ExpectedCostInput value={field.value ?? null} onChange={field.onChange} />
+            )}
+          />
+          <p className="text-xs text-muted-foreground">
+            Optional. Shows on the day, with a button to log it once it&apos;s paid.
+          </p>
+          {errors.expectedCostMinor && (
+            <p className="text-sm text-destructive">{errors.expectedCostMinor.message}</p>
+          )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="notes">Notes</Label>

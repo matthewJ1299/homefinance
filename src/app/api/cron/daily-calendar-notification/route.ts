@@ -1,5 +1,5 @@
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { NextRequest, NextResponse } from "next/server";
-import { format } from "date-fns";
 import { CalendarService } from "@/lib/services/calendar.service";
 import { NotificationService, isNotificationConfigured } from "@/lib/services/notification.service";
 import { getHouseholdRepository, getUserRepository } from "@/lib/repositories";
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = nowInAppTz().date;
   const calendarService = new CalendarService();
   const notificationService = new NotificationService();
 

@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   setRequestContextFromSession(session);
   const userId = Number(session.user.id);
   const body = await request.json();
-  const { name, type, creditLimit, isShared } = body ?? {};
+  const { name, type, creditLimit, isShared, startingBalance } = body ?? {};
   if (!name || !type) {
     return NextResponse.json(
       { error: "Invalid input", issues: ["name and type are required"] },
@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
     type,
     creditLimit: creditLimit ?? null,
     isShared: isShared === true,
+    startingBalance: Number.isInteger(startingBalance) ? startingBalance : undefined,
   });
   return NextResponse.json(account, { status: 201 });
 }

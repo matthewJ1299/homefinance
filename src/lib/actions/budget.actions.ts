@@ -1,5 +1,6 @@
 "use server";
 
+import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { authedAction } from "@/lib/actions/_shared/authed-action";
 import { BudgetService } from "@/lib/services/budget.service";
@@ -18,7 +19,7 @@ export async function setBudgetAllocation(
 ): Promise<BudgetActionResult> {
   return authedAction<BudgetActionResult>(async ({ userId }) => {
     const parsed = allocateSchema.safeParse({ categoryId, month, amount });
-    if (!parsed.success) return { success: false, error: parsed.error.message };
+    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
     await new BudgetService().setAllocation(categoryId, month, amount, userId);
     revalidatePath("/budget");
     return { success: true };
@@ -35,7 +36,7 @@ export async function previewSpreadBudget(month: string): Promise<
 > {
   return authedAction<{ success: true; plan: SpreadPlan | null }>(async ({ userId }) => {
     const parsed = allocateSchema.pick({ month: true }).safeParse({ month });
-    if (!parsed.success) return { success: false, error: parsed.error.message };
+    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
     const plan = await new BudgetService().computeSpreadPlan(parsed.data.month, userId);
     return { success: true, plan };
   }, { onError: "Couldn't work out the spread. Nothing was changed." });
@@ -47,7 +48,7 @@ export async function autoAllocateBudget(month: string): Promise<
 > {
   return authedAction<{ success: true; updated: number }>(async ({ userId }) => {
     const parsed = allocateSchema.pick({ month: true }).safeParse({ month });
-    if (!parsed.success) return { success: false, error: parsed.error.message };
+    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
     const result = await new BudgetService().autoAllocate(parsed.data.month, userId);
     if (result.success) {
       revalidatePath("/budget");
@@ -67,7 +68,7 @@ export async function transferBudgetFunds(data: {
 }): Promise<BudgetActionResult> {
   return authedAction<BudgetActionResult>(async ({ userId }) => {
     const parsed = transferSchema.safeParse(data);
-    if (!parsed.success) return { success: false, error: parsed.error.message };
+    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
     const result = await new BudgetService().transfer({ ...parsed.data, userId });
     if (!result.success) return { success: false, error: result.error };
     revalidatePath("/budget");
@@ -110,7 +111,7 @@ export async function coverOverspend(data: {
 }): Promise<BudgetActionResult> {
   return authedAction<BudgetActionResult>(async ({ userId }) => {
     const parsed = transferSchema.safeParse(data);
-    if (!parsed.success) return { success: false, error: parsed.error.message };
+    if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
     const result = await new BudgetService().coverOverspend({ ...parsed.data, userId });
     if (!result.success) return { success: false, error: result.error };
     revalidatePath("/budget");

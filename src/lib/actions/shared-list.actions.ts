@@ -1,5 +1,7 @@
 "use server";
 
+import { readableError } from "@/lib/utils/readable-error";
+import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -33,14 +35,14 @@ export async function createList(formData: {
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = createSharedListSchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const repo = getSharedListRepository();
   try {
     const list = await repo.create(parsed.data);
     revalidatePath("/lists");
     return { success: true, id: list.id };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to create list";
+    const message = readableError(e, "Failed to create list. Try again.");
     return { success: false, error: message };
   }
 }
@@ -53,7 +55,7 @@ export async function updateList(
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = updateSharedListSchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const updates = parsed.data;
   if (!updates || Object.keys(updates).length === 0) return { success: true };
   const repo = getSharedListRepository();
@@ -65,7 +67,7 @@ export async function updateList(
     revalidatePath(`/lists/${id}`);
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to update list";
+    const message = readableError(e, "Failed to update list. Try again.");
     return { success: false, error: message };
   }
 }
@@ -83,7 +85,7 @@ export async function deleteList(id: number): Promise<SharedListActionResult> {
     revalidatePath(`/lists/${id}`);
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to delete list";
+    const message = readableError(e, "Failed to delete list. Try again.");
     return { success: false, error: message };
   }
 }
@@ -96,7 +98,7 @@ export async function createListItem(
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = createSharedListItemSchema.safeParse({ ...formData, listId });
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const listRepo = getSharedListRepository();
   const exists = await listRepo.findById(listId);
   if (!exists) return { success: false, error: "List not found" };
@@ -128,7 +130,7 @@ export async function createListItem(
     }
     return { success: true, id: item.id };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to add item";
+    const message = readableError(e, "Failed to add item. Try again.");
     return { success: false, error: message };
   }
 }
@@ -141,7 +143,7 @@ export async function updateListItem(
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = updateSharedListItemSchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const updates = parsed.data;
   if (!updates || Object.keys(updates).length === 0) return { success: true };
   const itemRepo = getSharedListItemRepository();
@@ -153,7 +155,7 @@ export async function updateListItem(
     revalidatePath("/lists");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to update item";
+    const message = readableError(e, "Failed to update item. Try again.");
     return { success: false, error: message };
   }
 }
@@ -171,7 +173,7 @@ export async function deleteListItem(id: number): Promise<SharedListActionResult
     revalidatePath("/lists");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to delete item";
+    const message = readableError(e, "Failed to delete item. Try again.");
     return { success: false, error: message };
   }
 }
@@ -215,7 +217,7 @@ export async function reorderListItems(
     return { success: true };
   } catch (e) {
     const message =
-      e instanceof Error ? e.message : "Failed to reorder list items";
+      readableError(e, "Failed to reorder list items. Try again.");
     return { success: false, error: message };
   }
 }
@@ -229,7 +231,7 @@ export async function setListItemNote(
   const userId = Number(session.user.id);
   setRequestContextFromSession(session);
   const parsed = listItemNoteBodySchema.safeParse(body);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const itemRepo = getSharedListItemRepository();
   const existing = await itemRepo.findById(itemId);
   if (!existing) return { success: false, error: "Item not found" };
@@ -256,7 +258,7 @@ export async function setListItemNote(
     revalidatePath("/settings");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to save note";
+    const message = readableError(e, "Failed to save note. Try again.");
     return { success: false, error: message };
   }
 }
@@ -278,7 +280,7 @@ export async function deleteCompletedListItems(
     return { success: true };
   } catch (e) {
     const message =
-      e instanceof Error ? e.message : "Failed to delete completed items";
+      readableError(e, "Failed to delete completed items. Try again.");
     return { success: false, error: message };
   }
 }

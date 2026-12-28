@@ -23,8 +23,7 @@ function isFreshCategorySelection(categories: CategoryWithActive[]): boolean {
   return categories.every((c) => c.isActive);
 }
 
-function initialDraft(category: CategoryWithActive, categories: CategoryWithActive[]): CategoryDraft {
-  const fresh = isFreshCategorySelection(categories);
+function initialDraft(category: CategoryWithActive, fresh: boolean): CategoryDraft {
   const active = fresh
     ? ONBOARDING_DEFAULT_ACTIVE_NAMES.has(category.name)
     : category.isActive;
@@ -38,10 +37,12 @@ function initialDraft(category: CategoryWithActive, categories: CategoryWithActi
 
 export function OnboardingCategoriesStep(props: {
   categories: CategoryWithActive[];
+  /** Tick only the common ones. Off for a house that has already chosen its categories. */
+  suggestUsual: boolean;
   onReadyChange: (ready: boolean) => void;
   onPersistRef: React.MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
-  const { categories: allCategories, onReadyChange, onPersistRef } = props;
+  const { categories: allCategories, suggestUsual, onReadyChange, onPersistRef } = props;
   // Splits and Mortgage are plumbing: one is where settlements land, the other
   // is driven by the mortgage itself. Asking someone to tick them as spending
   // areas invites them to turn off a category the app needs.
@@ -51,8 +52,9 @@ export function OnboardingCategoriesStep(props: {
   );
   const [drafts, setDrafts] = useState<Record<number, CategoryDraft>>(() => {
     const map: Record<number, CategoryDraft> = {};
+    const fresh = suggestUsual && isFreshCategorySelection(categories);
     for (const c of categories) {
-      map[c.id] = initialDraft(c, categories);
+      map[c.id] = initialDraft(c, fresh);
     }
     return map;
   });

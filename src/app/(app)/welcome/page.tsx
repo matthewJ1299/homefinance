@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { format } from "date-fns";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
+import { getHomeMode } from "@/lib/features/access";
 import { auth } from "@/lib/auth";
 import {
   getAccountRepository,
@@ -40,7 +41,7 @@ export default async function WelcomePage() {
   const isJoiner = !household.isOwner && household.members.length > 1;
   const setUpBy = household.members.find((m) => m.role === "owner");
 
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = nowInAppTz().date;
   const budgetPeriod = await getBudgetPeriodForUserMonth(budgetMonth, userId);
   const defaultIncomeDate = pickQuickAddDateForBudgetPeriod(today, budgetPeriod);
 
@@ -64,6 +65,7 @@ export default async function WelcomePage() {
         budgetOverview={budgetOverview}
         household={household}
         meUserId={userId}
+        homeMode={getHomeMode()}
       />
       {setup.status === "completed" ? (
         <p className="mt-8 text-center text-sm text-muted-foreground">

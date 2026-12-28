@@ -1,3 +1,4 @@
+import { readableError } from "@/lib/utils/readable-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { getUserRepository } from "@/lib/repositories";
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
       await service.saveInitialGraphTokens(userIdFromState, code, pkceVerifier);
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "token_save_failed";
+    const msg = readableError(e, "token_save_failed");
     if (msg === "recon_not_entitled") {
       return NextResponse.redirect(toReconUrl(request, "/recon?error=not_entitled"));
     }

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { signOut } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { RecoveryCodes } from "@/components/two-factor/recovery-codes";
 import { confirmTwoFactor, startTwoFactor } from "@/lib/actions/two-factor.actions";
@@ -93,11 +94,10 @@ export function TwoFactorSetup() {
       ) : (
         <div className="space-y-2">
           <Label htmlFor="setup-password">Your password</Label>
-          <Input
+          <PasswordInput
             key="password"
             id="setup-password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
           />

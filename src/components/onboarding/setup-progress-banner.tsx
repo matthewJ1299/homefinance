@@ -6,9 +6,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  ONBOARDING_STEPS,
   resolveOnboardingStep,
-  stepsRemainingFrom,
   type OnboardingStep,
 } from "@/lib/onboarding/steps";
 import type { SetupWizardStatus } from "@/lib/repositories/interfaces/user.repository";
@@ -18,8 +16,10 @@ const SESSION_DISMISS_KEY = "homefinance:setup-banner-dismissed";
 export function SetupProgressBanner(props: {
   status: SetupWizardStatus;
   storedStep: string | null;
+  /** The steps this person is asked. */
+  steps: OnboardingStep[];
 }) {
-  const { status, storedStep } = props;
+  const { status, storedStep, steps } = props;
   const [hidden, setHidden] = useState(true);
 
   useEffect(() => {
@@ -33,9 +33,9 @@ export function SetupProgressBanner(props: {
     return null;
   }
 
-  const step = resolveOnboardingStep(storedStep);
-  const remaining = stepsRemainingFrom(step);
-  const stepNumber = ONBOARDING_STEPS.indexOf(step) + 1;
+  const step = resolveOnboardingStep(storedStep, steps);
+  const stepNumber = steps.indexOf(step) + 1;
+  const remaining = steps.length - stepNumber + 1;
 
   const dismiss = () => {
     sessionStorage.setItem(SESSION_DISMISS_KEY, "1");
@@ -48,9 +48,9 @@ export function SetupProgressBanner(props: {
       aria-label="Setup progress"
     >
       <div className="space-y-1 min-w-0">
-        <p className="text-sm font-medium">Finish setting up your budget</p>
+        <p className="text-sm font-medium">Finish setting up</p>
         <p className="text-xs text-muted-foreground">
-          Step {stepNumber} of {ONBOARDING_STEPS.length} — {remaining}{" "}
+          Step {stepNumber} of {steps.length} — {remaining}{" "}
           {remaining === 1 ? "step" : "steps"} left
         </p>
       </div>

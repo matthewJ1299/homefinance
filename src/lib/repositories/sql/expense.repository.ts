@@ -275,15 +275,6 @@ export class ExpenseRepository implements IExpenseRepository {
     return { id: await lastInsertId() };
   }
 
-  async hasExpenseFromRecurring(recurringExpenseId: number, month: string): Promise<boolean> {
-    const hid = requireHouseholdId();
-    const row = await get<{ id: number }>(
-      "SELECT id FROM expenses WHERE household_id = ? AND recurring_expense_id = ? AND month = ? LIMIT 1",
-      [hid, recurringExpenseId, month]
-    );
-    return !!row;
-  }
-
   async findByUserDateAndAmount(userId: number, date: string, amount: number): Promise<ExpenseWithDetails[]> {
     const hid = requireHouseholdId();
     const rows = await all<ExpenseDetailsRow>(
@@ -315,6 +306,10 @@ export class ExpenseRepository implements IExpenseRepository {
     if (data.month != null) {
       updates.push("month = ?");
       params.push(data.month);
+    }
+    if (data.accountId !== undefined) {
+      updates.push("account_id = ?");
+      params.push(data.accountId);
     }
     if (updates.length === 0) return;
     const hid = requireHouseholdId();

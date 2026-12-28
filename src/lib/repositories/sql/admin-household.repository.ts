@@ -102,8 +102,8 @@ export class AdminHouseholdRepository implements IAdminHouseholdRepository {
     }
   }
 
-  async setApprovalStatus(householdId: number, status: AccessStatus): Promise<void> {
-    await run("UPDATE households SET approval_status = ? WHERE id = ?", [status, householdId]);
+  async setApprovalStatus(householdId: number, status: AccessStatus, note: string | null): Promise<void> {
+    await run("UPDATE households SET approval_status = ?, access_note = ? WHERE id = ?", [status, note, householdId]);
   }
 
   async renameHousehold(householdId: number, name: string): Promise<void> {

@@ -18,6 +18,7 @@ function When({ item }: { item: ApprovalHouse | ApprovalPerson }) {
     <p className="text-xs text-muted-foreground">
       Registered {formatDisplayDateTime(item.registeredAt)}
       {item.rejectedAt ? ` · Rejected ${formatDisplayDateTime(item.rejectedAt)}` : null}
+      {item.note ? ` · “${item.note}”` : null}
     </p>
   );
 }

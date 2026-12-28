@@ -21,6 +21,7 @@ export function SetupWizardAccountsStep(props: {
   const [name, setName] = useState("");
   const [type, setType] = useState<AccountType>("bank");
   const [creditLimitInput, setCreditLimitInput] = useState("");
+  const [balanceInput, setBalanceInput] = useState("");
 
   const fetchAccounts = async () => {
     const res = await fetch("/api/accounts");
@@ -50,7 +51,7 @@ export function SetupWizardAccountsStep(props: {
   }, [onReadyChange, ready]);
 
   const handleCreate = () => {
-    const validated = validateAccountCreateDraft({ name, type, creditLimitInput });
+    const validated = validateAccountCreateDraft({ name, type, creditLimitInput, balanceInput });
     if (!validated.ok) {
       toast.error(validated.error);
       return;
@@ -69,7 +70,7 @@ export function SetupWizardAccountsStep(props: {
           creditLimit: validated.value.creditLimitMinorUnits,
           isShared: false,
           createdAt: new Date().toISOString(),
-          balance: 0,
+          balance: validated.value.startingBalanceMinorUnits ?? 0,
         },
       ]);
 
@@ -80,6 +81,7 @@ export function SetupWizardAccountsStep(props: {
           name: validated.value.name,
           type: validated.value.type,
           creditLimit: validated.value.type === "credit" ? validated.value.creditLimitMinorUnits : null,
+          startingBalance: validated.value.startingBalanceMinorUnits,
         }),
       });
 
@@ -93,6 +95,7 @@ export function SetupWizardAccountsStep(props: {
       setName("");
       setType("bank");
       setCreditLimitInput("");
+      setBalanceInput("");
       await fetchAccounts();
       toast.success("Account created.");
     });
@@ -180,6 +183,8 @@ export function SetupWizardAccountsStep(props: {
           onTypeChange={setType}
           creditLimitInput={creditLimitInput}
           onCreditLimitInputChange={setCreditLimitInput}
+          balanceInput={balanceInput}
+          onBalanceInputChange={setBalanceInput}
         />
         <div className="flex justify-end">
           <Button type="button" onClick={handleCreate} disabled={isPending || !name.trim()}>

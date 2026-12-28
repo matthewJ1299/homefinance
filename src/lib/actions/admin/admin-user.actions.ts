@@ -37,8 +37,8 @@ export async function adminCreateUserInHousehold(
 export async function adminSetUserStatus(
   input: z.input<typeof userStatusSchema>
 ): Promise<AdminActionResult> {
-  return adminAction(userStatusSchema, input, async ({ userId, status }, actor) => {
-    await new AdminUserService().setStatus(actor, userId, status);
+  return adminAction(userStatusSchema, input, async ({ userId, status, note }, actor) => {
+    await new AdminUserService().setStatus(actor, userId, status, note);
   });
 }
 

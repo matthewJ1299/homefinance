@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { addDays, format, parseISO } from "date-fns";
+import { PopulationService } from "@/lib/services/population.service";
 import { CalendarService } from "@/lib/services/calendar.service";
 import { getHouseholdRepository, getSentReminderRepository, getUserRepository } from "@/lib/repositories";
 import { runWithHouseholdFeatures } from "@/lib/features/run-with-household-features";
@@ -185,13 +186,33 @@ async function sendPerEventRemindersForHousehold(
   }
 }
 
+/** Records the bills and income that fell due, for every household. */
+export async function recordRecurringForEveryone(): Promise<void> {
+  try {
+    await withTryAdvisoryLock("recurring:record-due", async () => {
+      const today = nowInAppTz().date;
+      for (const householdId of await getHouseholdRepository().listActiveHouseholdIds()) {
+        try {
+          await runWithHouseholdFeatures(householdId, () => new PopulationService().recordDue(today));
+        } catch (err) {
+          console.error(`[Recurring] Failed for household ${householdId}:`, err);
+        }
+      }
+    });
+  } catch (err) {
+    console.error("[Recurring] Failed:", err);
+  }
+}
+
 /**
- * In-process scheduler for daily 9am summary and per-event reminders.
+ * In-process scheduler for the daily 9am summary, per-event reminders, and
+ * regular bills and income.
  * Start from instrumentation.ts after DB init.
  */
 export class NotificationScheduler {
   private dailyTask: ReturnType<typeof cron.schedule> | null = null;
   private reminderTask: ReturnType<typeof cron.schedule> | null = null;
+  private recurringTask: ReturnType<typeof cron.schedule> | null = null;
 
   start(): void {
     const dailyCron = `0 ${getDailyHour()} * * *`;
@@ -205,6 +226,13 @@ export class NotificationScheduler {
       () => void runPerEventReminders(),
       { timezone: APP_TIME_ZONE }
     );
+    // Hourly rather than once a day, so a restart at midnight costs an hour.
+    this.recurringTask = cron.schedule(
+      "2 * * * *",
+      () => void recordRecurringForEveryone(),
+      { timezone: APP_TIME_ZONE }
+    );
+    void recordRecurringForEveryone();
   }
 
   stop(): void {
@@ -215,6 +243,10 @@ export class NotificationScheduler {
     if (this.reminderTask) {
       this.reminderTask.stop();
       this.reminderTask = null;
+    }
+    if (this.recurringTask) {
+      this.recurringTask.stop();
+      this.recurringTask = null;
     }
   }
 }

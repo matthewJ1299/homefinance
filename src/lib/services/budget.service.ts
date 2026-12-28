@@ -9,6 +9,8 @@ import type { Category } from "@/lib/types";
 import type { BudgetAllocationWithMonth } from "@/lib/repositories/interfaces/budget.repository";
 import { calculateBudgetOverviewArithmetic } from "@/lib/services/finance/accounts";
 import { computeSpreadIncrements } from "@/lib/services/finance/spread";
+import { CATEGORY_SEMANTIC_KEYS, categoryHasSemanticKey } from "@/lib/categories/semantic-key";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { incomeKindLabel } from "@/lib/types/income-type";
 
 /** Max months to look back when resolving carried-over allocations. */
@@ -244,7 +246,10 @@ export class BudgetService {
           break;
         }
       }
-      if (amount === 0 && cat.costType === "fixed" && cat.defaultAmount != null && cat.defaultAmount > 0) {
+      // A zero typed for this month is a decision. One from an earlier month is
+      // not: "the same every month" starts again from its usual amount.
+      const setThisMonth = byCategoryAndMonth.has(`${cat.id}:${currentMonth}`);
+      if (amount === 0 && !setThisMonth && cat.costType === "fixed" && cat.defaultAmount != null && cat.defaultAmount > 0) {
         amount = cat.defaultAmount;
       }
       result.set(cat.id, amount);
@@ -311,6 +316,10 @@ export class BudgetService {
       return { opened: false, carriedOverspend: existing.overspendCarriedMinor };
     }
 
+    // Before the carry-in is worked out, so a bill due last month counts there.
+    const { PopulationService } = await import("@/lib/services/population.service");
+    await new PopulationService().recordDue(nowInAppTz().date, userId);
+
     const previous = prevMonth(month);
     const prior = await this.getOverview(previous, userId);
 
@@ -338,14 +347,6 @@ export class BudgetService {
       }
       await this.budgetRepo.recordMonthOpen(month, userId, carriedOverspend);
     });
-
-    // Recurring templates used to be applied by a "Populate this month" button
-    // in Settings, which asked the user to do the thing rather than telling them
-    // it had happened. Opening the month is that moment. Idempotent in its own
-    // right, and outside the transaction above so a template failure cannot roll
-    // back a carry-in that is already correct.
-    const { PopulationService } = await import("@/lib/services/population.service");
-    await new PopulationService().populateMonth(month, userId);
 
     return { opened: true, carriedOverspend };
   }
@@ -488,6 +489,16 @@ export class BudgetService {
     return this.planSpread(overview, month, userId);
   }
 
+  /** Leaves out repayments, the bond and balance corrections, which nobody budgets by default. */
+  private async spendingCategoriesOnly(rows: BudgetCategoryRow[]): Promise<BudgetCategoryRow[]> {
+    const special = new Set(
+      (await this.categoryRepo.findAll())
+        .filter((c) => CATEGORY_SEMANTIC_KEYS.some((key) => categoryHasSemanticKey(c, key)))
+        .map((c) => c.id)
+    );
+    return rows.filter((r) => !special.has(r.categoryId));
+  }
+
   private async planSpread(
     overview: BudgetOverviewResult,
     month: string,
@@ -498,7 +509,9 @@ export class BudgetService {
 
     const categoriesWithAllocation = overview.categories.filter((c) => c.assigned > 0);
     const recipients =
-      categoriesWithAllocation.length > 0 ? categoriesWithAllocation : overview.categories;
+      categoriesWithAllocation.length > 0
+        ? categoriesWithAllocation
+        : await this.spendingCategoriesOnly(overview.categories);
     if (recipients.length === 0) return null;
 
     const historicalMonths: string[] = [];

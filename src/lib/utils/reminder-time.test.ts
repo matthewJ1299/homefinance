@@ -146,6 +146,19 @@ describe("shouldSendReminderNow", () => {
     ).toBe(false);
   });
 
+  it("still fires an at-event-time reminder when the tick runs a moment late", () => {
+    const at = (ms: number) =>
+      shouldSendReminderNow({
+        dueInstant: start,
+        eventStartInstant: start,
+        now: new Date(start.getTime() + ms),
+        alreadySent: false,
+      });
+    expect(at(8)).toBe(true);
+    expect(at(60_000)).toBe(true);
+    expect(at(6 * 60_000)).toBe(false);
+  });
+
   it("never fires an already-sent reminder", () => {
     expect(
       shouldSendReminderNow({ dueInstant: due, eventStartInstant: start, now: due, alreadySent: true })

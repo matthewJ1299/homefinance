@@ -1,3 +1,4 @@
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import "server-only";
 
 import { BudgetService } from "@/lib/services/budget.service";
@@ -37,7 +38,7 @@ export async function loadAddSheetData(userId: number, userName: string): Promis
     getBudgetPeriodForUserMonth(month, userId),
   ]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nowInAppTz().date;
 
   return {
     me: { id: userId, name: userName },

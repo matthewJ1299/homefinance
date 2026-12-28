@@ -1,3 +1,4 @@
+import { readableError } from "@/lib/utils/readable-error";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -25,7 +26,7 @@ export async function GET(
     const msg = await service.getGraphMessageBody(userId, messageId);
     return NextResponse.json({ message: msg });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "failed";
+    const msg = readableError(e, "failed");
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

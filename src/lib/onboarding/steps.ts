@@ -1,3 +1,5 @@
+import type { HomeMode } from "@/lib/features/home-mode";
+
 /**
  * Household comes first. Most of this app is better with someone else in it,
  * and the invite is easiest to send before anyone has typed a budget -- not
@@ -5,6 +7,7 @@
  */
 export const ONBOARDING_STEPS = [
   "household",
+  "style",
   "accounts",
   "payday",
   "income",
@@ -16,6 +19,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 export const ONBOARDING_STEP_HEADINGS: Record<OnboardingStep, string> = {
   household: "Who's in the house?",
+  style: "Do you want to budget?",
   accounts: "Where does your money sit?",
   payday: "When do you get paid?",
   income: "What comes in each month?",
@@ -26,6 +30,7 @@ export const ONBOARDING_STEP_HEADINGS: Record<OnboardingStep, string> = {
 export const ONBOARDING_STEP_DESCRIPTIONS: Record<OnboardingStep, string> = {
   household:
     "Most of this app is better with someone else in it — shared costs, the calendar, lists. You can add people later, but now is easier.",
+  style: "This is only for you. You can change it in Settings whenever you like.",
   accounts:
     "Add the accounts you use day to day. If you only add one, it becomes your default for income and expenses.",
   payday:
@@ -78,21 +83,37 @@ export function isOnboardingStep(value: unknown): value is OnboardingStep {
   return typeof value === "string" && (ONBOARDING_STEPS as readonly string[]).includes(value);
 }
 
-export function onboardingStepIndex(step: OnboardingStep): number {
-  return ONBOARDING_STEPS.indexOf(step);
+export interface OnboardingAudience {
+  /** Payday and categories belong to the whole house, so only an owner sets them. */
+  isOwner: boolean;
+  homeMode: HomeMode;
 }
 
-export function resolveOnboardingStep(stored: string | null | undefined): OnboardingStep {
-  if (isOnboardingStep(stored)) return stored;
-  return "household";
+/** The steps this person is asked, in order. */
+export function onboardingStepsFor({ isOwner, homeMode }: OnboardingAudience): OnboardingStep[] {
+  return ONBOARDING_STEPS.filter((step) => {
+    switch (step) {
+      case "payday":
+      case "categories":
+        return isOwner;
+      case "income":
+      case "budget":
+        return homeMode === "budget";
+      default:
+        return true;
+    }
+  });
 }
 
 /**
- * Someone joining an existing house skips household setup: it is already named
- * and they are already in it. Their first run starts at their own accounts.
+ * Where to pick up. A step this person is not asked -- they switched budgeting
+ * off, say -- resumes at the next one that they are.
  */
-export const JOINER_FIRST_STEP: OnboardingStep = "accounts";
-
-export function stepsRemainingFrom(step: OnboardingStep): number {
-  return ONBOARDING_STEPS.length - onboardingStepIndex(step);
+export function resolveOnboardingStep(
+  stored: string | null | undefined,
+  steps: readonly OnboardingStep[]
+): OnboardingStep {
+  if (!isOnboardingStep(stored)) return steps[0]!;
+  const from = ONBOARDING_STEPS.indexOf(stored);
+  return steps.find((s) => ONBOARDING_STEPS.indexOf(s) >= from) ?? steps[steps.length - 1]!;
 }

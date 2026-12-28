@@ -1,3 +1,4 @@
+import { readableError } from "@/lib/utils/readable-error";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     const result = await service.syncFromGraph(userId, since, debug, safeTop, skip);
     return NextResponse.json(result);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "sync_failed";
+    const msg = readableError(e, "sync_failed");
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 }

@@ -109,6 +109,13 @@ function basesForPeople(people: MortgagePerson[], M: number): Record<number, num
   return out;
 }
 
+/** Which month of the loan a date falls in, counting the first as 1. */
+function loanMonthNumber(startDate: string, date: string): number {
+  const [sy, sm] = startDate.split("-").map(Number);
+  const [y, m] = date.split("-").map(Number);
+  return Math.max(1, (y - sy) * 12 + (m - sm) + 1);
+}
+
 export class MortgageService {
   constructor(private repo = getMortgageRepository()) {}
 
@@ -601,47 +608,48 @@ export class MortgageService {
     }
   }
 
-  /** Record a regular mortgage payment (e.g. from an expense with Mortgage category). */
-  async recordPaymentFromExpense(
-    userId: number,
-    amount: number,
-    paymentDate: string,
-    note?: string | null
-  ): Promise<boolean> {
+  /**
+   * Makes the bond payments for one spend match the spend: one per person, for
+   * the share they are carrying. No shares means it is not a bond spend any
+   * more, so its payments go.
+   */
+  async syncExpensePayments(data: {
+    expenseId: number;
+    date: string;
+    note?: string | null;
+    shares: Array<{ userId: number; shareMinor: number }>;
+  }): Promise<void> {
+    await this.repo.deletePaymentsForExpense(data.expenseId);
+    if (data.shares.length === 0) return;
     const config = await this.repo.getActiveConfig();
-    if (!config) return false;
+    if (!config) return;
 
-    const [y, m] = config.startDate.slice(0, 7).split("-").map(Number);
-    const paymentD = new Date(paymentDate + "T12:00:00");
-    const startD = new Date(y, m - 1, 1);
-    const monthNumber = Math.max(
-      1,
-      (paymentD.getFullYear() - startD.getFullYear()) * 12 +
-        (paymentD.getMonth() - startD.getMonth()) +
-        1
-    );
+    const monthNumber = loanMonthNumber(config.startDate, data.date);
+    for (const share of data.shares) {
+      if (share.shareMinor <= 0) continue;
+      await this.repo.insertPayment({
+        mortgageId: config.id,
+        userId: share.userId,
+        paymentDate: data.date,
+        monthNumber,
+        amount: share.shareMinor,
+        principalPortion: share.shareMinor,
+        interestPortion: 0,
+        isExtraPayment: false,
+        note: data.note,
+        expenseId: data.expenseId,
+      });
+    }
+    // How much of it was interest is worked out whenever the schedule is read,
+    // because it depends on every payment before it.
+    await this.getScheduleInternal(config.id);
+  }
 
-    await this.repo.insertPayment({
-      mortgageId: config.id,
-      userId,
-      paymentDate,
-      monthNumber,
-      amount,
-      principalPortion: amount,
-      interestPortion: 0,
-      isExtraPayment: false,
-      note,
-    });
-
-    const ratePeriodRows = await this.repo.getRatePeriods(config.id);
-    const rateSchedule = this.buildRateSchedule(config, ratePeriodRows);
-    await this.recalcPrincipalInterestForMonth(
-      config.id,
-      monthNumber,
-      config,
-      rateSchedule
-    );
-    return true;
+  /** Bond spends the loan does not know about yet, since the loan started. */
+  async findUnrecordedExpenses(): Promise<Array<{ id: number; amount: number }>> {
+    const config = await this.repo.getActiveConfig();
+    if (!config) return [];
+    return this.repo.findUnrecordedBondExpenses(`${config.startDate.slice(0, 7)}-01`);
   }
 
   async recordExtraPayment(
@@ -653,16 +661,7 @@ export class MortgageService {
     const config = await this.repo.getActiveConfig();
     if (!config) return null;
 
-    const startDate = config.startDate;
-    const [y, m] = startDate.slice(0, 7).split("-").map(Number);
-    const paymentD = new Date(paymentDate + "T12:00:00");
-    const startD = new Date(y, m - 1, 1);
-    const monthNumber = Math.max(
-      1,
-      (paymentD.getFullYear() - startD.getFullYear()) * 12 +
-        (paymentD.getMonth() - startD.getMonth()) +
-        1
-    );
+    const monthNumber = loanMonthNumber(config.startDate, paymentDate);
 
     const id = await this.repo.insertPayment({
       mortgageId: config.id,

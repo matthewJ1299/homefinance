@@ -10,6 +10,8 @@ export interface IRecurringExpenseRepository {
     amount: number;
     note?: string | null;
     dayOfMonth: number;
+    accountId?: number | null;
+    nextDate: string;
   }): Promise<RecurringExpense>;
   update(
     id: number,
@@ -18,7 +20,14 @@ export interface IRecurringExpenseRepository {
       amount?: number;
       note?: string | null;
       dayOfMonth?: number;
+      accountId?: number | null;
+      nextDate?: string;
     }
   ): Promise<void>;
+  /**
+   * Moves the template on to its next day. False when another run got there
+   * first, which is what stops two servers recording the same bill.
+   */
+  advance(id: number, from: string | null, to: string): Promise<boolean>;
   delete(id: number): Promise<void>;
 }

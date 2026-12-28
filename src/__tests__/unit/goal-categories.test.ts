@@ -23,21 +23,32 @@ describe("goals as dated categories", () => {
 
   it("spreads what is left over the months left, this one included", () => {
     const [row] = buildGoalRows([base], "2026-09");
-    // 800000 - 320000 = 480000 over 4 months (Sep, Oct, Nov, Dec)
+    // September started with 280000, so 520000 over 4 months (Sep, Oct, Nov, Dec)
     expect(row.monthsLeft).toBe(4);
-    expect(row.monthlyNeeded).toBe(120_000);
+    expect(row.monthlyNeeded).toBe(130_000);
   });
 
   it("is behind when this month's assignment does not cover the monthly need", () => {
     const [row] = buildGoalRows([base], "2026-09");
     expect(row.onTrack).toBe(false);
-    expect(row.shortfall).toBe(80_000);
+    expect(row.shortfall).toBe(90_000);
   });
 
   it("is on track once the assignment covers it", () => {
-    const [row] = buildGoalRows([{ ...base, assigned: 120_000 }], "2026-09");
+    const [row] = buildGoalRows([{ ...base, available: 410_000, assigned: 130_000 }], "2026-09");
     expect(row.onTrack).toBe(true);
     expect(row.shortfall).toBe(0);
+  });
+
+  it("does not count this month's money twice near the end", () => {
+    // R 1 000 to go over the last two months, and only R 340 assigned.
+    const [row] = buildGoalRows(
+      [{ ...base, available: 734_000, assigned: 34_000, targetMinor: 800_000 }],
+      "2026-11"
+    );
+    expect(row.monthlyNeeded).toBe(50_000);
+    expect(row.onTrack).toBe(false);
+    expect(row.shortfall).toBe(16_000);
   });
 
   it("a reached target needs nothing more, whatever is assigned", () => {
@@ -51,6 +62,7 @@ describe("goals as dated categories", () => {
     const [row] = buildGoalRows([{ ...base, targetDate: null }], "2026-09");
     expect(row.monthsLeft).toBeNull();
     expect(row.monthlyNeeded).toBe(480_000);
+    expect(row.onTrack).toBe(true);
   });
 
   it("orders the behind list by how far behind it is", () => {

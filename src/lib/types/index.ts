@@ -11,6 +11,10 @@ export interface RecurringIncome {
   type: IncomeType;
   description: string | null;
   dayOfMonth: number;
+  /** The account it is paid into. Null leaves balances alone. */
+  accountId: number | null;
+  /** yyyy-MM-dd of the next one. */
+  nextDate: string | null;
 }
 
 export interface RecurringExpense {
@@ -20,6 +24,10 @@ export interface RecurringExpense {
   amount: number;
   note: string | null;
   dayOfMonth: number;
+  /** The account it is paid from. Null leaves balances alone. */
+  accountId: number | null;
+  /** yyyy-MM-dd of the next one. */
+  nextDate: string | null;
 }
 
 export type CostType = "fixed" | "variable";
@@ -129,6 +137,8 @@ export interface Account {
 export interface AccountWithBalance extends Account {
   balance: number;
   availableCredit?: number;
+  /** Whether anyone has said what it held when it was added. */
+  hasStartingBalance?: boolean;
 }
 
 export type GoalType = "savings" | "credit";

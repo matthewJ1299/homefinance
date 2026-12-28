@@ -30,7 +30,7 @@ export interface IAdminHouseholdRepository {
   /** Whether anyone has ever set features here, on or off. */
   hasFeatureRows(householdId: number): Promise<boolean>;
   createHousehold(name: string, approvalStatus?: AccessStatus): Promise<number>;
-  setApprovalStatus(householdId: number, status: AccessStatus): Promise<void>;
+  setApprovalStatus(householdId: number, status: AccessStatus, note: string | null): Promise<void>;
   renameHousehold(householdId: number, name: string): Promise<void>;
   getAiTier(householdId: number): Promise<"free" | "paid">;
   setAiTier(householdId: number, tier: "free" | "paid"): Promise<void>;

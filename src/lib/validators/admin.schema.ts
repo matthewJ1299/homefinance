@@ -39,9 +39,12 @@ export const createUserInHouseholdSchema = z.object({
 
 export const renameHouseholdSchema = z.object({ householdId: id, name: householdName });
 
+const accessNote = z.string().max(300, "Keep it under 300 characters.").optional();
+
 export const householdStatusSchema = z.object({
   householdId: id,
   status: z.enum(ACCESS_STATUSES),
+  note: accessNote,
 });
 
 export const householdEntitlementsSchema = z.object({
@@ -50,7 +53,7 @@ export const householdEntitlementsSchema = z.object({
   aiTier: z.enum(["free", "paid"]),
 });
 
-export const userStatusSchema = z.object({ userId: id, status: z.enum(ACCESS_STATUSES) });
+export const userStatusSchema = z.object({ userId: id, status: z.enum(ACCESS_STATUSES), note: accessNote });
 export const userRoleSchema = z.object({ userId: id, role: z.enum(HOUSEHOLD_ROLES) });
 export const userSuperAdminSchema = z.object({ userId: id, isSuperAdmin: z.boolean() });
 export const userMoveSchema = z.object({ userId: id, householdId: id });

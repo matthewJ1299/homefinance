@@ -11,6 +11,7 @@ import {
   budgetMonthStartDayForUser,
   getDefaultBudgetMonthForUser,
 } from "@/lib/utils/budget-month-for-user";
+import { AccountService } from "@/lib/services/account.service";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { CategoriesManage } from "@/components/categories/categories-manage";
 import { SplitGroupsManage } from "@/components/split-groups/split-groups-manage";
@@ -47,10 +48,12 @@ export default async function SettingsPage() {
     getSharedListRepository().findAll(),
   ]);
   const categoriesForRecurring = await getCategoryRepository().findAll();
-  const [household, twoFactor] = await Promise.all([
+  const [household, accountsResult, twoFactor] = await Promise.all([
     loadHouseholdPanelData(),
+    new AccountService().listAccountsVisibleToUser(userId),
     new TwoFactorService().status(userId),
   ]);
+  const accountChoices = accountsResult.accounts.map((a) => ({ id: a.id, name: a.name }));
   const twoFactorRequired = mustSetUpTwoFactor({
     isSuperAdmin: session.user.isSuperAdmin === true,
     twoFactorEnabled: false,
@@ -126,18 +129,27 @@ export default async function SettingsPage() {
 
         <CollapsibleSection title="Recurring income" defaultOpen={false}>
           <p className="text-sm text-muted-foreground mb-3">
-            Add templates for income that repeats every month. They are created automatically when a new
-            month opens.
+            Income that repeats every month. Each one is added on its day, and to its account if you
+            pick one.
           </p>
-          <RecurringIncomeManage items={recurringIncome} />
+          <RecurringIncomeManage
+            items={recurringIncome}
+            accounts={accountChoices}
+            defaultAccountId={accountsResult.primaryAccountId}
+          />
         </CollapsibleSection>
 
         <CollapsibleSection title="Recurring expenses" defaultOpen={false}>
           <p className="text-sm text-muted-foreground mb-3">
-            Add templates for expenses that repeat every month. They are created automatically when a new
-            month opens.
+            Bills that repeat every month. Each one is added on its day, and taken from its account if
+            you pick one.
           </p>
-          <RecurringExpenseManage items={recurringExpenses} categories={categoriesForRecurring} />
+          <RecurringExpenseManage
+            items={recurringExpenses}
+            categories={categoriesForRecurring}
+            accounts={accountChoices}
+            defaultAccountId={accountsResult.primaryAccountId}
+          />
         </CollapsibleSection>
 
         <SettingsListsSection lists={sharedLists} />

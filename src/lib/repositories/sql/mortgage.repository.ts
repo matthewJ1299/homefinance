@@ -175,10 +175,11 @@ export class MortgageRepository implements IMortgageRepository {
     interestPortion: number;
     isExtraPayment: boolean;
     note?: string | null;
+    expenseId?: number | null;
   }) {
     const hid = requireHouseholdId();
     await run(
-      `INSERT INTO mortgage_payments (mortgage_id, user_id, payment_date, month_number, amount, principal_portion, interest_portion, is_extra_payment, note, household_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO mortgage_payments (mortgage_id, user_id, payment_date, month_number, amount, principal_portion, interest_portion, is_extra_payment, note, expense_id, household_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.mortgageId,
         data.userId,
@@ -189,10 +190,39 @@ export class MortgageRepository implements IMortgageRepository {
         data.interestPortion,
         data.isExtraPayment,
         data.note ?? null,
+        data.expenseId ?? null,
         hid,
       ]
     );
     return await lastInsertId();
+  }
+
+  async deletePaymentsForExpense(expenseId: number) {
+    await run("DELETE FROM mortgage_payments WHERE expense_id = ? AND household_id = ?", [
+      expenseId,
+      requireHouseholdId(),
+    ]);
+  }
+
+  async findUnrecordedBondExpenses(fromDate: string) {
+    return all<{ id: number; amount: number }>(
+      `SELECT e.id, e.amount
+         FROM expenses e
+         JOIN categories c ON c.id = e.category_id AND c.household_id = e.household_id
+        WHERE e.household_id = ? AND e.date >= ? AND e.amount > 0
+          AND (c.semantic_key = 'mortgage'
+               OR (c.semantic_key IS NULL AND lower(trim(c.name)) = 'mortgage'))
+          AND NOT EXISTS (SELECT 1 FROM mortgage_payments p WHERE p.expense_id = e.id)
+          -- An older payment that could not be matched to its spend: counted already.
+          AND NOT EXISTS (
+            SELECT 1 FROM mortgage_payments p
+             WHERE p.household_id = e.household_id AND p.user_id = e.user_id
+               AND p.expense_id IS NULL AND NOT p.is_extra_payment
+               AND left(p.payment_date, 7) = left(e.date, 7)
+          )
+        ORDER BY e.date, e.id`,
+      [requireHouseholdId(), fromDate]
+    );
   }
 
   async updatePaymentPrincipalInterest(

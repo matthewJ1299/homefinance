@@ -283,6 +283,16 @@ export class UserRepository implements IUserRepository {
     return id;
   }
 
+  async getAccessNote(userId: number, from: "account" | "household"): Promise<string | null> {
+    const row = await get<{ note: string | null }>(
+      from === "account"
+        ? "SELECT access_note AS note FROM users WHERE id = ?"
+        : "SELECT h.access_note AS note FROM users u JOIN households h ON h.id = u.household_id WHERE u.id = ?",
+      [userId]
+    );
+    return row?.note ?? null;
+  }
+
   async findActiveSuperAdmins(): Promise<{ id: number; householdId: number }[]> {
     return all<{ id: number; householdId: number }>(
       `SELECT id, household_id AS "householdId" FROM users

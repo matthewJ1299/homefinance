@@ -6,6 +6,8 @@ import type { ExpenseWithDetails } from "@/lib/types";
 import type { Category } from "@/lib/types";
 import { updateExpense } from "@/lib/actions/expense.actions";
 import { fromMinorUnits, toMinorUnits, formatRand } from "@/lib/utils/currency";
+import { AccountSelect, type AccountChoice } from "@/components/accounts/account-select";
+import { parseAccountsApiPayload } from "@/lib/utils/accounts-api";
 import { CategoryPicker } from "./category-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,6 +56,8 @@ export function EditExpenseDialog({
   const [splitType, setSplitType] = useState<SplitType>("equal");
   const [myShareRand, setMyShareRand] = useState("");
   const [otherShareRand, setOtherShareRand] = useState("");
+  const [accountId, setAccountId] = useState<number | null>(expense.accountId ?? null);
+  const [accounts, setAccounts] = useState<AccountChoice[]>([]);
   const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   const isSplit = Boolean(expense.splitGroupId);
@@ -62,6 +66,15 @@ export function EditExpenseDialog({
 
   useEffect(() => {
     if (!open) return;
+    fetch("/api/accounts")
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => setAccounts(parseAccountsApiPayload(data).accounts))
+      .catch(() => {});
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setAccountId(expense.accountId ?? null);
     setCategoryId(expense.categoryId);
     setAmountRand(fromMinorUnits(expense.amount).toFixed(2));
     setNote(expense.note ?? "");
@@ -105,6 +118,7 @@ export function EditExpenseDialog({
         amount: totalCents,
         note: note.trim() || null,
         date,
+        accountId,
       };
       const rollback = onOptimisticUpsertExpense?.(optimisticNext);
 
@@ -116,12 +130,14 @@ export function EditExpenseDialog({
         splitType?: SplitType;
         myShareCents?: number;
         otherShareCents?: number;
+        accountId?: number | null;
       } = {
         categoryId,
         amount: totalCents,
         note: note.trim() || null,
         date,
       };
+      if (accountId !== (expense.accountId ?? null)) payload.accountId = accountId;
       if (isSplit) {
         payload.splitType = splitType;
         if (splitType === "exact") {
@@ -193,6 +209,18 @@ export function EditExpenseDialog({
             className="text-sm"
           />
         </div>
+        {accounts.length > 0 || accountId != null ? (
+          <AccountSelect
+            label="Paid from"
+            accounts={
+              accountId == null || accounts.some((a) => a.id === accountId)
+                ? accounts
+                : [...accounts, { id: accountId, name: "Another account" }]
+            }
+            value={accountId}
+            onChange={setAccountId}
+          />
+        ) : null}
         {isSplit && (
           <div className="space-y-2 border-t pt-3">
             <p className="text-xs font-medium text-muted-foreground">Split</p>

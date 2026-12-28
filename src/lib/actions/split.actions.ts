@@ -1,5 +1,8 @@
 "use server";
 
+import { readableError } from "@/lib/utils/readable-error";
+import { firstIssue } from "@/lib/validators/first-issue";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -56,7 +59,7 @@ export async function settleSplit(formData: {
     date: formData.date ?? undefined,
   });
   if (!parsed.success) {
-    return { success: false, error: parsed.error.message };
+    return { success: false, error: firstIssue(parsed.error) };
   }
 
   const userRepo = getUserRepository();
@@ -86,7 +89,7 @@ export async function settleSplit(formData: {
     return { success: false, error: "User not found." };
   }
 
-  const date = parsed.data.date ?? new Date().toISOString().slice(0, 10);
+  const date = parsed.data.date ?? nowInAppTz().date;
 
   try {
     await splitService.settle({
@@ -100,7 +103,7 @@ export async function settleSplit(formData: {
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to record settlement.",
+      error: readableError(err, "Failed to record settlement. Try again."),
     };
   }
 
@@ -127,7 +130,7 @@ export async function updateSettlement(formData: {
   const payerUserId = Number(session.user.id);
   const parsed = updateSettlementSchema.safeParse(formData);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.message };
+    return { success: false, error: firstIssue(parsed.error) };
   }
 
   const splitService = new SplitService();
@@ -156,7 +159,7 @@ export async function updateSettlement(formData: {
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to update settlement.",
+      error: readableError(err, "Failed to update settlement. Try again."),
     };
   }
 
@@ -179,7 +182,7 @@ export async function deleteSettlement(settlementId: number): Promise<SettleSpli
   const payerUserId = Number(session.user.id);
   const parsed = deleteSettlementSchema.safeParse({ settlementId });
   if (!parsed.success) {
-    return { success: false, error: parsed.error.message };
+    return { success: false, error: firstIssue(parsed.error) };
   }
 
   const splitService = new SplitService();
@@ -188,7 +191,7 @@ export async function deleteSettlement(settlementId: number): Promise<SettleSpli
   } catch (err) {
     return {
       success: false,
-      error: err instanceof Error ? err.message : "Failed to delete settlement.",
+      error: readableError(err, "Failed to delete settlement. Try again."),
     };
   }
 

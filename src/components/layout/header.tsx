@@ -9,10 +9,11 @@ import type { HomeMode } from "@/lib/features/home-mode";
 interface HeaderProps {
   featureKeys: FeatureKey[];
   isSuperAdmin: boolean;
+  pendingApprovals: number;
   homeMode: HomeMode;
 }
 
-export async function Header({ featureKeys, isSuperAdmin, homeMode }: HeaderProps) {
+export async function Header({ featureKeys, isSuperAdmin, pendingApprovals, homeMode }: HeaderProps) {
   const session = await auth();
   return (
     <header className="sticky top-0 z-40 bg-background/90 backdrop-blur">
@@ -29,7 +30,12 @@ export async function Header({ featureKeys, isSuperAdmin, homeMode }: HeaderProp
           </span>
           <ThemeToggle />
           <OfflineIndicator />
-          <MobileNavMenu featureKeys={featureKeys} isSuperAdmin={isSuperAdmin} homeMode={homeMode} />
+          <MobileNavMenu
+            featureKeys={featureKeys}
+            isSuperAdmin={isSuperAdmin}
+            pendingApprovals={pendingApprovals}
+            homeMode={homeMode}
+          />
         </div>
       </div>
     </header>

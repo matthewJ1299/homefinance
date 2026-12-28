@@ -37,6 +37,14 @@ function resolveReminders(data: {
   return undefined;
 }
 
+const expectedCostSchema = z
+  .number({ invalid_type_error: "Enter an amount, like 250.00." })
+  .int()
+  .min(0, "Enter an amount, like 250.00.")
+  .max(2_000_000_000, "That amount is too large.")
+  .optional()
+  .nullable();
+
 const optionalEndDateSchema = z
   .union([dateSchema, z.literal(""), z.null()])
   .optional()
@@ -58,6 +66,7 @@ export const createCalendarEventSchema = z
     categoryId: categoryIdSchema,
     isShared: z.boolean().optional().default(true),
     priority: z.number().int().min(1).max(4).default(2),
+    expectedCostMinor: expectedCostSchema,
   })
   .superRefine((data, ctx) => {
     if (data.endDate && data.endDate < data.date) {
@@ -90,6 +99,7 @@ export const updateCalendarEventSchema = z
     categoryId: categoryIdSchema,
     isShared: z.boolean().optional(),
     priority: z.number().int().min(1).max(4).optional(),
+    expectedCostMinor: expectedCostSchema,
   })
   .superRefine((data, ctx) => {
     if (data.endDate && data.date && data.endDate < data.date) {

@@ -1,9 +1,10 @@
 import { format, subMonths, addMonths, endOfMonth } from "date-fns";
 import type { BudgetMonthPeriod } from "@/lib/types/budget-month";
+import { nowInAppTz } from "./app-timezone";
 
 /** Calendar month containing "today" (yyyy-MM). */
 export function getCurrentMonth(): string {
-  return format(new Date(), "yyyy-MM");
+  return nowInAppTz().date.slice(0, 7);
 }
 
 /** Clamp budget start day to 1-28 so every month has a valid start date. */
@@ -58,7 +59,7 @@ export function budgetMonthKeyFromIsoDate(dateStr: string, startDay: number): st
 
 /** Budget month key for "today" using the user's start day. */
 export function getCurrentBudgetMonth(startDay: number): string {
-  return budgetMonthKeyFromIsoDate(format(new Date(), "yyyy-MM-dd"), startDay);
+  return budgetMonthKeyFromIsoDate(nowInAppTz().date, startDay);
 }
 
 /** Label for month navigator and headings. */
@@ -108,6 +109,13 @@ export function dateForMonthAndDay(month: string, dayOfMonth: number): string {
   const lastDay = endOfMonth(new Date(y, m - 1, 1)).getDate();
   const day = Math.min(Math.max(1, dayOfMonth), lastDay);
   return `${month}-${String(day).padStart(2, "0")}`;
+}
+
+/** The first time `dayOfMonth` comes round on or after `from`. Both ISO dates. */
+export function nextDateForDay(from: string, dayOfMonth: number): string {
+  const month = from.slice(0, 7);
+  const here = dateForMonthAndDay(month, dayOfMonth);
+  return here >= from ? here : dateForMonthAndDay(nextMonth(month), dayOfMonth);
 }
 
 /** Display ISO date (yyyy-MM-dd) in a consistent short form. */

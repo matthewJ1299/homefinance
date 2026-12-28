@@ -111,8 +111,8 @@ export class AdminUserRepository implements IAdminUserRepository {
     return Number(row.id);
   }
 
-  async setAccountStatus(userId: number, status: AccessStatus): Promise<void> {
-    await run("UPDATE users SET account_status = ? WHERE id = ?", [status, userId]);
+  async setAccountStatus(userId: number, status: AccessStatus, note: string | null): Promise<void> {
+    await run("UPDATE users SET account_status = ?, access_note = ? WHERE id = ?", [status, note, userId]);
   }
 
   async setHouseholdRole(userId: number, role: HouseholdRole): Promise<void> {

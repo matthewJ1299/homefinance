@@ -10,7 +10,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AccountSelect, type AccountChoice } from "@/components/accounts/account-select";
 import { formatRand } from "@/lib/utils/currency";
+import { formatDisplayDate } from "@/lib/utils/date";
 import type { RecurringExpense } from "@/lib/types";
 import type { Category } from "@/lib/types";
 import { usePropSyncedState } from "@/hooks/use-prop-synced-state";
@@ -18,10 +20,19 @@ import { toast } from "sonner";
 
 interface RecurringExpenseManageProps {
   items: RecurringExpense[];
+  accounts: AccountChoice[];
+  defaultAccountId: number | null;
   categories: Category[];
 }
 
-export function RecurringExpenseManage({ items, categories }: RecurringExpenseManageProps) {
+export function RecurringExpenseManage({
+  items,
+  categories,
+  accounts,
+  defaultAccountId,
+}: RecurringExpenseManageProps) {
+  const [accountId, setAccountId] = useState<number | null>(defaultAccountId);
+  const [editAccountId, setEditAccountId] = useState<number | null>(null);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [message, setMessage] = useState<"saved" | "error" | null>(null);
@@ -37,6 +48,7 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
   const [editDayOfMonth, setEditDayOfMonth] = useState("1");
   const [itemsState, setItemsState] = usePropSyncedState(items);
 
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
   const toCents = (r: string) => Math.round(parseFloat(r.replace(/\s/g, "").replace(",", ".")) * 100) || 0;
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
@@ -71,10 +83,13 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
         amount: cents,
         note: note.trim() || null,
         dayOfMonth: day,
+        accountId,
+        nextDate: null,
       },
     ]);
     startTransition(async () => {
       const result = await createRecurringExpense({
+        accountId,
         categoryId,
         amount: cents,
         note: note.trim() || null,
@@ -107,6 +122,7 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
     setEditAmountRands((item.amount / 100).toFixed(2));
     setEditNote(item.note ?? "");
     setEditDayOfMonth(String(item.dayOfMonth));
+    setEditAccountId(item.accountId);
   };
 
   const handleSaveEdit = () => {
@@ -126,12 +142,13 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
     setItemsState((prev) =>
       prev.map((i) =>
         i.id === editingId
-          ? { ...i, categoryId: editCategoryId, amount: cents, note: editNote.trim() || null, dayOfMonth: day }
+          ? { ...i, categoryId: editCategoryId, amount: cents, note: editNote.trim() || null, dayOfMonth: day, accountId: editAccountId }
           : i
       )
     );
     startTransition(async () => {
       const result = await updateRecurringExpense(editingId, {
+        accountId: editAccountId,
         categoryId: editCategoryId,
         amount: cents,
         note: editNote.trim() || null,
@@ -219,6 +236,15 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
               className="mt-1"
             />
           </div>
+          {accounts.length > 0 ? (
+            <AccountSelect
+              label="Paid from"
+              accounts={accounts}
+              value={accountId}
+              onChange={setAccountId}
+              className="min-w-[140px]"
+            />
+          ) : null}
           <Button type="submit" disabled={isPending}>Add</Button>
         </form>
       </section>
@@ -265,6 +291,15 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
                       onChange={(e) => setEditDayOfMonth(e.target.value)}
                       className="w-16"
                     />
+                    {accounts.length > 0 ? (
+                      <AccountSelect
+                        label="Paid from"
+                        accounts={accounts}
+                        value={editAccountId}
+                        onChange={setEditAccountId}
+                        className="min-w-[140px]"
+                      />
+                    ) : null}
                     <Button size="sm" onClick={handleSaveEdit} disabled={isPending}>Save</Button>
                     <Button size="sm" variant="outline" onClick={() => setEditingId(null)} disabled={isPending}>Cancel</Button>
                   </>
@@ -273,7 +308,10 @@ export function RecurringExpenseManage({ items, categories }: RecurringExpenseMa
                     <span className="font-medium">{formatRand(item.amount)}</span>
                     <span className="text-muted-foreground">{categoryById.get(item.categoryId)?.name ?? item.categoryId}</span>
                     {item.note && <span className="text-muted-foreground truncate max-w-[120px]">{item.note}</span>}
-                    <span className="text-muted-foreground text-xs">Day {item.dayOfMonth}</span>
+                    <span className="text-muted-foreground text-xs">
+                      {accountById.get(item.accountId ?? 0)?.name ?? "No account"} ·{" "}
+                      {item.nextDate ? `next on ${formatDisplayDate(item.nextDate)}` : `day ${item.dayOfMonth}`}
+                    </span>
                     <div className="flex gap-1">
                       <Button size="sm" variant="outline" onClick={() => startEdit(item)} disabled={isPending}>Edit</Button>
                       <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(item.id)} disabled={isPending}>Delete</Button>

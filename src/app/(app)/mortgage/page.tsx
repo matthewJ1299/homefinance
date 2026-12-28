@@ -6,6 +6,7 @@ import { MortgageService } from "@/lib/services/mortgage.service";
 import { fromMinorUnits } from "@/lib/utils/currency";
 import { MortgageSetupForm } from "@/components/mortgage/mortgage-setup-form";
 import { MortgageSummaryCard } from "@/components/mortgage/mortgage-summary-card";
+import { UnrecordedBondPayments } from "@/components/mortgage/unrecorded-bond-payments";
 import { WhatIOwnCard } from "@/components/mortgage/what-i-own-card";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import { calculateOwnership } from "@/lib/services/finance/mortgage-ownership";
@@ -38,10 +39,11 @@ export default async function MortgagePage() {
     );
   }
 
-  const [schedule, payments, ratePeriods] = await Promise.all([
+  const [schedule, payments, ratePeriods, unrecorded] = await Promise.all([
     service.getSchedule(),
     service.getPayments(config.id),
     service.getRatePeriods(config.id),
+    service.findUnrecordedExpenses(),
   ]);
   if (!schedule) {
     return (
@@ -162,6 +164,11 @@ export default async function MortgagePage() {
           {notOnBond.length === 1 ? "is" : "are"} not on the bond.
         </p>
       ) : null}
+
+      <UnrecordedBondPayments
+        count={unrecorded.length}
+        totalMinor={unrecorded.reduce((sum, e) => sum + e.amount, 0)}
+      />
 
       <CollapsibleSection title="More details" defaultOpen={false}>
       <MortgageSummaryCard

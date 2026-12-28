@@ -1,3 +1,5 @@
+import { withTransaction } from "@/lib/db";
+import { STARTING_BALANCE_NOTE } from "@/lib/repositories/interfaces/account-transaction.repository";
 import type { AccountWithBalance, AccountType } from "@/lib/types";
 import {
   getAccountRepository,
@@ -10,6 +12,8 @@ interface CreateAccountOptions {
   type: AccountType;
   creditLimit?: number | null;
   isShared?: boolean;
+  /** What it holds today. Negative on a credit account that is owed on. */
+  startingBalance?: number;
 }
 
 interface UpdateAccountOptions {
@@ -48,11 +52,13 @@ export class AccountService {
     const accounts = await this.accountRepo.findAllVisibleToUser(userId);
     // One query for every balance, not one per account.
     const balances = await this.txRepo.getBalances(accounts.map((a) => a.id));
+    const started = await this.txRepo.withStartingBalance(accounts.map((a) => a.id));
     const results: AccountWithBalance[] = accounts.map((acc) => {
       const balance = balances.get(acc.id) ?? 0;
       return {
         ...acc,
         balance,
+        hasStartingBalance: started.has(acc.id),
         availableCredit:
           acc.type === "credit" && acc.creditLimit != null ? acc.creditLimit + balance : undefined,
       };
@@ -68,11 +74,13 @@ export class AccountService {
     const primaryAccountId = await this.userRepo.getPrimaryAccountId(userId);
     const accounts = await this.accountRepo.findAllForUser(userId);
     const balances = await this.txRepo.getBalances(accounts.map((a) => a.id));
+    const started = await this.txRepo.withStartingBalance(accounts.map((a) => a.id));
     const results: AccountWithBalance[] = accounts.map((acc) => {
       const balance = balances.get(acc.id) ?? 0;
       return {
         ...acc,
         balance,
+        hasStartingBalance: started.has(acc.id),
         availableCredit:
           acc.type === "credit" && acc.creditLimit != null ? acc.creditLimit + balance : undefined,
       };
@@ -103,11 +111,17 @@ export class AccountService {
     userId: number,
     data: CreateAccountOptions
   ): Promise<AccountWithBalance> {
-    const { id } = await this.accountRepo.create(userId, {
-      name: data.name,
-      type: data.type,
-      creditLimit: data.creditLimit ?? null,
-      isShared: data.isShared ?? false,
+    const id = await withTransaction(async () => {
+      const created = await this.accountRepo.create(userId, {
+        name: data.name,
+        type: data.type,
+        creditLimit: data.creditLimit ?? null,
+        isShared: data.isShared ?? false,
+      });
+      if (data.startingBalance != null) {
+        await this.writeStartingBalance(created.id, data.startingBalance);
+      }
+      return created.id;
     });
     const account = await this.accountRepo.findById(id, userId);
     if (!account) {
@@ -120,6 +134,32 @@ export class AccountService {
         ? account.creditLimit + balance
         : undefined;
     return { ...account, balance, availableCredit };
+  }
+
+  /**
+   * Says what an account held before the app started tracking it, so that the
+   * balance comes out at `statedBalance`. Not a spend and not income: the money
+   * was already there. Once per account; after that a gap is something missing.
+   */
+  async setStartingBalance(userId: number, accountId: number, statedBalance: number): Promise<void> {
+    const account = await this.accountRepo.findById(accountId, userId);
+    if (!account) throw new Error("Account not found.");
+    if ((await this.txRepo.withStartingBalance([accountId])).has(accountId)) {
+      throw new Error("This account already has a starting balance.");
+    }
+    await this.writeStartingBalance(
+      accountId,
+      statedBalance - (await this.txRepo.getBalance(accountId))
+    );
+  }
+
+  private async writeStartingBalance(accountId: number, amount: number): Promise<void> {
+    await this.txRepo.create({
+      accountId,
+      amount,
+      transactionType: "adjustment",
+      note: STARTING_BALANCE_NOTE,
+    });
   }
 
   async updateAccount(

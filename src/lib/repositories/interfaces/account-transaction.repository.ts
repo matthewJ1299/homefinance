@@ -10,6 +10,9 @@ export type AccountTransactionType =
 
 export type AccountTransactionReferenceType = "expense" | "income" | "transfer";
 
+/** The note on the ledger row that says what an account held to begin with. */
+export const STARTING_BALANCE_NOTE = "Starting balance";
+
 export interface CreateAccountTransactionInput {
   accountId: number;
   amount: number;
@@ -70,6 +73,8 @@ export interface IAccountTransactionRepository {
   getBalance(accountId: number): Promise<number>;
   /** Balances for many accounts in one query, keyed by account id. */
   getBalances(accountIds: number[]): Promise<Map<number, number>>;
+  /** Which of these accounts have a starting balance. */
+  withStartingBalance(accountIds: number[]): Promise<Set<number>>;
   findById(id: number): Promise<AccountTransaction | null>;
   findByIds(ids: number[]): Promise<AccountTransaction[]>;
   findByAccount(

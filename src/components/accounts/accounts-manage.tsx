@@ -32,6 +32,7 @@ export function AccountsManage({
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<AccountType>("bank");
   const [newCreditLimit, setNewCreditLimit] = useState("");
+  const [newBalance, setNewBalance] = useState("");
   const [newIsShared, setNewIsShared] = useState(false);
   const [checkAccount, setCheckAccount] = useState<AccountWithBalance | null>(null);
   const [transferModalOpen, setTransferModalOpen] = useState(false);
@@ -76,8 +77,12 @@ export function AccountsManage({
       name: newName,
       type: newType,
       creditLimitInput: newCreditLimit,
+      balanceInput: newBalance,
     });
-    if (!validated.ok) return;
+    if (!validated.ok) {
+      toast.error(validated.error);
+      return;
+    }
 
     startTransition(async () => {
       const snapshot = accounts;
@@ -92,7 +97,7 @@ export function AccountsManage({
           creditLimit: validated.value.creditLimitMinorUnits,
           isShared: newIsShared,
           createdAt: new Date().toISOString(),
-          balance: 0,
+          balance: validated.value.startingBalanceMinorUnits ?? 0,
         },
       ]);
       const res = await fetch("/api/accounts", {
@@ -103,12 +108,14 @@ export function AccountsManage({
           type: validated.value.type,
           creditLimit: validated.value.type === "credit" ? validated.value.creditLimitMinorUnits : null,
           isShared: newIsShared,
+          startingBalance: validated.value.startingBalanceMinorUnits,
         }),
       });
       if (res.ok) {
         setNewName("");
         setNewType("bank");
         setNewCreditLimit("");
+        setNewBalance("");
         setShowAdd(false);
         await fetchAccounts();
         router.refresh();
@@ -271,6 +278,8 @@ export function AccountsManage({
             onTypeChange={setNewType}
             creditLimitInput={newCreditLimit}
             onCreditLimitInputChange={setNewCreditLimit}
+            balanceInput={newBalance}
+            onBalanceInputChange={setNewBalance}
           />
           <AccountSharingSwitch
             isShared={newIsShared}

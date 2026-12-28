@@ -5,7 +5,10 @@ import {
   getExpenseParticipantRepository,
   getSplitAllocationRepository,
   getSplitGroupRepository,
+  getCategoryRepository,
 } from "@/lib/repositories";
+import { categoryHasSemanticKey } from "@/lib/categories/semantic-key";
+import { MortgageService } from "@/lib/services/mortgage.service";
 import {
   validateParticipantShares,
   type ParticipantShare,
@@ -33,7 +36,9 @@ export class ExpenseService {
     private accountTxRepo = getAccountTransactionRepository(),
     private participantRepo = getExpenseParticipantRepository(),
     private allocationRepo = getSplitAllocationRepository(),
-    private splitGroupRepo = getSplitGroupRepository()
+    private splitGroupRepo = getSplitGroupRepository(),
+    private categoryRepo = getCategoryRepository(),
+    private mortgageService = new MortgageService()
   ) {}
 
   async getUsageCountsByCategory(userId?: number): Promise<Record<number, number>> {
@@ -192,6 +197,7 @@ export class ExpenseService {
             referenceId: id,
           });
         }
+        await this.syncBondPayment(id);
         return { id };
       });
     } catch (err) {
@@ -208,16 +214,74 @@ export class ExpenseService {
     return this.participantRepo.findByExpenseId(expenseId);
   }
 
-  async update(id: number, userId: number, data: UpdateExpenseInput): Promise<void> {
+  /**
+   * Changes a spend and everything that follows from it: the account balance,
+   * who owes what, and the bond. `participants` replaces the shares outright.
+   */
+  async update(
+    id: number,
+    userId: number,
+    data: UpdateExpenseInput,
+    participants?: ParticipantShare[]
+  ): Promise<void> {
     const payload: UpdateExpenseInput = { ...data };
     if (data.date) payload.month = await budgetMonthKeyForUser(userId, data.date);
     await withTransaction(async () => {
+      const before = await this.repo.findById(id);
+      if (!before) throw new Error("Expense not found.");
       await this.repo.update(id, payload);
-      // The ledger has to follow the figure, or correcting a typo silently
-      // moves the account balance by the difference. Debits are negative.
-      if (data.amount != null) {
-        await this.accountTxRepo.updateAmountByReference("expense", id, -data.amount);
+
+      const amount = data.amount ?? before.amount;
+      const accountId = data.accountId === undefined ? before.accountId : data.accountId;
+      if ((accountId ?? null) !== (before.accountId ?? null)) {
+        await this.accountTxRepo.deleteByReference("expense", id);
+        if (accountId != null) {
+          await this.accountTxRepo.create({
+            accountId,
+            amount: -amount,
+            transactionType: "expense",
+            referenceType: "expense",
+            referenceId: id,
+          });
+        }
+      } else if (data.amount != null) {
+        // The ledger has to follow the figure, or correcting a typo silently
+        // moves the account balance by the difference. Debits are negative.
+        await this.accountTxRepo.updateAmountByReference("expense", id, -amount);
       }
+
+      if (!participants && data.amount != null) {
+        // A spend of your own is one share for the whole amount.
+        const shares = await this.participantRepo.findByExpenseId(id);
+        if (shares.length === 1) {
+          await this.participantRepo.replaceForExpense(id, [
+            { userId: shares[0].userId, shareMinor: amount },
+          ]);
+        }
+      }
+      if (participants) {
+        await this.participantRepo.replaceForExpense(id, participants);
+        await this.allocationRepo.deleteByExpenseId(id);
+        for (const p of participants) {
+          if (p.userId === userId || p.shareMinor <= 0) continue;
+          await this.allocationRepo.create(id, p.userId, p.shareMinor);
+        }
+      }
+      await this.syncBondPayment(id);
+    });
+  }
+
+  /** Counts the spend again on the Mortgage page, or stops counting it. */
+  async syncBondPayment(id: number): Promise<void> {
+    const expense = await this.repo.findById(id);
+    if (!expense) return;
+    const category = await this.categoryRepo.findById(expense.categoryId);
+    const isBond = category != null && expense.amount > 0 && categoryHasSemanticKey(category, "mortgage");
+    await this.mortgageService.syncExpensePayments({
+      expenseId: id,
+      date: expense.date,
+      note: expense.note,
+      shares: isBond ? await this.participantRepo.findByExpenseId(id) : [],
     });
   }
 

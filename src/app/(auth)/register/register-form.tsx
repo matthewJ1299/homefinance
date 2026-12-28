@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { registerAction } from "@/lib/actions/register.actions";
 import { MIN_PASSWORD_LENGTH } from "@/lib/validators/register.schema";
@@ -102,10 +103,9 @@ export function RegisterForm({ invite }: RegisterFormProps) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           minLength={MIN_PASSWORD_LENGTH}
           required
           autoComplete="new-password"
@@ -117,10 +117,9 @@ export function RegisterForm({ invite }: RegisterFormProps) {
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirmPassword">Confirm password</Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           required
           autoComplete="new-password"
         />

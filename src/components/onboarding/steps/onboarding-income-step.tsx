@@ -65,7 +65,10 @@ export function OnboardingIncomeStep(props: {
           amount: cents,
           type: "salary",
           description: "Monthly income",
-          dayOfMonth: paydayDay,
+          dayOfMonth: Number(date.slice(8, 10)) || paydayDay,
+          accountId,
+          // This month's is the one just added.
+          recordedOn: date,
         });
         if (!recurring.success) {
           toast.error(recurring.error);

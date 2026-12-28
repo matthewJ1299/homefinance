@@ -12,6 +12,7 @@ import {
  */
 
 vi.mock("@/lib/repositories", () => ({
+  getMortgageRepository: () => ({}),
   getBudgetRepository: vi.fn(),
   getCategoryRepository: vi.fn(),
   getIncomeRepository: vi.fn(),

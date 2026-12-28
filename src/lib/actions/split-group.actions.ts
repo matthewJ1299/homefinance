@@ -1,5 +1,7 @@
 "use server";
 
+import { isUniqueViolation, readableError } from "@/lib/utils/readable-error";
+import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
@@ -22,7 +24,7 @@ export async function createSplitGroup(formData: {
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = createSplitGroupSchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const repo = getSplitGroupRepository();
   try {
     const group = await repo.create(parsed.data);
@@ -32,8 +34,8 @@ export async function createSplitGroup(formData: {
     revalidatePath("/dashboard");
     return { success: true, id: group.id };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to create split group";
-    if (message.includes("UNIQUE") || message.includes("unique")) {
+    const message = readableError(e, "Failed to create split group. Try again.");
+    if (isUniqueViolation(e)) {
       return { success: false, error: "A split group with this name already exists." };
     }
     return { success: false, error: message };
@@ -48,7 +50,7 @@ export async function updateSplitGroup(
   if (!session?.user?.id) return { success: false, error: "Unauthorized" };
   setRequestContextFromSession(session);
   const parsed = updateSplitGroupSchema.safeParse(formData);
-  if (!parsed.success) return { success: false, error: parsed.error.message };
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) };
   const updates = parsed.data;
   if (Object.keys(updates).length === 0) return { success: true };
   const repo = getSplitGroupRepository();
@@ -60,8 +62,8 @@ export async function updateSplitGroup(
     revalidatePath("/dashboard");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to update split group";
-    if (message.includes("UNIQUE") || message.includes("unique")) {
+    const message = readableError(e, "Failed to update split group. Try again.");
+    if (isUniqueViolation(e)) {
       return { success: false, error: "A split group with this name already exists." };
     }
     return { success: false, error: message };
@@ -92,7 +94,7 @@ export async function reorderSplitGroup(
     revalidatePath("/dashboard");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to reorder";
+    const message = readableError(e, "Failed to reorder. Try again.");
     return { success: false, error: message };
   }
 }
@@ -120,7 +122,7 @@ export async function deleteSplitGroup(id: number): Promise<SplitGroupActionResu
     revalidatePath("/dashboard");
     return { success: true };
   } catch (e) {
-    const message = e instanceof Error ? e.message : "Failed to delete split group";
+    const message = readableError(e, "Failed to delete split group. Try again.");
     return { success: false, error: message };
   }
 }

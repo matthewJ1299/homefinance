@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { redirect } from "next/navigation";
 import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
 import { auth } from "@/lib/auth";
@@ -6,6 +8,7 @@ import {
   getUserRepository,
   getSharedListRepository,
   getSharedListItemRepository,
+  getAdminReportingRepository,
   getHouseholdRepository,
 } from "@/lib/repositories";
 import { BudgetService } from "@/lib/services/budget.service";
@@ -37,6 +40,7 @@ import { buildNeedsYou } from "@/components/dashboard/needs-you-list";
 import { CategoryRemaining } from "@/components/dashboard/category-remaining";
 import { CategorySpend } from "@/components/dashboard/category-spend";
 import { DashboardExpensesClient } from "@/components/dashboard/dashboard-expenses-client";
+import { onboardingStepsFor } from "@/lib/onboarding/steps";
 import { SetupProgressBanner } from "@/components/onboarding/setup-progress-banner";
 import { BudgetMonthNotice } from "@/components/dashboard/budget-month-notice";
 
@@ -99,7 +103,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const isTracker = (session.user.homeMode ?? "budget") === "tracker";
   const { month: monthParam } = await searchParams;
   const month = monthParam ?? (await getDefaultBudgetMonthForUser(userId));
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = nowInAppTz().date;
   const period = await getBudgetPeriodForUserMonth(month, userId);
 
   // Onboarding is gated here for the same reason the month is, below: a
@@ -130,7 +134,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const expenseService = new ExpenseService();
   const incomeService = new IncomeService();
   const accountService = new AccountService();
-  const nextRangeEnd = format(addDays(new Date(), 30), "yyyy-MM-dd");
+  const nextRangeEnd = format(addDays(parseISO(today), 30), "yyyy-MM-dd");
 
   const [
     categories,
@@ -165,6 +169,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     accountService.listAccountsForUser(userId),
   ]);
   const household = await getHouseholdRepository().getCurrent();
+  const waitingForApproval = session.user.isSuperAdmin
+    ? await getAdminReportingRepository().countPendingApprovals()
+    : 0;
 
   const members: HouseholdMember[] = otherUsers.map((u) => ({ id: u.id, name: u.name }));
   const otherUserName = soleOtherMemberName(members);
@@ -239,7 +246,6 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     <DashboardExpensesClient
       userId={userId}
       month={month}
-      monthLabelPretty={monthLabelPretty}
       categories={categories}
       otherUserName={otherUserName}
       initialExpenses={expensePage.expenses}
@@ -250,7 +256,28 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
   return (
     <div className="space-y-4 px-3 pt-1">
-      <SetupProgressBanner status={setup.status} storedStep={setup.step} />
+      <SetupProgressBanner
+        status={setup.status}
+        storedStep={setup.step}
+        steps={onboardingStepsFor({
+          isOwner: session.user.householdRole === "owner",
+          homeMode: isTracker ? "tracker" : "budget",
+        })}
+      />
+
+      {waitingForApproval > 0 ? (
+        <Link
+          href="/admin/approvals"
+          className="flex min-h-11 items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm"
+        >
+          <span className="font-medium">
+            {waitingForApproval === 1
+              ? "Someone is waiting for your approval"
+              : `${waitingForApproval} sign-ups are waiting for your approval`}
+          </span>
+          <span className="shrink-0 font-semibold text-primary">Review</span>
+        </Link>
+      ) : null}
 
       {household?.budgetMonthNoticePending && !isTracker ? (
         <BudgetMonthNotice startDay={household.budgetMonthStartDay} />

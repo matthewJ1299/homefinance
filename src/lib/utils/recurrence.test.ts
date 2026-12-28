@@ -46,4 +46,14 @@ describe("expandRecurrence", () => {
     const result = expandRecurrence("2030-06-15", "yearly", null, "2025-01-01", "2027-12-31");
     expect(result).toEqual([]);
   });
+
+  it("does not show a monthly event before it starts", () => {
+    expect(expandRecurrence("2026-03-20", "monthly", null, "2026-03-01", "2026-04-30")).toEqual([
+      "2026-03-20",
+      "2026-04-20",
+    ]);
+    expect(expandRecurrence("2026-03-20", "monthly", 5, "2026-03-01", "2026-04-30")).toEqual([
+      "2026-04-05",
+    ]);
+  });
 });

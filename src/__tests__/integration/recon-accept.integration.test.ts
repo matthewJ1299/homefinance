@@ -124,4 +124,17 @@ describe.runIf(HAS_DB)("recon accept", () => {
       expect(rows.every((r) => Number(r.share_minor) === 25_000)).toBe(true);
     });
   });
+
+  it("records one spend when it is accepted twice at once", async () => {
+    await withHouseholdFixture({ memberCount: 1 }, async ({ householdId, users, categories, month, svc }) => {
+      const me = users[0].id;
+      const itemId = await seedPendingItem(householdId, me, 20_000, `${month}-12`);
+      const results = await Promise.allSettled([
+        new ReconService().acceptAdd(me, itemId, categories[0].id),
+        new ReconService().acceptAdd(me, itemId, categories[0].id),
+      ]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      expect((await svc.expense.getByMonth(month, me)).expenses).toHaveLength(1);
+    });
+  });
 });

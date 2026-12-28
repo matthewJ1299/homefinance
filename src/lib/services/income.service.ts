@@ -51,7 +51,8 @@ export class IncomeService {
       type: IncomeType;
       description?: string | null;
       date: string;
-      accountId?: number;
+      accountId?: number | null;
+      recurringIncomeId?: number;
     }
   ): Promise<{ id: number }> {
     const month = await budgetMonthKeyForUser(userId, data.date);
@@ -66,6 +67,7 @@ export class IncomeService {
         date: data.date,
         month,
         accountId: data.accountId ?? null,
+        recurringIncomeId: data.recurringIncomeId ?? null,
       });
       if (data.accountId != null) {
         await this.accountTxRepo.create({

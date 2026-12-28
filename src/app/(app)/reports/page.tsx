@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
 import { auth } from "@/lib/auth";
 import { ReportService } from "@/lib/services/report.service";
 import { getDefaultBudgetMonthForUser } from "@/lib/utils/budget-month-for-user";
@@ -16,7 +16,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   const { from: fromParam, to: toParam } = await searchParams;
 
   const service = new ReportService();
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = nowInAppTz().date;
 
   // Since you started, not "this month" or "last 12": the first thing anyone
   // wants from a report is the whole shape of it.

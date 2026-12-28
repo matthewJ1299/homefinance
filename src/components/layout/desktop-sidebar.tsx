@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
+import { WaitingBadge } from "./waiting-badge";
 import {
+  adminNavItem,
   fullNavItems,
   groupNavItems,
   navItemsForFeatures,
@@ -21,10 +23,12 @@ const STORAGE_KEY = "sidebar:collapsed";
 export function DesktopSidebar({
   featureKeys,
   isSuperAdmin,
+  pendingApprovals,
   homeMode,
 }: {
   featureKeys: FeatureKey[];
   isSuperAdmin: boolean;
+  pendingApprovals: number;
   homeMode: HomeMode;
 }) {
   const pathname = usePathname();
@@ -112,6 +116,9 @@ export function DesktopSidebar({
                 >
                   <Icon className="h-5 w-5 shrink-0" />
                   <span className={cn(collapsed && "hidden")}>{label}</span>
+                  {href === adminNavItem.href && !collapsed ? (
+                    <WaitingBadge count={pendingApprovals} />
+                  ) : null}
                 </Link>
               );
             })}
