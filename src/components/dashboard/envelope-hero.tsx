@@ -15,6 +15,9 @@ interface EnvelopeHeroProps {
   elapsedPct: number;
   owedToYou: number;
   onBreakdown: () => void;
+  /** They started budgeting near the end of this month, so a daily figure means nothing. */
+  isShortFirstMonth?: boolean;
+  hasHousemates?: boolean;
 }
 
 export function EnvelopeHero({
@@ -26,6 +29,8 @@ export function EnvelopeHero({
   elapsedPct,
   owedToYou,
   onBreakdown,
+  isShortFirstMonth = false,
+  hasHousemates = false,
 }: EnvelopeHeroProps) {
   const perDay = daysLeft > 0 ? Math.round(envelopeLeft / daysLeft) : envelopeLeft;
   const usedPct = envelopeTotal > 0 ? Math.min(100, (spent / envelopeTotal) * 100) : 0;
@@ -56,6 +61,11 @@ export function EnvelopeHero({
               : "You've spent this much without a budget for it. "}
             <strong>Fix it below.</strong>
           </>
+        ) : isShortFirstMonth ? (
+          <>
+            Your first month ends in {daysLeft} {daysLeft === 1 ? "day" : "days"}. What you
+            don&apos;t use stays in its category.
+          </>
         ) : (
           <>
             About <strong>{formatRand(perDay)} a day</strong> for the {daysLeft} days left.
@@ -84,6 +94,9 @@ export function EnvelopeHero({
         <p className="tabular-nums">
           {formatRand(spent)} spent of {formatRand(envelopeTotal)}
           <span className="block">{periodLabel}</span>
+          {hasHousemates ? (
+            <span className="block">Shared costs count your share only</span>
+          ) : null}
           {/* Never in the figure above: your share already left your envelope, so
               adding the debt back would count the same rand twice. */}
           {owedToYou > 0 ? (

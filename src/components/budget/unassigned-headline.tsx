@@ -84,7 +84,7 @@ export function UnassignedHeadline({
       >
         {isOver ? "You've promised more than you have" : "Not given a job yet"}
       </p>
-      <p className="mt-3 text-4xl leading-none font-semibold tracking-tight tabular-nums">
+      <p className="mt-3 text-[min(2.25rem,10vw)] leading-none font-semibold tracking-tight tabular-nums">
         {formatRand(Math.abs(unassigned))}
       </p>
       <p className="mt-3 text-sm leading-snug">
@@ -102,7 +102,7 @@ export function UnassignedHeadline({
         type="button"
         onClick={() => setStatementOpen((o) => !o)}
         aria-expanded={statementOpen}
-        className="mt-3 flex items-center gap-1 text-xs font-medium text-muted-foreground"
+        className="mt-1 flex min-h-11 cursor-pointer items-center gap-1 text-sm font-medium text-muted-foreground"
       >
         {statementOpen ? "Hide the breakdown" : "Where did this come from?"}
         <ChevronDown

@@ -14,7 +14,7 @@ New users land on a full-page setup guide at `/welcome`. `onboardingStepsFor` de
 | When do you get paid? | Sets the household's budget month start day | Owners |
 | What comes in each month? | Adds income and an optional monthly repeat | Budgeting on |
 | What do you spend on? | Turns the household's categories on and off | Owners |
-| Give every rand a job | Runs `BudgetService.autoAllocate` for the current month | Budgeting on |
+| Give every rand a job | Fixed bills are filled in; the rest is assigned by hand, or with "Spread it for me" (`BudgetService.autoAllocate`) | Budgeting on |
 
 Payday and categories belong to the whole house, so a member finishing setup never changes them.
 

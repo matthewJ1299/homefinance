@@ -23,7 +23,7 @@ test.describe("Transactions + income mutations", () => {
     await addExpense(page, { amount: "87.50", categoryName: "Groceries", note });
 
     await goNav(page, "Transactions");
-    await page.getByPlaceholder(/Note, category/i).fill(note);
+    await page.getByRole("searchbox", { name: "Search" }).fill(note);
     await expect(page.getByText(note).first()).toBeVisible();
   });
 

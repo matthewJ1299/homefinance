@@ -85,7 +85,7 @@ export function IncomeList({
                   {isRepayment ? ". Not counted as income" : null}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2">
                 <span className="font-medium">{formatRand(entry.amount)}</span>
                 {!isRepayment && (
                   <>

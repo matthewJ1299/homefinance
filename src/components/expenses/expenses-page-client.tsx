@@ -9,6 +9,8 @@ import { INCOME_KINDS, type IncomeKind } from "@/lib/types/income-type";
 import { ExpenseList } from "./expense-list";
 import { IncomeList } from "@/components/income/income-list";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useAddSheet } from "@/components/add/add-sheet-context";
 import { formatRand, fromMinorUnits } from "@/lib/utils/currency";
 import { parseAccountsApiPayload } from "@/lib/utils/accounts-api";
@@ -29,6 +31,9 @@ interface ExpensesPageClientProps {
 function sumAmount(items: { amount: number }[]): number {
   return items.reduce((s, e) => s + e.amount, 0);
 }
+
+const filterClass =
+  "min-h-11 min-w-0 max-w-full cursor-pointer rounded-full border border-border bg-card px-3.5 text-sm";
 
 export function ExpensesPageClient({
   month,
@@ -112,7 +117,15 @@ export function ExpensesPageClient({
   }, [incomeEntries, typeFilter, incomeKind]);
   const expenseTotal = useMemo(() => sumAmount(filteredExpenses), [filteredExpenses]);
   const incomeTotal = useMemo(() => sumAmount(filteredIncome), [filteredIncome]);
-  const balance = incomeTotal - expenseTotal;
+  // Your own share of what you paid, which is the figure Home and Budget use.
+  const ownShareTotal = useMemo(
+    () =>
+      filteredExpenses
+        .filter((e) => e.userId === currentUserId)
+        .reduce((sum, e) => sum + (e.myShare ?? e.amount), 0),
+    [filteredExpenses, currentUserId]
+  );
+  const showsShare = typeFilter !== "income" && ownShareTotal !== expenseTotal;
 
   const optimisticUpsertExpense = useCallback(
     (next: ExpenseWithDetails) => {
@@ -151,18 +164,37 @@ export function ExpensesPageClient({
 
   return (
     <div className="flex flex-col gap-6">
+      <Card className="rounded-3xl p-5">
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
+          {[
+            { label: "Money in", value: incomeTotal },
+            { label: "Money out", value: expenseTotal },
+            ...(showsShare ? [{ label: "Your share of that", value: ownShareTotal }] : []),
+          ].map((figure) => (
+            <div key={figure.label}>
+              <dt className="text-sm text-muted-foreground">{figure.label}</dt>
+              <dd className="text-xl font-semibold tabular-nums">{formatRand(figure.value)}</dd>
+            </div>
+          ))}
+        </dl>
+        {showsShare ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            This page lists full amounts. Home and Budget count your share only.
+          </p>
+        ) : null}
+      </Card>
+
       <div className="flex flex-col gap-3">
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Transactions</h1>
-        <div className="flex flex-col gap-1.5 sm:max-w-md">
-          <label htmlFor={searchFieldId} className="text-xs font-medium text-muted-foreground">
+        <div>
+          <label htmlFor={searchFieldId} className="sr-only">
             Search
           </label>
-          <input
+          <Input
             id={searchFieldId}
             type="search"
             enterKeyHint="search"
-            placeholder="Note, category, person, date, amount…"
-            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            placeholder="Search notes, categories, people, amounts"
+            className="rounded-full bg-card px-4"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             autoComplete="off"
@@ -175,10 +207,8 @@ export function ExpensesPageClient({
               type="button"
               onClick={() => setTypeFilter(t)}
               aria-pressed={typeFilter === t}
-              className={`min-h-11 rounded-full border px-3.5 text-sm font-medium cursor-pointer ${
-                typeFilter === t
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-muted text-foreground"
+              className={`min-h-11 rounded-full px-4 text-sm font-semibold cursor-pointer ${
+                typeFilter === t ? "bg-emphasis text-emphasis-foreground" : "bg-card text-foreground"
               }`}
             >
               {t === "all" ? "Everything" : t === "expense" ? "Money out" : "Money in"}
@@ -189,7 +219,7 @@ export function ExpensesPageClient({
               value={incomeKind}
               onChange={(ev) => setIncomeKind(ev.target.value as IncomeKind | "all")}
               aria-label="Income type"
-              className="min-h-11 rounded-full border border-border bg-muted px-3 text-sm cursor-pointer"
+              className={filterClass}
             >
               <option value="all">All types</option>
               {INCOME_KINDS.map((k) => (
@@ -199,73 +229,49 @@ export function ExpensesPageClient({
               ))}
             </select>
           ) : null}
-        </div>
-        <div className="flex flex-wrap gap-4 text-sm items-center">
-          <span>
-            <span className="text-muted-foreground">Income: </span>
-            <span className="font-medium">{formatRand(incomeTotal)}</span>
-          </span>
-          <span>
-            <span className="text-muted-foreground">Expenses: </span>
-            <span className="font-medium">{formatRand(expenseTotal)}</span>
-          </span>
-          <span>
-            <span className="text-muted-foreground">Balance: </span>
-            <span
-              className={`font-medium ${balance >= 0 ? "text-foreground" : "text-destructive"}`}
+          {typeFilter !== "income" && categories.length > 0 ? (
+            <select
+              aria-label="Category"
+              className={filterClass}
+              value={categoryId ?? ""}
+              onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}
             >
-              {formatRand(balance)}
-            </span>
-          </span>
-          {categories.length > 0 && (
-            <span className="flex max-w-full flex-wrap items-center gap-2">
-              <span className="text-muted-foreground">Category:</span>
-              <select
-                className="min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
-                value={categoryId ?? ""}
-                onChange={(e) => setCategoryId(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">All</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </span>
-          )}
-          {accounts.length > 0 && (
-            <span className="flex max-w-full flex-wrap items-center gap-2">
-              <span className="text-muted-foreground">Account:</span>
-              <select
-                className="min-w-0 max-w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
-                value={accountId ?? ""}
-                onChange={(e) => setAccountId(e.target.value ? Number(e.target.value) : null)}
-              >
-                <option value="">All</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.type})
-                  </option>
-                ))}
-              </select>
-            </span>
-          )}
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {typeFilter !== "income" && accounts.length > 0 ? (
+            <select
+              aria-label="Account"
+              className={filterClass}
+              value={accountId ?? ""}
+              onChange={(e) => setAccountId(e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">All accounts</option>
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
-      </div>
-      <section>
-        <h2 className="sr-only">Add expense</h2>
         {/* One entry surface. The old inline form split with one other person
-            and could not express a 3-person spend at all. */}
+            and could not express a 3-person spend at all. Phones have the
+            centre button in the menu bar for this. */}
         <Button
           type="button"
           onClick={() => addSheet?.open()}
           disabled={!addSheet}
-          className="h-12 w-full rounded-xl text-base"
+          className="hidden h-11 self-start rounded-full px-5 md:inline-flex"
         >
           Add a spend
         </Button>
-      </section>
+      </div>
       {/* Money in and money out in one list, which is the point of folding
           /income into this page. Without this the income filter showed a total
           and nothing to look at. */}
@@ -273,6 +279,7 @@ export function ExpensesPageClient({
         <ExpenseList
           expenses={searchFilteredExpenses}
           showOwner
+          grouped
           categories={categories}
           otherUserName={users.find((u) => u.id !== currentUserId)?.name}
           onOptimisticRemoveExpense={optimisticRemoveExpense}
@@ -282,9 +289,11 @@ export function ExpensesPageClient({
       {typeFilter !== "expense" ? (
         <section className="space-y-2">
           {typeFilter === "all" ? (
-            <h2 className="text-sm font-semibold text-muted-foreground">Money in</h2>
+            <h2 className="px-1 text-lg font-semibold tracking-tight">Money in</h2>
           ) : null}
-          <IncomeList entries={filteredIncome} />
+          <Card className="rounded-3xl px-5 py-1">
+            <IncomeList entries={filteredIncome} />
+          </Card>
         </section>
       ) : null}
     </div>

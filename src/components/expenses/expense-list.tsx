@@ -2,6 +2,7 @@ import type { ExpenseWithDetails } from "@/lib/types";
 import type { Category } from "@/lib/types";
 import { ExpenseItem } from "./expense-item";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 interface ExpenseListProps {
   expenses: ExpenseWithDetails[];
@@ -9,6 +10,8 @@ interface ExpenseListProps {
   categories?: Category[];
   otherUserName?: string;
   className?: string;
+  /** Puts each day on its own card. Leave off inside something that is already a card. */
+  grouped?: boolean;
   onOptimisticRemoveExpense?: (expense: ExpenseWithDetails) => () => void;
   onOptimisticUpsertExpense?: (next: ExpenseWithDetails) => () => void;
 }
@@ -19,6 +22,7 @@ export function ExpenseList({
   categories = [],
   otherUserName,
   className,
+  grouped = false,
   onOptimisticRemoveExpense,
   onOptimisticUpsertExpense,
 }: ExpenseListProps) {
@@ -40,10 +44,15 @@ export function ExpenseList({
     <div className={className ?? ""}>
       {dates.map((date) => (
         <div key={date} className="mb-4">
-          <h3 className="text-xs font-medium text-muted-foreground mb-2">
+          <h3
+            className={cn(
+              "mb-2 text-muted-foreground",
+              grouped ? "px-1 text-sm font-semibold" : "text-xs font-medium"
+            )}
+          >
             {format(new Date(date + "T12:00:00"), "EEEE, d MMMM")}
           </h3>
-          <div className="space-y-0">
+          <div className={cn(grouped && "rounded-3xl bg-card px-5 py-1.5 shadow-sm")}>
             {byDate[date].map((expense) => (
               <ExpenseItem
                 key={expense.id}

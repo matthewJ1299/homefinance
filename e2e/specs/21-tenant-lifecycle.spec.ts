@@ -51,7 +51,7 @@ test("a house from registration to suspension and back", async ({ browser }) => 
   expect(await apiStatus(owner)).toBe(200);
   await skipWelcomeIfPresent(owner);
 
-  await owner.goto("/settings");
+  await owner.goto("/settings?section=house");
   await owner.getByRole("button", { name: "Invite someone" }).click();
   await owner.getByRole("button", { name: "Make a link" }).click();
   const link = await owner.getByLabel("Invite link", { exact: true }).inputValue();

@@ -37,6 +37,7 @@ import { HomeListCard, HomeListRow, type HomeList } from "@/components/dashboard
 import { SharedCostsCard } from "@/components/dashboard/shared-costs-card";
 import { NeedsYouStream } from "@/components/dashboard/needs-you-stream";
 import { buildNeedsYou } from "@/components/dashboard/needs-you-list";
+import { NoBudgetCard } from "@/components/dashboard/no-budget-card";
 import { CategoryRemaining } from "@/components/dashboard/category-remaining";
 import { CategorySpend } from "@/components/dashboard/category-spend";
 import { DashboardExpensesClient } from "@/components/dashboard/dashboard-expenses-client";
@@ -178,6 +179,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   const budgetMonthStartDay = await budgetMonthStartDayForUser(userId);
   const monthLabelPretty = formatBudgetMonthLabel(month, budgetMonthStartDay);
 
+  const hasBudget = budgetOverview.envelopeTotal > 0;
   const overspent = budgetOverview.categories.filter((c) => c.available < 0);
   const spare = [...budgetOverview.categories]
     .filter((c) => c.available > 0)
@@ -202,7 +204,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
   // Only the budget's own rows. What is owed, on today and still to do each have
   // a card on both versions of Home, so repeating them here would say it twice.
   const needsYou = buildNeedsYou({
-    overspentCategories: overspent.map((c) => ({
+    // With no budget at all, every category is "over". That is one fact, not eleven.
+    overspentCategories: (hasBudget ? overspent : []).map((c) => ({
       categoryId: c.categoryId,
       categoryName: c.categoryName,
       available: c.available,
@@ -234,13 +237,16 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         month
       )
     ),
-    cashShortfall,
+    cashShortfall: hasBudget ? cashShortfall : 0,
   });
 
   const daysLeft = Math.max(
     0,
     differenceInCalendarDays(parseISO(period.end), parseISO(today)) + 1
   );
+
+  const isFirstMonth =
+    !isTracker && daysLeft < 10 ? await new BudgetService().isFirstMonth(month, userId) : false;
 
   const recent = (
     <DashboardExpensesClient
@@ -326,37 +332,47 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         ) : (
           <>
             <div className="space-y-4">
-              <EnvelopeHeroSection
-                envelopeLeft={budgetOverview.envelopeLeft}
-                envelopeTotal={budgetOverview.envelopeTotal}
-                spent={budgetOverview.totalExpenses}
-                daysLeft={daysLeft}
-                periodLabel={monthLabelPretty}
-                elapsedPct={elapsedPctFor(period, today)}
-                figures={{
-                  totalAssigned: budgetOverview.totalAssigned,
-                  totalCarriedIn: budgetOverview.categories.reduce((s, c) => s + c.carriedIn, 0),
-                  envelopeTotal: budgetOverview.envelopeTotal,
-                  spent: budgetOverview.totalExpenses,
-                  envelopeLeft: budgetOverview.envelopeLeft,
-                  owedToYou,
-                  unassigned: budgetOverview.unassigned,
-                  owedByNames,
-                }}
-              />
+              {hasBudget || budgetOverview.totalExpenses === 0 ? (
+                <EnvelopeHeroSection
+                  isShortFirstMonth={daysLeft < 10 && isFirstMonth}
+                  hasHousemates={members.length > 0}
+                  envelopeLeft={budgetOverview.envelopeLeft}
+                  envelopeTotal={budgetOverview.envelopeTotal}
+                  spent={budgetOverview.totalExpenses}
+                  daysLeft={daysLeft}
+                  periodLabel={monthLabelPretty}
+                  elapsedPct={elapsedPctFor(period, today)}
+                  figures={{
+                    totalAssigned: budgetOverview.totalAssigned,
+                    totalCarriedIn: budgetOverview.categories.reduce((s, c) => s + c.carriedIn, 0),
+                    envelopeTotal: budgetOverview.envelopeTotal,
+                    spent: budgetOverview.totalExpenses,
+                    envelopeLeft: budgetOverview.envelopeLeft,
+                    owedToYou,
+                    unassigned: budgetOverview.unassigned,
+                    owedByNames,
+                  }}
+                />
+              ) : (
+                <NoBudgetCard spent={budgetOverview.totalExpenses} periodLabel={monthLabelPretty} />
+              )}
               <NeedsYouStream items={needsYou} />
-              <CategoryRemaining
-                categories={budgetOverview.categories.map((c) => ({
-                  categoryId: c.categoryId,
-                  categoryName: c.categoryName,
-                  available: c.available,
-                  assigned: c.assigned,
-                  carriedIn: c.carriedIn,
-                  spent: c.spent,
-                  rollover: c.rollover,
-                  groupName: c.groupName,
-                }))}
-              />
+              {hasBudget || budgetOverview.totalExpenses === 0 ? (
+                <CategoryRemaining
+                  categories={budgetOverview.categories.map((c) => ({
+                    categoryId: c.categoryId,
+                    categoryName: c.categoryName,
+                    available: c.available,
+                    assigned: c.assigned,
+                    carriedIn: c.carriedIn,
+                    spent: c.spent,
+                    rollover: c.rollover,
+                    groupName: c.groupName,
+                  }))}
+                />
+              ) : (
+                <CategorySpend categories={budgetOverview.categories} />
+              )}
             </div>
             <div className="space-y-4">
               <SharedCostsCard balances={balances} />

@@ -102,6 +102,11 @@ export function ReportsPageClient({
 
   const totalIn = months.reduce((s, m) => s + m.incomeMinor, 0);
   const totalOut = months.reduce((s, m) => s + m.spentMinor, 0);
+  // A part month would drag the average down.
+  const finished = months.filter((m) => m.month < currentMonth);
+  const thisMonth = months.find((m) => m.month === currentMonth);
+  const average = (pick: (m: MonthlyInOutRow) => number) =>
+    Math.round(finished.reduce((sum, m) => sum + pick(m), 0) / Math.max(1, finished.length));
   // Twelve rows is a screenful; the tail becomes one row so the shares still
   // add to 100% and the list does not run off the bottom of a phone.
   const CATEGORY_ROWS = 12;
@@ -144,8 +149,8 @@ export function ReportsPageClient({
       <p className="text-xs text-muted-foreground">Your own spending · {periodLabel}</p>
 
       {tab === "overview" ? (
-        <section className="space-y-3">
-          <Card className="rounded-2xl p-4">
+        <section className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 lg:grid-cols-2">
+          <Card className="rounded-2xl p-4 lg:col-span-2">
             <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 pb-3 text-sm tabular-nums">
               <span>
                 <span className="text-muted-foreground">In </span>
@@ -181,8 +186,74 @@ export function ReportsPageClient({
             </div>
           </Card>
 
+          {finished.length > 0 ? (
+            <Card className="rounded-2xl p-4">
+              <h2 className="text-lg font-semibold tracking-tight">Your usual month</h2>
+              <p className="text-sm text-muted-foreground">
+                {finished.length === 1
+                  ? `From ${formatMonth(finished[0].month)}, your only finished month so far.`
+                  : `The average of ${finished.length} finished months.`}
+              </p>
+              <dl className="mt-2">
+                {[
+                  { label: "Comes in", value: average((m) => m.incomeMinor) },
+                  { label: "Goes out", value: average((m) => m.spentMinor) },
+                  { label: "Kept", value: average((m) => m.incomeMinor - m.spentMinor) },
+                ].map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex flex-wrap justify-between gap-x-3 border-b border-border/50 py-2.5 last:border-0"
+                  >
+                    <dt>{row.label}</dt>
+                    <dd
+                      className={cn(
+                        "font-semibold tabular-nums",
+                        row.value < 0 && "text-destructive"
+                      )}
+                    >
+                      {formatRand(row.value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {thisMonth ? (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {formatMonth(thisMonth.month)} so far: {formatRand(thisMonth.spentMinor)} out.
+                </p>
+              ) : null}
+            </Card>
+          ) : null}
+
+          {categories.length > 0 ? (
+            <Card className="rounded-2xl p-4">
+              <SectionHeader
+                title="Where most of it goes"
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setTab("categories")}
+                    className="-my-2 inline-flex min-h-11 cursor-pointer items-center px-1 text-sm font-semibold text-primary"
+                  >
+                    See all
+                  </button>
+                }
+              />
+              <ul className="mt-1">
+                {categories.slice(0, 5).map((c) => (
+                  <li key={c.categoryId} className="space-y-1.5 py-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span>{c.name}</span>
+                      <span className="font-semibold tabular-nums">{formatRand(c.totalMinor)}</span>
+                    </div>
+                    <Bar pct={(c.totalMinor / maxCategory) * 100} />
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+
           {observations.length > 0 ? (
-            <Card className="rounded-2xl border-success/35 bg-success-surface p-4">
+            <Card className="rounded-2xl border-success/35 bg-success-surface p-4 lg:col-span-2">
               <p className="text-[0.8125rem] font-semibold text-success">Worth doing</p>
               <ul className="mt-1.5 space-y-1 text-sm">
                 {observations.map((o) => (

@@ -37,7 +37,7 @@ export function CategoryRemaining({
         title="Categories"
         className="mb-1"
         action={
-          <Link href="/budget" className="text-sm font-semibold text-primary">
+          <Link href="/budget" className="-my-2 inline-flex min-h-11 items-center px-1 text-sm font-semibold text-primary">
             All {categories.length}
           </Link>
         }

@@ -124,7 +124,7 @@ before the page loads.
 | `08` | Core screen smoke (routes load) |
 | `09`–`11` | Settings, gated feature shells, theme |
 | `12` | **Add sheet** spend + consequence panel, search, **add income**, `/income` redirect |
-| `13` | **Create account**, **Transfer Money** between accounts |
+| `13` | **Create account**, **Move money** between accounts |
 | `14` | **Split evenly / by share / exact amounts**, the refusal when shares don't add up, Sydney **Settle into a category** |
 | `15` | **Mortgage extra payment** (behind More details), rate changes, **goal as a dated category** |
 | `16` | **Budget** headline + category sheet, **Reports** tabs, Home hero and breakdown |

@@ -203,8 +203,8 @@ export async function transferBetweenAccounts(
   input: { amount: string; note: string }
 ): Promise<void> {
   await goNav(page, "Accounts");
-  await page.getByRole("button", { name: "Transfer Money" }).click();
-  const dialog = page.locator("dialog[open]").filter({ hasText: "Transfer Money" });
+  await page.getByRole("button", { name: "Move money" }).click();
+  const dialog = page.locator("dialog[open]").filter({ hasText: "Move money" });
   await expect(dialog).toBeVisible();
 
   // Out of savings and into the everyday account, not the other way round: the
@@ -214,7 +214,7 @@ export async function transferBetweenAccounts(
   await dialog.locator("#transfer-to").selectOption({ index: 1 });
   await dialog.locator("#transfer-amount").fill(input.amount);
   await dialog.locator("#transfer-note").fill(input.note);
-  await dialog.getByRole("button", { name: "Transfer", exact: true }).click();
+  await dialog.getByRole("button", { name: "Move", exact: true }).click();
   await expect(dialog).toHaveCount(0, { timeout: 20_000 });
 }
 
@@ -327,6 +327,8 @@ export async function createCalendarEvent(page: Page, name: string): Promise<voi
   const dialog = page.locator("dialog[open]").filter({ hasText: "New event" });
   await expect(dialog).toBeVisible();
   await dialog.getByPlaceholder("Event name").fill(name);
+  // Most events need a name and a date. The rest is one tap away.
+  await expect(dialog.getByLabel("Location")).toBeHidden();
   await dialog.getByRole("button", { name: "Create" }).click();
   await expect(dialog).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByText(name).first()).toBeVisible({ timeout: 20_000 });

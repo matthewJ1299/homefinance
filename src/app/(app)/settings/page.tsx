@@ -32,10 +32,17 @@ import { OnboardingLauncherCard } from "@/components/onboarding/onboarding-launc
 import { mustSetUpTwoFactor } from "@/lib/access/two-factor-policy";
 import { TwoFactorService } from "@/lib/services/two-factor.service";
 import { ProfileSettings } from "@/components/settings/profile-settings";
+import { toSettingsSection } from "@/components/settings/settings-sections";
+import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { SettingsSection } from "@/components/settings/settings-section";
 import { SettingsListsSection } from "@/components/settings/settings-lists-section";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string }>;
+}) {
+  const section = toSettingsSection((await searchParams).section);
   const session = await auth();
   if (!session?.user?.id) return null;
   const userId = Number(session.user.id);
@@ -66,109 +73,98 @@ export default async function SettingsPage() {
   const currentMonth = await getDefaultBudgetMonthForUser(userId);
 
   return (
-    <div className="p-4 space-y-8">
-      <div>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Profile, preferences, household data, and exports — grouped so you can find things quickly.
-        </p>
-      </div>
+    <div className="p-4 pb-24 md:pb-6">
+      <SettingsTabs
+        initial={section}
+        sections={{
+          you: (
+            <>
+              <SettingsSection title="Signing in">
+                <ProfileSettings
+                  name={session.user.name ?? "User"}
+                  email={session.user.email ?? ""}
+                  twoFactor={{ ...twoFactor, required: twoFactorRequired }}
+                />
+              </SettingsSection>
+              <SettingsSection title="How the app works for you" description="Only changes your own view.">
+                <HomeModeSettings currentMode={session.user.homeMode ?? "budget"} />
+                <PushNotificationsSettings />
+                <DashboardTilesSettings />
+                <OnboardingLauncherCard />
+              </SettingsSection>
+            </>
+          ),
+          // The month start day is here rather than under You because it is not
+          // a preference: everyone in the house shares it.
+          house: (
+            <>
+              <SettingsSection title="Your house" description="Who is in it, and the month you all use.">
+                <HouseholdMembersPanel {...household} meUserId={userId} />
+                <BudgetMonthRangeSettings
+                  currentStartDay={budgetMonthStartDay}
+                  description="This is when the month starts for everyone in the house."
+                />
+              </SettingsSection>
+              <SettingsSection title="Categories, groups and lists" description="A change here is a change for everyone.">
+                <CollapsibleSection title="Categories" defaultOpen={false}>
+                  <CategoriesManage categories={categories} />
+                </CollapsibleSection>
 
-      <SettingsSection title="Profile" description="Your sign-in identity, password and two-step sign-in.">
-        <ProfileSettings
-          name={session.user.name ?? "User"}
-          email={session.user.email ?? ""}
-          twoFactor={{ ...twoFactor, required: twoFactorRequired }}
-        />
-        <OnboardingLauncherCard />
-      </SettingsSection>
+                <CollapsibleSection title="Split groups" defaultOpen={false}>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Groups let you separate split expenses (e.g. Home, Wedding). The default group is used when
+                    none is selected.
+                  </p>
+                  <SplitGroupsManage groups={splitGroups} />
+                </CollapsibleSection>
 
-      <SettingsSection title="Preferences" description="Budgeting, notifications, and dashboard layout.">
-        <HomeModeSettings currentMode={session.user.homeMode ?? "budget"} />
-        <PushNotificationsSettings />
-        <DashboardTilesSettings />
-      </SettingsSection>
+                <SettingsListsSection lists={sharedLists} />
+              </SettingsSection>
+            </>
+          ),
+          money: (
+            <>
+              <SettingsSection title="Your money" description="Your own accounts, and what repeats every month.">
+                <CollapsibleSection title="Accounts" defaultOpen={false}>
+                  <AccountsManage currentUserId={userId} />
+                </CollapsibleSection>
 
-      {/* The household was something you could only see while being onboarded,
-          and never again. The month start day lives here rather than under
-          Preferences because it is not a preference -- it is shared. */}
-      <SettingsSection
-        title="Household"
-        description="Your house, who is in it, and the settings everyone shares."
-      >
-        <HouseholdMembersPanel {...household} meUserId={userId} />
-        <BudgetMonthRangeSettings
-          currentStartDay={budgetMonthStartDay}
-          description="This is when the month starts for everyone in the house."
-        />
-      </SettingsSection>
+                <CollapsibleSection title="Recurring income" defaultOpen={false}>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Income that repeats every month. Each one is added on its day, and to its account if you
+                    pick one.
+                  </p>
+                  <RecurringIncomeManage
+                    items={recurringIncome}
+                    accounts={accountChoices}
+                    defaultAccountId={accountsResult.primaryAccountId}
+                  />
+                </CollapsibleSection>
 
-      <SettingsSection
-        title="Household data"
-        description="Categories, accounts, splits, recurring templates, and lists."
-      >
-        <CollapsibleSection title="Categories" defaultOpen={false}>
-          <CategoriesManage categories={categories} />
-        </CollapsibleSection>
-
-        <CollapsibleSection title="Accounts" defaultOpen={false}>
-          <p className="text-sm text-muted-foreground mb-3">
-            Track bank balances, savings, and credit. Link income and expenses to accounts. Use Transfer
-            Money to move funds between accounts (e.g. bank to savings, or pay down credit).
-          </p>
-          <AccountsManage currentUserId={userId} />
-        </CollapsibleSection>
-
-        <CollapsibleSection title="Split groups" defaultOpen={false}>
-          <p className="text-sm text-muted-foreground mb-3">
-            Groups let you separate split expenses (e.g. Home, Wedding). The default group is used when
-            none is selected.
-          </p>
-          <SplitGroupsManage groups={splitGroups} />
-        </CollapsibleSection>
-
-        <CollapsibleSection title="Recurring income" defaultOpen={false}>
-          <p className="text-sm text-muted-foreground mb-3">
-            Income that repeats every month. Each one is added on its day, and to its account if you
-            pick one.
-          </p>
-          <RecurringIncomeManage
-            items={recurringIncome}
-            accounts={accountChoices}
-            defaultAccountId={accountsResult.primaryAccountId}
-          />
-        </CollapsibleSection>
-
-        <CollapsibleSection title="Recurring expenses" defaultOpen={false}>
-          <p className="text-sm text-muted-foreground mb-3">
-            Bills that repeat every month. Each one is added on its day, and taken from its account if
-            you pick one.
-          </p>
-          <RecurringExpenseManage
-            items={recurringExpenses}
-            categories={categoriesForRecurring}
-            accounts={accountChoices}
-            defaultAccountId={accountsResult.primaryAccountId}
-          />
-        </CollapsibleSection>
-
-        <SettingsListsSection lists={sharedLists} />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Data and export"
-        description="Download your transactions, or a household file to hand to an AI assistant."
-      >
-        <ExportHouseholdSettings />
-        <ExportTransactionsSettings />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Budget maintenance"
-        description="Repair or reset your own envelope budget. Your expenses, income and balances are never affected."
-      >
-        <BudgetMaintenanceSettings />
-      </SettingsSection>
+                <CollapsibleSection title="Recurring expenses" defaultOpen={false}>
+                  <p className="text-sm text-muted-foreground mb-3">
+                    Bills that repeat every month. Each one is added on its day, and taken from its account if
+                    you pick one.
+                  </p>
+                  <RecurringExpenseManage
+                    items={recurringExpenses}
+                    categories={categoriesForRecurring}
+                    accounts={accountChoices}
+                    defaultAccountId={accountsResult.primaryAccountId}
+                  />
+                </CollapsibleSection>
+              </SettingsSection>
+              <SettingsSection title="Download your data">
+                <ExportHouseholdSettings />
+                <ExportTransactionsSettings />
+              </SettingsSection>
+              <SettingsSection title="Fix your budget">
+                <BudgetMaintenanceSettings />
+              </SettingsSection>
+            </>
+          ),
+        }}
+      />
     </div>
   );
 }

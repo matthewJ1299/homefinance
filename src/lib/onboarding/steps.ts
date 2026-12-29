@@ -39,7 +39,7 @@ export const ONBOARDING_STEP_DESCRIPTIONS: Record<OnboardingStep, string> = {
   categories:
     "Tick the spending areas that apply to you. You can turn categories off or add amounts later in Settings.",
   budget:
-    "We spread your income across the categories you chose. Adjust any amount before you finish.",
+    "Bills with a fixed amount are filled in. Tap any category to give it money, or let us spread what's left. You can finish this later.",
 };
 
 /**

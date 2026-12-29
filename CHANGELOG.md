@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Changed — the open suggestions from the UX review
+
+- **Home without a budget** asks whether you want one, or just want to track, instead of showing a negative figure and every category in red. Your spending by category is there either way.
+- **The first budget** fills in fixed bills and leaves the rest for you to assign. It used to divide your income evenly between everything. "Spread it for me" no longer adds to fixed bills when they are all you have.
+- **A short first month** says when it ends rather than dividing the money by the days left.
+- **Accounts and Transactions** have the same look as Home. Accounts opens on a total, and "primary" is now "main". Transactions shows your share beside full amounts, and Home says it counts your share only.
+- **Settings** is in three parts: You, House, and Money and data. `/settings?section=house` links to one.
+- **A new event** asks for a name, date and time. Everything else is under "Repeat, reminders and more".
+- **Reports** opens with your usual month and biggest categories as well as the chart.
+- The month switcher is beside the title everywhere. On phones, messages appear above the menu bar instead of over the title. Small links are easier to tap.
+
 ### Added — "How much do you actually have?" when a month starts
 
 The New month screen opens with your accounts. Type what the bank shows, for any of them or none. If it doesn't match, say why: a spend you forgot, money you didn't log, what was there before you started, or "I don't know", which becomes one visible Unaccounted line. Entries are dated to the month that is ending, so its leftovers and overspends are right before they carry over.

@@ -82,7 +82,7 @@ export function TransferMoneyModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogHeader>Transfer Money</DialogHeader>
+      <DialogHeader>Move money</DialogHeader>
       <div className="space-y-3">
         <div>
           <Label htmlFor="transfer-from">From account</Label>
@@ -144,7 +144,7 @@ export function TransferMoneyModal({
           Cancel
         </Button>
         <Button onClick={handleSubmit} disabled={isPending}>
-          {isPending ? "Transferring..." : "Transfer"}
+          {isPending ? "Moving…" : "Move"}
         </Button>
       </DialogFooter>
     </Dialog>

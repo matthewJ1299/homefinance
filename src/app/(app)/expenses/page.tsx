@@ -3,7 +3,7 @@ import { getCategoryRepository, getUserRepository, getSplitGroupRepository } fro
 import { ExpenseService } from "@/lib/services/expense.service";
 import { IncomeService } from "@/lib/services/income.service";
 import { getDefaultBudgetMonthForUser } from "@/lib/utils/budget-month-for-user";
-import { MonthNavigator } from "@/components/layout/month-navigator";
+import { MonthPageHeader } from "@/components/layout/month-page-header";
 import { ExpensesPageClient } from "@/components/expenses/expenses-page-client";
 
 
@@ -35,8 +35,8 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   ]);
 
   return (
-    <div className="p-4 space-y-6">
-      <MonthNavigator />
+    <div className="p-4 space-y-6 pb-24 md:pb-6">
+      <MonthPageHeader title="Transactions" />
       <ExpensesPageClient
         month={month}
         currentUserId={currentUserId}

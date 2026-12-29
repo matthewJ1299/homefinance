@@ -29,7 +29,7 @@ test.describe("Accounts + transfers", () => {
 
   test("Accounts page lists seeded and new accounts", async ({ page }) => {
     await goNav(page, "Accounts");
-    await expect(page.getByRole("button", { name: "Transfer Money" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Move money" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Add account" })).toBeVisible();
   });
 });

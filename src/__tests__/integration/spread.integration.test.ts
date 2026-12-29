@@ -54,4 +54,23 @@ describe.runIf(HAS_DB)("spreading unassigned money", () => {
       expect(await repo.getSpendingByCategoryForMonths([month], me, 1)).toEqual({ [cat]: 12_345 });
     });
   });
+
+  it("leaves fixed bills alone in a first budget and gives the rest to everything else", async () => {
+    await withHouseholdFixture({ memberCount: 1 }, async ({ users, month, categories, svc }) => {
+      const me = users[0].id;
+      const { IncomeService } = await import("@/lib/services/income.service");
+      const rent = categories.find((c) => c.name === "Rent")!.id;
+      await svc.category.update(rent, { costType: "fixed", defaultAmount: 700_00 });
+      await new IncomeService().create(me, { amount: 1_000_00, type: "salary", date: `${month}-01` });
+
+      expect(await svc.budget.isFirstMonth(month, me)).toBe(true);
+      const plan = await svc.budget.computeSpreadPlan(month, me);
+      expect(plan!.items.some((i) => i.categoryId === rent)).toBe(false);
+      expect(plan!.items).toHaveLength(categories.length - 1);
+      await svc.budget.autoAllocate(month, me);
+      const after = await svc.budget.getOverview(month, me);
+      expect(after.unassigned).toBe(0);
+      expect(after.categories.find((c) => c.categoryId === rent)!.assigned).toBe(700_00);
+    });
+  });
 });

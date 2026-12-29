@@ -383,6 +383,12 @@ export class BudgetService {
     return history.reduce((min, a) => (a.month < min ? a.month : min), history[0].month);
   }
 
+  /** True when nothing was budgeted in the year before `month`. */
+  async isFirstMonth(month: string, userId: number): Promise<boolean> {
+    const earliest = await this.earliestAssignedMonth(month, userId);
+    return earliest == null || earliest >= month;
+  }
+
   /**
    * Opens every unopened month from the oldest gap forward.
    *
@@ -505,14 +511,26 @@ export class BudgetService {
     return this.planSpread(overview, month, userId);
   }
 
+  private async fixedCategoryIds(): Promise<Set<number>> {
+    const categories = await this.categoryRepo.findAll();
+    return new Set(
+      categories.filter((c) => c.costType === "fixed" && (c.defaultAmount ?? 0) > 0).map((c) => c.id)
+    );
+  }
+
   /** Leaves out repayments, the bond and balance corrections, which nobody budgets by default. */
-  private async spendingCategoriesOnly(rows: BudgetCategoryRow[]): Promise<BudgetCategoryRow[]> {
+  private async spendingCategoriesOnly(
+    rows: BudgetCategoryRow[],
+    fixed: ReadonlySet<number>
+  ): Promise<BudgetCategoryRow[]> {
     const special = new Set(
       (await this.categoryRepo.findAll())
         .filter((c) => CATEGORY_SEMANTIC_KEYS.some((key) => categoryHasSemanticKey(c, key)))
         .map((c) => c.id)
     );
-    return rows.filter((r) => !special.has(r.categoryId));
+    const spending = rows.filter((r) => !special.has(r.categoryId));
+    const flexible = spending.filter((r) => !fixed.has(r.categoryId));
+    return flexible.length > 0 ? flexible : spending;
   }
 
   private async planSpread(
@@ -524,10 +542,12 @@ export class BudgetService {
     if (remainder <= 0) return null;
 
     const categoriesWithAllocation = overview.categories.filter((c) => c.assigned > 0);
-    const recipients =
-      categoriesWithAllocation.length > 0
-        ? categoriesWithAllocation
-        : await this.spendingCategoriesOnly(overview.categories);
+    // Bills that cost the same every month already have their amount. When they
+    // are all there is, the rest belongs to everything else.
+    const isFixed = await this.fixedCategoryIds();
+    const recipients = categoriesWithAllocation.some((c) => !isFixed.has(c.categoryId))
+      ? categoriesWithAllocation
+      : await this.spendingCategoriesOnly(overview.categories, isFixed);
     if (recipients.length === 0) return null;
 
     const historicalMonths: string[] = [];

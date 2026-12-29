@@ -113,7 +113,7 @@ export function ExpenseItem({
             )}
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-2">
           <span className="font-medium">{formatRand(expense.amount)}</span>
           <Button
             variant="ghost"
