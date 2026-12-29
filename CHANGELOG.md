@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added — choose the list on Home
+
+**Show on Home**, in any list, puts it on your own Home. Until you choose, Home shows the oldest list. It used to show whichever had the most left to do, and nothing once every list was finished. Migration `0062` adds the column that records the choice.
+
 ### Changed — the open suggestions from the UX review
 
 - **Home without a budget** asks whether you want one, or just want to track, instead of showing a negative figure and every category in red. Your spending by category is there either way.

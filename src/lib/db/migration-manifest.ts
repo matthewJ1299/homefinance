@@ -71,4 +71,5 @@ export const MIGRATION_FILES: readonly string[] = [
   "0059_mortgage_payment_expense_pg.sql",
   "0060_access_note_pg.sql",
   "0061_month_leftover_pg.sql",
+  "0062_home_list_pg.sql",
 ];

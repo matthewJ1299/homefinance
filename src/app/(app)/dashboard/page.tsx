@@ -51,19 +51,16 @@ const DASHBOARD_TRANSACTIONS_DISPLAY_LIMIT = 8;
 
 const HOME_LIST_ITEMS = 4;
 
-/** The list with the most still to do, or null when every list is finished. */
-async function loadBusiestList(): Promise<HomeList | null> {
-  const lists = await getSharedListRepository().findAll();
-  if (lists.length === 0) return null;
-  const itemRepo = getSharedListItemRepository();
-  const counts = await itemRepo.countOpenItemsByListIds(lists.map((l) => l.id));
-  const openOn = (id: number) => counts.get(id) ?? 0;
-  const [busiest] = [...lists].sort((a, b) => openOn(b.id) - openOn(a.id));
-  if (openOn(busiest.id) === 0) return null;
-  const open = (await itemRepo.findByListId(busiest.id)).filter((i) => !i.completed);
+/** The list this person put on Home, or the oldest one. Null when there are none. */
+async function loadHomeList(): Promise<HomeList | null> {
+  const list = await getSharedListRepository().findForHome();
+  if (!list) return null;
+  const open = (await getSharedListItemRepository().findByListId(list.id)).filter(
+    (i) => !i.completed
+  );
   return {
-    id: busiest.id,
-    name: busiest.name,
+    id: list.id,
+    name: list.name,
     openCount: open.length,
     items: open
       .slice(0, HOME_LIST_ITEMS)
@@ -145,7 +142,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     balances,
     calendarOccurrences,
     budgetOverview,
-    busiestList,
+    homeList,
     accountsResult,
   ] = await Promise.all([
     getCategoryRepository().findAll(),
@@ -166,7 +163,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     new SplitService().getBalances(userId),
     new CalendarService().getByDateRange(today, nextRangeEnd, userId),
     new BudgetService().getOverview(month, userId),
-    loadBusiestList(),
+    loadHomeList(),
     accountService.listAccountsForUser(userId),
   ]);
   const household = await getHouseholdRepository().getCurrent();
@@ -304,7 +301,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <TodayCard today={todayEvents} next={nextEvent} />
             </WhenDashboardTileEnabled>
             <div className="space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              {busiestList ? <HomeListCard list={busiestList} /> : null}
+              {homeList ? <HomeListCard list={homeList} /> : null}
               <SharedCostsCard
                 balances={balances}
                 showSettled
@@ -379,7 +376,7 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
               <WhenDashboardTileEnabled tile="today">
                 <NextEventRow today={todayEvents} next={nextEvent} />
               </WhenDashboardTileEnabled>
-              {busiestList ? <HomeListRow list={busiestList} /> : null}
+              {homeList ? <HomeListRow list={homeList} /> : null}
               {recent}
               <WhenDashboardTileEnabled tile="aiAnalysis">
                 <AiAnalysisButton month={month} enabled={resolveAiInteractiveEnabled()} />

@@ -14,6 +14,10 @@ Shared and personal todo-style lists with label and quantity per item. Items can
 
 The add field reads a quantity from the text: "Milk x 2" and "2 x milk" both add two (`parseItem` in `add-item-form.tsx`).
 
+## The list on Home
+
+Each person chooses their own with **Show on Home**, on `/lists` (in an open card) or `/lists/[id]`. It is `users.home_list_id`. With nothing chosen, or once the chosen list is deleted, Home shows the oldest list they can see. The list stays on Home when everything on it is ticked off.
+
 ## Data and actions
 
 - Repositories: `ISharedListRepository`, `ISharedListItemRepository`. Every query goes through `visibleLists` (`sql/list-visibility.ts`), so someone else's personal list and its items are out of reach even by id.

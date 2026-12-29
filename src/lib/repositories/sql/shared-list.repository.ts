@@ -88,6 +88,27 @@ export class SharedListRepository implements ISharedListRepository {
     return rows.map(toSharedList);
   }
 
+  async findForHome(): Promise<SharedList | null> {
+    const lists = visibleLists("sl");
+    const row = await get<SharedListRow>(
+      `${SELECT_FIELDS} sl WHERE ${lists.sql}
+       ORDER BY (sl.id = (SELECT u.home_list_id FROM users u WHERE u.id = ?)) DESC NULLS LAST,
+                sl.created_at, sl.id
+       LIMIT 1`,
+      [...lists.params, this.getUserIdOrNull()]
+    );
+    return row ? toSharedList(row) : null;
+  }
+
+  async setForHome(id: number): Promise<void> {
+    const lists = visibleLists("sl");
+    await run(
+      `UPDATE users u SET home_list_id = sl.id FROM shared_lists sl
+        WHERE u.id = ? AND u.household_id = sl.household_id AND sl.id = ? AND ${lists.sql}`,
+      [this.getUserIdOrNull(), id, ...lists.params]
+    );
+  }
+
   async findById(id: number): Promise<SharedList | null> {
     const hid = requireHouseholdId();
     const userId = this.getUserIdOrNull();

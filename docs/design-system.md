@@ -17,7 +17,7 @@ Tokens live in [src/app/globals.css](../src/app/globals.css). Tailwind 4 maps se
 
 ## Home has two layouts
 
-Someone with budgeting on (`users.home_mode = 'budget'`) sees what is left to spend first. Everyone else sees the family first: today's events, the busiest list, then money. The setting is per person, so two people in one house can differ.
+Someone with budgeting on (`users.home_mode = 'budget'`) sees what is left to spend first. Everyone else sees the family first: today's events, their list, then money. The setting is per person, so two people in one house can differ.
 
 ## People
 

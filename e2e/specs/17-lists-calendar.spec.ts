@@ -31,6 +31,29 @@ test.describe("Lists + Calendar", () => {
     await expect(page.getByText("List created.").first()).toBeVisible({ timeout: 20_000 });
   });
 
+  test("choose which list is on Home", async ({ page }) => {
+    const name = uniqueName("E2E Home list");
+    await goNav(page, "Lists");
+    await page.getByRole("button", { name: "New list" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByRole("button", { name: "Create list" }).click();
+    await expect(page.getByText(name).first()).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByText(name)).toHaveCount(0);
+
+    await page.goto("/lists");
+    const card = page.getByRole("heading", { name }).locator("xpath=..");
+    if ((await card.getByRole("button", { name: "Show on Home" }).count()) === 0) {
+      await card.getByRole("button", { name }).click();
+    }
+    await card.getByRole("button", { name: "Show on Home" }).click();
+    await expect(card.getByText("On your Home")).toBeVisible();
+    await expect(page.getByText("This list is now on your Home.").first()).toBeVisible();
+
+    await page.goto("/dashboard");
+    await expect(page.getByText(name).first()).toBeVisible();
+  });
+
   test("create a calendar event", async ({ page }) => {
     const name = uniqueName("E2E Event");
     await createCalendarEvent(page, name);

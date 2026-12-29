@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AddItemForm } from "./add-item-form";
+import { HomeListChoice, useHomeList } from "./home-list-choice";
 import { SharedListSortableItemList } from "./shared-list-sortable-item-list";
 import type { SharedList } from "@/lib/repositories/interfaces/shared-list.repository";
 import type { SharedListItem } from "@/lib/repositories/interfaces/shared-list-item.repository";
@@ -24,6 +25,7 @@ interface ListDetailProps {
   list: SharedList;
   items: SharedListItem[];
   notesByItemId: Record<number, Note[]>;
+  homeListId: number | null;
   /** What's left in the list's category, for the "Done shopping?" card. */
   categoryName?: string | null;
   categoryAvailable?: number | null;
@@ -33,10 +35,12 @@ export function ListDetail({
   list,
   items,
   notesByItemId,
+  homeListId,
   categoryName,
   categoryAvailable,
 }: ListDetailProps) {
   const addSheet = useAddSheet();
+  const home = useHomeList(homeListId);
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [editingName, setEditingName] = useState(false);
@@ -199,6 +203,8 @@ export function ListDetail({
           </Button>
         </section>
       )}
+
+      <HomeListChoice listId={list.id} home={home} />
 
       <section className="flex flex-wrap items-center gap-2">
         {editingName ? (
