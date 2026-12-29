@@ -30,8 +30,9 @@ How this budget works (critical -- do not describe any other model):
 - Overspends do not follow the category. A category that ends negative starts
   the next month clean at its assigned amount, and the shortfall is deducted
   once from that month's unassigned money as \`carried_overspend_cents\`.
-- \`unassigned_cents\` is income minus assigned minus carried overspend: money
-  with no job yet. It is not "leftover cash" and it is not savings.
+- \`unassigned_cents\` is income plus \`leftover_from_last_month_cents\`
+  (last month's unassigned money, when they chose to use it) minus assigned
+  minus carried overspend: money with no job yet. It is not "leftover cash" and it is not savings.
 - \`envelope_left_cents\` is the sum of every category's available. It is what
   the person actually has left to spend this month.
 - Do not mention rollover of overspending into the same category, a

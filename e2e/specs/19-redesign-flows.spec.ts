@@ -18,7 +18,7 @@ test.describe("Redesign flows", () => {
     await skipWelcomeIfPresent(page);
   });
 
-  test("/new-month is a receipt, not a question, and Skip still opens the month", async ({
+  test("/new-month checks balances, says what happened, and Skip still opens the month", async ({
     page,
   }) => {
     await page.goto("/new-month");
@@ -36,6 +36,20 @@ test.describe("Redesign flows", () => {
       await expect(page.getByRole("button", { name: /^Start / })).toBeVisible();
       // No "is it a new month?" prompt: the month has already turned.
       await expect(page.getByText(/Is it a new month/i)).toHaveCount(0);
+
+      // The bank says R 150 less than we have, and it turns out to be a shop.
+      await expect(page.getByRole("heading", { name: "How much do you actually have?" })).toBeVisible();
+      const row = page.getByRole("listitem").filter({ hasText: "We have R" }).first();
+      const shown = (await row.getByText(/^We have R/).textContent()) ?? "";
+      const balance = Number(shown.replace(/[^\d,-]/g, "").replace(",", "."));
+      await row.getByRole("textbox").first().fill((balance - 150).toFixed(2));
+      await expect(row.getByText(/150,00 less than we have/)).toBeVisible();
+      await row.getByRole("button", { name: "A spend I forgot" }).click();
+      await expect(row.getByRole("button", { name: "Save" })).toBeDisabled();
+      await row.getByLabel("Category").selectOption({ label: "Groceries" });
+      await row.getByRole("button", { name: "Save" }).click();
+      await expect(row.getByText("Matches")).toBeVisible({ timeout: 20_000 });
+
       await page.getByRole("button", { name: "Skip" }).click();
     }
     await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });

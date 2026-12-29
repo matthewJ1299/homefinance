@@ -21,6 +21,10 @@ const TOPICS: Record<string, { title: string; intro: string; sections: { q: stri
         a: "If Groceries ends R420 over, Groceries starts the new month clean at whatever you assign it. The R420 comes off the new month's unassigned money instead, once, at the top — where you can see it and assign against it. A category that read as over budget before you'd spent a rand would make the rule impossible to explain.",
       },
       {
+        q: "Money you never gave a job",
+        a: "It doesn't move by itself. The New month screen shows it as left over from last month, and you decide whether to use it. If you do, it's added to the new month's unassigned money.",
+      },
+      {
         q: "You can settle it at month end instead",
         a: "The New month screen offers to cover an overspend from a category with room. Do that and there's nothing left to take off the new month.",
       },

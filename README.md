@@ -50,6 +50,7 @@ Grouped by area. Deeper behaviour for goals, AI, Recon, and access control is in
 - **Assigned amounts** — If a month has no amount for a category, the last saved amount is reused as a template. New months also pre-fill fixed-category defaults.
 - **What's left in a category** — `available = assigned + carried in − spent`. This is the figure the app means by "left".
 - **Leftovers stay put** — When a month is opened, whatever was left in a category carries into the *same* category as `carried_in_minor`. It is written once, at open, and never recomputed on read, so a closed month cannot change retroactively. A category with **rollover** off starts each month clean.
+- **Money without a job is offered, not moved** — What was never assigned last month shows on the New month screen as "Left from …". It only joins the new month if you tick it.
 - **Overspends come off next month** — A category that ends negative does *not* carry the shortfall. It starts the new month clean at its assigned amount, and the total overspend is deducted once from the new month's unassigned money, where it is visible and can be assigned against. Covering the overspend at month end instead means there is nothing left to deduct.
 - **Not given a job yet** — `income − assigned − carried overspend`. **Spread it for me** distributes it using your current category amounts, recent spending if available, or an even split.
 - **Budget and spending** — After you save an expense, a toast shows what is left in that category or an over-budget warning with a link. Pickers can show per-category available when data exists; the dashboard flags any overspent category.
@@ -379,6 +380,7 @@ erDiagram
     int user_id FK
     text month
     int overspend_carried_minor
+    int leftover_carried_minor
     timestamptz opened_at
   }
 

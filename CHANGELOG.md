@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added — "How much do you actually have?" when a month starts
+
+The New month screen opens with your accounts. Type what the bank shows, for any of them or none. If it doesn't match, say why: a spend you forgot, money you didn't log, what was there before you started, or "I don't know", which becomes one visible Unaccounted line. Entries are dated to the month that is ending, so its leftovers and overspends are right before they carry over.
+
+Money that never got a job used to disappear when the month turned. It now shows as "Left from last month", with a tick box to use it. It is off unless you tick it. Migration `0061` adds the column that records the choice.
+
+A balance check that finds *more* money than expected now records it as income, so it can be given a job. It used to sit in the Unaccounted category, where nobody would spend it. See `docs/new-month.md`.
+
 ### Fixed — the rest of the review findings
 
 Money:

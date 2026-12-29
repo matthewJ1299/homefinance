@@ -97,21 +97,38 @@ export class BudgetRepository implements IBudgetRepository {
 
   async getMonthOpenState(month: string, userId: number): Promise<BudgetMonthOpenState | null> {
     const hid = requireHouseholdId();
-    const rows = await all<{ month: string; overspend_carried_minor: number; opened_at: string }>(
-      "SELECT month, overspend_carried_minor, opened_at FROM budget_month_opens WHERE month = ? AND user_id = ? AND household_id = ?",
+    const rows = await all<{
+      month: string;
+      overspend_carried_minor: number;
+      leftover_carried_minor: number;
+      opened_at: string;
+    }>(
+      "SELECT month, overspend_carried_minor, leftover_carried_minor, opened_at FROM budget_month_opens WHERE month = ? AND user_id = ? AND household_id = ?",
       [month, userId, hid]
     );
     const r = rows[0];
-    return r ? { month: r.month, overspendCarriedMinor: r.overspend_carried_minor, openedAt: r.opened_at } : null;
+    return r
+      ? {
+          month: r.month,
+          overspendCarriedMinor: r.overspend_carried_minor,
+          leftoverCarriedMinor: r.leftover_carried_minor,
+          openedAt: r.opened_at,
+        }
+      : null;
   }
 
-  async recordMonthOpen(month: string, userId: number, overspendCarriedMinor: number): Promise<void> {
+  async recordMonthOpen(
+    month: string,
+    userId: number,
+    overspendCarriedMinor: number,
+    leftoverCarriedMinor: number
+  ): Promise<void> {
     const hid = requireHouseholdId();
     await run(
-      `INSERT INTO budget_month_opens (household_id, user_id, month, overspend_carried_minor)
-       VALUES (?, ?, ?, ?)
+      `INSERT INTO budget_month_opens (household_id, user_id, month, overspend_carried_minor, leftover_carried_minor)
+       VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (household_id, user_id, month) DO NOTHING`,
-      [hid, userId, month, overspendCarriedMinor]
+      [hid, userId, month, overspendCarriedMinor, leftoverCarriedMinor]
     );
   }
 

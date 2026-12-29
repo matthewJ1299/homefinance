@@ -81,19 +81,23 @@ export async function transferBudgetFunds(data: {
  * the uncovered overspend. Idempotent, so Skip on /new-month calls it too --
  * the defaults apply whether or not anyone reads the screen.
  */
-export async function openBudgetMonth(month: string): Promise<
+export async function openBudgetMonth(
+  month: string,
+  options: { useLeftover?: boolean } = {}
+): Promise<
   { success: true; opened: boolean; carriedOverspend: number } | { success: false; error: string }
 > {
   return authedAction<{ success: true; opened: boolean; carriedOverspend: number }>(
     async ({ userId }) => {
       if (!isValidMonth(month)) return { success: false, error: "Invalid month" };
       const service = new BudgetService();
+      const choice = { useLeftover: options.useLeftover === true };
       // The month named by the screen, plus any month behind it that was never
       // opened -- oldest first, or the carry chain reads a zero.
-      await service.openMonthBacklog(userId, month);
+      await service.openMonthBacklog(userId, month, choice);
       // `openMonth` is idempotent, so this is a no-op when the backlog already
       // covered `month`; it stays for the case where it did not.
-      const result = await service.openMonth(month, userId);
+      const result = await service.openMonth(month, userId, choice);
       revalidatePath("/budget");
       revalidatePath("/dashboard");
       return { success: true, ...result };

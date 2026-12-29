@@ -107,6 +107,7 @@ export function BudgetOverview({
         totalAssigned={data.totalAssigned}
         incomeBreakdown={data.incomeBreakdown}
         rolledIntoEnvelopes={data.rolledIntoEnvelopes}
+        leftoverCarried={data.leftoverCarried}
         pending={isPending}
         onSpread={openSpreadPreview}
         onCover={() => {

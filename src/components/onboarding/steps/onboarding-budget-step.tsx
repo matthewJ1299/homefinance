@@ -52,6 +52,7 @@ export function OnboardingBudgetStep(props: {
           totalAssigned={overview.totalAssigned}
           incomeBreakdown={overview.incomeBreakdown}
           rolledIntoEnvelopes={overview.rolledIntoEnvelopes}
+          leftoverCarried={overview.leftoverCarried}
           pending={isPending}
           onSpread={() =>
             startTransition(async () => {

@@ -2,7 +2,11 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isTrackerMode } from "@/lib/features/access";
 import { BudgetService } from "@/lib/services/budget.service";
-import { budgetMonthStartDayForUser } from "@/lib/utils/budget-month-for-user";
+import { AccountService } from "@/lib/services/account.service";
+import { getCategoryRepository } from "@/lib/repositories";
+import { categoryHasSemanticKey } from "@/lib/categories/semantic-key";
+import { nowInAppTz } from "@/lib/utils/app-timezone";
+import { budgetMonthStartDayForUser, getBudgetPeriodForUserMonth } from "@/lib/utils/budget-month-for-user";
 import { formatBudgetMonthLabel } from "@/lib/utils/date";
 import { MonthOpenCard } from "@/components/budget/month-open-card";
 
@@ -22,13 +26,17 @@ export default async function NewMonthPage() {
   const pending = await service.needsMonthOpen(userId);
   if (!pending) redirect("/dashboard");
 
-  const [prior, next, startDay] = await Promise.all([
+  const [prior, next, startDay, period, accountsResult, categories] = await Promise.all([
     service.getOverview(pending.previous, userId),
     // What the new month actually opens with: templates, fixed categories and
     // anything already assigned. `prior.totalAssigned` was last month's.
     service.getOverview(pending.month, userId),
     budgetMonthStartDayForUser(userId),
+    getBudgetPeriodForUserMonth(pending.previous, userId),
+    new AccountService().listAccountsForUser(userId),
+    getCategoryRepository().findAll(),
   ]);
+  const today = nowInAppTz().date;
 
   const overspent = prior.categories
     .filter((c) => c.available < 0)
@@ -65,6 +73,15 @@ export default async function NewMonthPage() {
           startsWith={next.totalAssigned}
           carriedOverspend={carriedOverspend}
           skippedMonths={pending.skippedMonths}
+          // After a gap the figure depends on months that are not open yet.
+          leftover={pending.skippedMonths.length === 0 ? Math.max(0, prior.unassigned) : 0}
+          accounts={accountsResult.accounts}
+          categories={categories
+            .filter((c) => !(["splits", "unaccounted"] as const).some((k) => categoryHasSemanticKey(c, k)))
+            .map((c) => ({ id: c.id, name: c.name }))}
+          meUserId={userId}
+          lastDay={period.end < today ? period.end : today}
+          today={today}
         />
       </div>
     </div>
