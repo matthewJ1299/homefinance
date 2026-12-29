@@ -34,6 +34,10 @@ export interface ISharedListRepository {
    * - the user's own `personal` lists
    */
   findAll(options?: { visibility?: ListVisibility }): Promise<SharedList[]>;
+  /** The list on the current user's Home: the one they chose, else the oldest they can see. */
+  findForHome(): Promise<SharedList | null>;
+  /** Puts a list on the current user's Home. Does nothing for a list they cannot see. */
+  setForHome(id: number): Promise<void>;
   findById(id: number): Promise<SharedList | null>;
   create(data: CreateSharedListInput): Promise<{ id: number }>;
   update(id: number, data: UpdateSharedListInput): Promise<void>;

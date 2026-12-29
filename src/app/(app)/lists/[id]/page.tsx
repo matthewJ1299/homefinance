@@ -32,7 +32,10 @@ export default async function ListDetailPage({ params }: ListPageProps) {
   ]);
   if (!list) notFound();
   const notesByItemId = await notesByItemIdForUser(userId, items);
-  const lists = await listRepo.findAll({ visibility: list.visibility });
+  const [lists, homeList] = await Promise.all([
+    listRepo.findAll({ visibility: list.visibility }),
+    listRepo.findForHome(),
+  ]);
 
   // What's left in the list's category, so "Done shopping?" can say it.
   let categoryName: string | null = null;
@@ -66,6 +69,7 @@ export default async function ListDetailPage({ params }: ListPageProps) {
         list={list}
         items={items}
         notesByItemId={notesByItemId}
+        homeListId={homeList?.id ?? null}
         categoryName={categoryName}
         categoryAvailable={categoryAvailable}
       />

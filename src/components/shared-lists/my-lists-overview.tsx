@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { listPictureFor } from "@/lib/illustrations/match";
 import { cn } from "@/lib/utils";
 import { AddItemForm } from "./add-item-form";
+import { HomeListChoice, useHomeList } from "./home-list-choice";
 import { SharedListItemRow } from "./shared-list-item-row";
 import { usePropSyncedState } from "@/hooks/use-prop-synced-state";
 
@@ -20,11 +21,14 @@ export function MyListsOverview({
   lists,
   itemsByListId,
   notesByItemId,
+  homeListId,
 }: {
   lists: SharedList[];
   itemsByListId: Record<number, SharedListItem[]>;
   notesByItemId: Record<number, Note[]>;
+  homeListId: number | null;
 }) {
+  const home = useHomeList(homeListId);
   const [itemsState, setItemsState] = usePropSyncedState(itemsByListId);
   const [notesState] = usePropSyncedState(notesByItemId);
 
@@ -81,6 +85,7 @@ export function MyListsOverview({
             list={list}
             items={items}
             notes={notesState}
+            home={home}
             open={openIds.has(list.id)}
             onToggle={() => toggle(list.id)}
             onUpsert={optimisticUpsertItem}
@@ -96,6 +101,7 @@ function ListCard({
   list,
   items,
   notes,
+  home,
   open,
   onToggle,
   onUpsert,
@@ -104,6 +110,7 @@ function ListCard({
   list: SharedList;
   items: SharedListItem[];
   notes: Record<number, Note[]>;
+  home: ReturnType<typeof useHomeList>;
   open: boolean;
   onToggle: () => void;
   onUpsert: (item: SharedListItem) => () => void;
@@ -165,12 +172,15 @@ function ListCard({
               {showDone ? <ul className="divide-y">{done.map(row)}</ul> : null}
             </>
           ) : null}
-          <Link
-            href={`/lists/${list.id}`}
-            className="flex min-h-11 items-center border-t text-[0.95rem] font-semibold text-primary"
-          >
-            Open list
-          </Link>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 border-t">
+            <Link
+              href={`/lists/${list.id}`}
+              className="flex min-h-11 items-center text-[0.95rem] font-semibold text-primary"
+            >
+              Open list
+            </Link>
+            <HomeListChoice listId={list.id} home={home} />
+          </div>
         </div>
       ) : null}
     </Card>

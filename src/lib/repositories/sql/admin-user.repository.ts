@@ -147,6 +147,6 @@ export class AdminUserRepository implements IAdminUserRepository {
       "UPDATE household_invites SET accepted_by_user_id = NULL WHERE accepted_by_user_id = ?",
       [userId]
     );
-    await run("UPDATE users SET household_id = ? WHERE id = ?", [householdId, userId]);
+    await run("UPDATE users SET household_id = ?, home_list_id = NULL WHERE id = ?", [householdId, userId]);
   }
 }

@@ -18,7 +18,7 @@ export interface HomeList {
   items: { id: number; label: string; quantity: number }[];
 }
 
-/** The busiest list, with its first few items ready to tick off without leaving Home. */
+/** The list chosen for Home, with its first few items ready to tick off without leaving Home. */
 export function HomeListCard({ list }: { list: HomeList }) {
   const router = useRouter();
   const [items, setItems] = usePropSyncedState(list.items);
@@ -46,9 +46,10 @@ export function HomeListCard({ list }: { list: HomeList }) {
         <ListArt picture={listPictureFor(list.name)} className="h-10 w-10" />
         <h2 className="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{list.name}</h2>
         <Link href={`/lists/${list.id}`} className="shrink-0 py-2 text-sm font-semibold text-primary">
-          {left} left
+          {left > 0 ? `${left} left` : "Open list"}
         </Link>
       </div>
+      {left === 0 ? <p className="py-2.5 text-muted-foreground">Nothing left to do.</p> : null}
       <ul className="divide-y">
         {items.map((item) => (
           <li key={item.id}>
@@ -72,7 +73,9 @@ export function HomeListRow({ list }: { list: HomeList }) {
       <Card className="flex items-center gap-3 rounded-[1.375rem] px-[1.125rem] py-2.5">
         <ListArt picture={listPictureFor(list.name)} className="h-11 w-11" />
         <span className="min-w-0 flex-1 truncate">{list.name}</span>
-        <span className="shrink-0 font-semibold text-primary">{list.openCount} left</span>
+        <span className="shrink-0 font-semibold text-primary">
+          {list.openCount > 0 ? `${list.openCount} left` : "Nothing left"}
+        </span>
       </Card>
     </Link>
   );

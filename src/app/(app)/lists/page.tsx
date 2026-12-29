@@ -61,10 +61,10 @@ export default async function ListsPage({
       itemsByListId[list.id] = await itemRepo.findByListId(list.id);
     })
   );
-  const notesByItemId = await notesByItemIdForUser(
-    userId,
-    Object.values(itemsByListId).flat()
-  );
+  const [notesByItemId, homeList] = await Promise.all([
+    notesByItemIdForUser(userId, Object.values(itemsByListId).flat()),
+    repo.findForHome(),
+  ]);
 
   return (
     <div className="space-y-4 px-3 pt-1">
@@ -81,6 +81,7 @@ export default async function ListsPage({
         lists={lists}
         itemsByListId={itemsByListId}
         notesByItemId={notesByItemId}
+        homeListId={homeList?.id ?? null}
       />
     </div>
   );

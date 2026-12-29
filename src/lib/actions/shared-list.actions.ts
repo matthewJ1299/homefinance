@@ -4,6 +4,7 @@ import { readableError } from "@/lib/utils/readable-error";
 import { firstIssue } from "@/lib/validators/first-issue";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { authedAction } from "./_shared/authed-action";
 import { setRequestContextFromSession } from "@/lib/auth/set-session-request-context";
 import {
   getSharedListRepository,
@@ -70,6 +71,21 @@ export async function updateList(
     const message = readableError(e, "Failed to update list. Try again.");
     return { success: false, error: message };
   }
+}
+
+/** Puts a list on the signed-in person's Home. Nobody else's changes. */
+export async function setHomeList(id: number): Promise<SharedListActionResult> {
+  return authedAction<SharedListActionResult>(async () => {
+    const repo = getSharedListRepository();
+    if (!Number.isInteger(id) || !(await repo.findById(id))) {
+      return { success: false, error: "List not found" };
+    }
+    await repo.setForHome(id);
+    revalidatePath("/dashboard");
+    revalidatePath("/lists");
+    revalidatePath(`/lists/${id}`);
+    return { success: true };
+  });
 }
 
 export async function deleteList(id: number): Promise<SharedListActionResult> {

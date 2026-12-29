@@ -273,6 +273,7 @@ erDiagram
     timestamptz created_at
     int budget_month_start_day
     bigint primary_account_id FK
+    int home_list_id FK
     boolean recon_enabled
     boolean owed_to_me_enabled
     boolean ai_use_paid
